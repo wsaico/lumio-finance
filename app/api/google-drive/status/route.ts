@@ -103,10 +103,11 @@ export async function POST() {
         )
 
         const stamp = new Date().toISOString().slice(0, 10)
-        const result = await driveService.uploadBuffer(
+        const result = await driveService.uploadBufferWithType(
             Buffer.from(payload, "utf-8"),
             `Lumio-Backup-${stamp}.json`,
             "application/json",
+            "TRANSACTION",
             "Backups"
         )
 

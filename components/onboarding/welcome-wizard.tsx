@@ -1,192 +1,163 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import React, { useState, useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
-import { useTheme } from "next-themes"
 import {
     Dialog,
     DialogContent,
-    DialogHeader,
     DialogTitle,
-    DialogDescription,
-    DialogFooter,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select"
-import {
-    ArrowRight,
     Check,
-    Globe,
-    Landmark,
-    Loader2,
-    Moon,
-    Palette,
+    Search,
+    Plus,
+    ShieldCheck,
     Sparkles,
-    Sun,
-    Wallet,
+    ArrowDown,
+    Mail,
+    Loader2,
+    X,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { REGIONS, detectBrowserRegion, getRegionByCountry } from "@/lib/regions"
-import { CURRENCIES, getCurrencySymbol } from "@/lib/currencies"
-import { ACCENT_COLORS } from "@/lib/appearance"
-import { useSettingsStore } from "@/hooks/useSettingsStore"
+import { PERU_BANK_EMAIL_CATALOG } from "@/lib/server/bank-email-parser"
 import { useUser } from "@/hooks/useUser"
 import { toast } from "sonner"
 
-type WizardStep = "REGION" | "START_MODE" | "STYLE" | "READY"
-type StartChoice = "DEMO" | "CREATE_ACCOUNT" | null
+type CleverOnboardingStep = "BANKS" | "CONNECT_EMAIL" | "WELCOME_DASHBOARD"
 
 export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) {
     const router = useRouter()
     const queryClient = useQueryClient()
-    const { theme, setTheme } = useTheme()
-    const store = useSettingsStore()
     const { user, mutateProfile } = useUser()
 
     const [open, setOpen] = useState(false)
-    const [step, setStep] = useState<WizardStep>("REGION")
+    const [step, setStep] = useState<CleverOnboardingStep>("BANKS")
+    const [searchQuery, setSearchQuery] = useState("")
+    const [selectedBanks, setSelectedBanks] = useState<string[]>([
+        "bcp",
+        "interbank",
+        "bbva",
+        "yape",
+        "plin",
+    ])
+    const [customEmails, setCustomEmails] = useState<string[]>([])
+    const [showCustomInput, setShowCustomInput] = useState(false)
+    const [customEmailDraft, setCustomEmailDraft] = useState("")
     const [loading, setLoading] = useState(false)
-
-    // Step 1: Region / Currency / Timezone
-    const [countryCode, setCountryCode] = useState(store.countryCode || "PE")
-    const [currencyCode, setCurrencyCode] = useState(store.currencyCode || "PEN")
-    const [timezone, setTimezone] = useState(store.timezone || "America/Lima")
-
-    // Step 2: Demo or First Real Account
-    const [startChoice, setStartChoice] = useState<StartChoice>("DEMO")
-    const [accountName, setAccountName] = useState("Cuenta Principal")
-    const [accountType, setAccountType] = useState<"BANK" | "CASH" | "DIGITAL">("BANK")
-    const [initialBalance, setInitialBalance] = useState("0")
 
     useEffect(() => {
         if (!user?.id) return
         const localKey = `lumio_onboarding_done_${user.id}`
         const seen = typeof window !== "undefined" ? localStorage.getItem(localKey) : null
         if (shouldShow && !seen) {
-            const detected = detectBrowserRegion()
-            setCountryCode(store.countryCode || detected.code)
-            setCurrencyCode(store.currencyCode || detected.currencyCode)
-            setTimezone(store.timezone || detected.timezone)
             setOpen(true)
         }
     }, [shouldShow, user?.id])
 
     useEffect(() => {
         const reopen = () => {
-            setStep("REGION")
+            setStep("BANKS")
             setOpen(true)
         }
         window.addEventListener("lumio:open-welcome-wizard", reopen)
         return () => window.removeEventListener("lumio:open-welcome-wizard", reopen)
     }, [])
 
-    const handleCountryChange = (code: string) => {
-        setCountryCode(code)
-        const region = getRegionByCountry(code)
-        setCurrencyCode(region.currencyCode)
-        setTimezone(region.timezone)
-        store.setCountryCode(region.code)
-        store.setCurrencyCode(region.currencyCode)
-        store.setTimezone(region.timezone)
-        store.setNumberFormat(region.numberFormat)
+    const filteredBanks = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase()
+        if (!q) return PERU_BANK_EMAIL_CATALOG
+        return PERU_BANK_EMAIL_CATALOG.filter(
+            (b) =>
+                b.name.toLowerCase().includes(q) ||
+                b.shortName.toLowerCase().includes(q)
+        )
+    }, [searchQuery])
+
+    const toggleBank = (id: string) => {
+        setSelectedBanks((prev) =>
+            prev.includes(id) ? prev.filter((b) => b !== id) : [...prev, id]
+        )
     }
 
-    const persistPreferences = async (completed = false) => {
-        store.setCountryCode(countryCode)
-        store.setCurrencyCode(currencyCode)
-        store.setTimezone(timezone)
-
-        await fetch("/api/user/preferences", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                country_code: countryCode,
-                base_currency: currencyCode,
-                timezone,
-                budgeting_method: "TRADITIONAL",
-                ...(completed ? { onboarding_completed: true } : {}),
-            }),
-        })
+    const addCustomBankEmail = () => {
+        const clean = customEmailDraft.trim()
+        if (!clean || !clean.includes("@")) {
+            toast.error("Ingresa un correo de banco válido")
+            return
+        }
+        if (!customEmails.includes(clean)) {
+            setCustomEmails((prev) => [...prev, clean])
+        }
+        setCustomEmailDraft("")
+        setShowCustomInput(false)
+        toast.success(`Correo ${clean} añadido`)
     }
 
-    const handleApplyStartChoice = async () => {
-        if (!startChoice) return
+    const handleConnectGoogleOrScan = async (useOAuthPopup: boolean) => {
         setLoading(true)
         try {
-            await persistPreferences(false)
+            await fetch("/api/user/preferences", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    onboarding_completed: true,
+                }),
+            })
 
-            if (startChoice === "DEMO") {
-                const res = await fetch("/api/demo", { method: "POST" })
-                if (!res.ok) throw new Error("No se pudo preparar el modo demostración")
-                toast.success("Modo demostración cargado", {
-                    description: "Puedes desactivarlo en cualquier momento sin perder tus registros reales.",
-                })
-            } else {
-                const balanceNum = Math.max(0, parseFloat(initialBalance) || 0)
-                const res = await fetch("/api/accounts", {
+            if (useOAuthPopup) {
+                const res = await fetch("/api/auth/google/connect", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        name: accountName.trim() || "Cuenta Principal",
-                        type: accountType,
-                        currency: currencyCode,
-                        balance: balanceNum,
-                        icon: accountType === "CASH" ? "banknote" : "landmark",
-                        color: store.accentColor || "#7C3AED",
-                    }),
+                    body: JSON.stringify({ scope: "gmail" }),
                 })
-                if (!res.ok) {
-                    const err = await res.json().catch(() => ({}))
-                    // If user already has an account (e.g. re-opening wizard), proceed gracefully
-                    if (err.code !== "ACCOUNT_LIMIT_REACHED") {
-                        throw new Error(err.error || "No se pudo crear tu cuenta inicial")
+                if (res.ok) {
+                    const { authUrl } = await res.json()
+                    if (authUrl) {
+                        window.open(authUrl, "lumio_gmail_oauth", "width=520,height=640")
                     }
-                } else {
-                    toast.success("Primera cuenta creada")
                 }
             }
 
-            await queryClient.invalidateQueries()
-            setStep("STYLE")
+            // Trigger initial email scan for selected banks (demo fallback only if user chose demo button)
+            await fetch("/api/email-sync/scan", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    selectedBanks,
+                    customBankEmails: customEmails,
+                    allowDemoFallback: !useOAuthPopup,
+                }),
+            })
+
+            await queryClient.invalidateQueries({ queryKey: ["email-sync-pending"] })
+            setStep("WELCOME_DASHBOARD")
         } catch (err: any) {
-            toast.error(err?.message || "Ocurrió un error al configurar")
+            toast.error(err?.message || "No se pudo completar la vinculación")
         } finally {
             setLoading(false)
         }
     }
 
-    const finishOnboarding = async (launchTour: boolean) => {
-        setLoading(true)
-        try {
-            await persistPreferences(true)
-            if (user?.id && typeof window !== "undefined") {
-                localStorage.setItem(`lumio_onboarding_done_${user.id}`, "true")
-            }
-            await mutateProfile()
-            setOpen(false)
-            router.refresh()
-            if (launchTour) {
-                setTimeout(() => {
-                    window.dispatchEvent(new CustomEvent("lumio:start-tour"))
-                }, 250)
-            }
-        } finally {
-            setLoading(false)
+    const finishOnboarding = async (openImportReview: boolean) => {
+        if (user?.id && typeof window !== "undefined") {
+            localStorage.setItem(`lumio_onboarding_done_${user.id}`, "true")
+        }
+        await mutateProfile()
+        setOpen(false)
+        router.refresh()
+        if (openImportReview && typeof window !== "undefined") {
+            setTimeout(() => {
+                window.dispatchEvent(new CustomEvent("lumio:open-email-import-modal"))
+            }, 200)
         }
     }
 
-    const stepList: WizardStep[] = ["REGION", "START_MODE", "STYLE", "READY"]
-    const stepIndex = stepList.indexOf(step)
-    const symbol = getCurrencySymbol(currencyCode)
+    const selectedBankObjects = PERU_BANK_EMAIL_CATALOG.filter((b) =>
+        selectedBanks.includes(b.id)
+    )
 
     return (
         <Dialog
@@ -195,359 +166,292 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
                 if (!val) finishOnboarding(false)
             }}
         >
-            <DialogContent className="sm:max-w-[560px] p-0 overflow-hidden gap-0 rounded-3xl border border-border/70 shadow-2xl">
-                <div className="bg-primary px-6 py-5 text-primary-foreground">
-                    <DialogHeader>
-                        <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-primary-foreground/80">
-                                Configuración inicial · Paso {stepIndex + 1} de {stepList.length}
-                            </span>
+            <DialogContent
+                showCloseButton={false}
+                className={cn(
+                    "p-0 overflow-hidden gap-0 rounded-[2.25rem] border border-border/70 shadow-2xl bg-card",
+                    step === "WELCOME_DASHBOARD" ? "sm:max-w-[780px]" : "sm:max-w-[460px]"
+                )}
+            >
+                {/* STEP 1: ¿Qué bancos usas? (Clever Screenshot 1) */}
+                {step === "BANKS" && (
+                    <div className="p-6 sm:p-8 space-y-5 text-center">
+                        <div className="space-y-1.5">
+                            <DialogTitle className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
+                                ¿Qué <span className="text-primary">bancos</span> usas?
+                            </DialogTitle>
+                            <p className="text-xs sm:text-sm text-muted-foreground max-w-xs mx-auto leading-relaxed">
+                                Selecciona los bancos que usas para que pueda registrar tus gastos por ti.
+                            </p>
                         </div>
-                        <DialogTitle className="text-xl sm:text-2xl font-black text-primary-foreground mt-1">
-                            {step === "REGION" && "País, moneda y hora local"}
-                            {step === "START_MODE" && "¿Cómo quieres comenzar?"}
-                            {step === "STYLE" && "Elige tu apariencia"}
-                            {step === "READY" && "Todo listo para empezar"}
-                        </DialogTitle>
-                        <DialogDescription className="text-primary-foreground/85 text-xs sm:text-sm">
-                            {step === "REGION" &&
-                                "Sincronizamos tu moneda y zona horaria para que tus cierres diarios y reportes cuadren exactos."}
-                            {step === "START_MODE" &&
-                                "Puedes explorar todo con el modo demo o empezar directo creando tu primera cuenta real."}
-                            {step === "STYLE" &&
-                                "Personaliza el ambiente visual; luego encontrarás más opciones en Ajustes."}
-                            {step === "READY" &&
-                                "Tu cuenta ya incluye 15 días de prueba completa con todos los módulos desbloqueados."}
-                        </DialogDescription>
-                    </DialogHeader>
 
-                    <div className="flex items-center gap-1.5 mt-4">
-                        {stepList.map((s, idx) => (
-                            <div
-                                key={s}
-                                className={cn(
-                                    "h-1.5 rounded-full transition-all duration-300",
-                                    idx <= stepIndex ? "flex-1 bg-white" : "w-6 bg-white/30"
-                                )}
-                            />
-                        ))}
-                    </div>
-                </div>
-
-                <div className="p-6 bg-background space-y-5 max-h-[65vh] overflow-y-auto">
-                    {step === "REGION" && (
-                        <div className="space-y-4">
-                            <div className="space-y-1.5">
-                                <Label className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-1.5">
-                                    <Globe className="h-3.5 w-3.5 text-primary" />
-                                    País
-                                </Label>
-                                <Select value={countryCode} onValueChange={handleCountryChange}>
-                                    <SelectTrigger className="h-11 rounded-2xl bg-card">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent className="rounded-2xl max-h-64">
-                                        {REGIONS.map((r) => (
-                                            <SelectItem key={r.code} value={r.code}>
-                                                {r.name} ({r.currencyCode})
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                        <div className="rounded-3xl border border-border/70 bg-muted/20 p-3 space-y-2.5 text-left">
+                            <div className="relative">
+                                <Search className="h-4 w-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                <Input
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Busca el nombre de tu banco"
+                                    className="h-10 pl-9 rounded-full bg-card border-border/60 text-xs"
+                                />
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div className="space-y-1.5">
-                                    <Label className="text-xs font-bold text-muted-foreground uppercase">
-                                        Moneda principal
-                                    </Label>
-                                    <Select value={currencyCode} onValueChange={setCurrencyCode}>
-                                        <SelectTrigger className="h-11 rounded-2xl bg-card">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent className="rounded-2xl max-h-64">
-                                            {CURRENCIES.map((c) => (
-                                                <SelectItem key={c.code} value={c.code}>
-                                                    {c.symbol} {c.name} ({c.code})
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <Label className="text-xs font-bold text-muted-foreground uppercase">
-                                        Zona horaria
-                                    </Label>
-                                    <div className="h-11 rounded-2xl bg-muted/50 border border-border/60 px-3 flex items-center text-xs font-semibold text-foreground truncate">
-                                        {timezone}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="rounded-2xl bg-muted/40 border border-border/50 p-3.5 text-xs text-muted-foreground">
-                                Ejemplo de montos en tu cuenta:{" "}
-                                <strong className="text-foreground">
-                                    {symbol} 1,250.00
-                                </strong>
-                            </div>
-                        </div>
-                    )}
-
-                    {step === "START_MODE" && (
-                        <div className="space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setStartChoice("DEMO")}
-                                    className={cn(
-                                        "text-left p-4 rounded-2xl border-2 transition-all space-y-2 relative",
-                                        startChoice === "DEMO"
-                                            ? "border-primary bg-primary/5 shadow-sm"
-                                            : "border-border/70 bg-card hover:border-primary/40"
-                                    )}
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <span className="h-9 w-9 rounded-xl bg-primary/12 text-primary flex items-center justify-center">
-                                            <Sparkles className="h-4.5 w-4.5" />
-                                        </span>
-                                        {startChoice === "DEMO" && (
-                                            <span className="h-5 w-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
-                                                <Check className="h-3 w-3" />
-                                            </span>
-                                        )}
-                                    </div>
-                                    <div>
-                                        <p className="font-bold text-sm text-foreground">
-                                            Probar con Modo Demo
-                                        </p>
-                                        <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                                            Carga cuentas, movimientos, presupuestos, metas y préstamos de ejemplo. Lo desactivas con 1 clic sin borrar tus registros reales.
-                                        </p>
-                                    </div>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setStartChoice("CREATE_ACCOUNT")}
-                                    className={cn(
-                                        "text-left p-4 rounded-2xl border-2 transition-all space-y-2 relative",
-                                        startChoice === "CREATE_ACCOUNT"
-                                            ? "border-primary bg-primary/5 shadow-sm"
-                                            : "border-border/70 bg-card hover:border-primary/40"
-                                    )}
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <span className="h-9 w-9 rounded-xl bg-emerald-500/12 text-emerald-600 flex items-center justify-center">
-                                            <Wallet className="h-4.5 w-4.5" />
-                                        </span>
-                                        {startChoice === "CREATE_ACCOUNT" && (
-                                            <span className="h-5 w-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
-                                                <Check className="h-3 w-3" />
-                                            </span>
-                                        )}
-                                    </div>
-                                    <div>
-                                        <p className="font-bold text-sm text-foreground">
-                                            Empezar desde cero
-                                        </p>
-                                        <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                                            Crea tu primera cuenta real ahora con tu saldo actual y registra tus movimientos reales.
-                                        </p>
-                                    </div>
-                                </button>
-                            </div>
-
-                            {startChoice === "CREATE_ACCOUNT" && (
-                                <div className="rounded-2xl border border-border/70 bg-card p-4 space-y-3 animate-in fade-in duration-200">
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        <div className="space-y-1">
-                                            <Label className="text-xs font-semibold">Nombre de cuenta</Label>
-                                            <Input
-                                                value={accountName}
-                                                onChange={(e) => setAccountName(e.target.value)}
-                                                placeholder="Ej. BCP Soles, Efectivo..."
-                                                className="h-10 rounded-xl"
-                                            />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <Label className="text-xs font-semibold">Tipo</Label>
-                                            <Select
-                                                value={accountType}
-                                                onValueChange={(v: any) => setAccountType(v)}
+                            <div className="max-h-[240px] overflow-y-auto space-y-2 pr-1">
+                                {filteredBanks.map((bank) => {
+                                    const checked = selectedBanks.includes(bank.id)
+                                    return (
+                                        <button
+                                            key={bank.id}
+                                            type="button"
+                                            onClick={() => toggleBank(bank.id)}
+                                            className={cn(
+                                                "w-full flex items-center justify-between p-3 rounded-2xl border bg-card transition-all cursor-pointer",
+                                                checked
+                                                    ? "border-primary ring-1 ring-primary/25"
+                                                    : "border-border/60 hover:border-primary/40"
+                                            )}
+                                        >
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <span
+                                                    className="h-9 w-9 rounded-full flex items-center justify-center text-white font-black text-[11px] shrink-0 shadow-xs"
+                                                    style={{ backgroundColor: bank.color }}
+                                                >
+                                                    {bank.shortName.slice(0, 4)}
+                                                </span>
+                                                <span className="font-bold text-sm text-foreground truncate">
+                                                    {bank.name}
+                                                </span>
+                                            </div>
+                                            <span
+                                                className={cn(
+                                                    "h-5 w-5 rounded-full border flex items-center justify-center shrink-0 transition-colors",
+                                                    checked
+                                                        ? "bg-primary border-primary text-primary-foreground"
+                                                        : "border-muted-foreground/40"
+                                                )}
                                             >
-                                                <SelectTrigger className="h-10 rounded-xl">
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent className="rounded-xl">
-                                                    <SelectItem value="BANK">Cuenta Bancaria</SelectItem>
-                                                    <SelectItem value="CASH">Efectivo / Caja</SelectItem>
-                                                    <SelectItem value="DIGITAL">Billetera Digital</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    </div>
-                                    <div className="space-y-1">
-                                        <Label className="text-xs font-semibold">
-                                            Saldo actual ({symbol})
-                                        </Label>
-                                        <Input
-                                            type="number"
-                                            step="0.01"
-                                            value={initialBalance}
-                                            onChange={(e) => setInitialBalance(e.target.value)}
-                                            className="h-10 rounded-xl font-bold"
-                                        />
-                                    </div>
+                                                {checked && <Check className="h-3 w-3 stroke-[3]" />}
+                                            </span>
+                                        </button>
+                                    )
+                                })}
+                            </div>
+                        </div>
+
+                        {/* Manual Bank Email Fallback */}
+                        <div className="space-y-2.5">
+                            <p className="text-xs text-muted-foreground max-w-xs mx-auto">
+                                ¿Tu banco no aparece? Añade su correo manualmente para identificar tus gastos.
+                            </p>
+
+                            {showCustomInput ? (
+                                <div className="flex items-center gap-2 max-w-xs mx-auto">
+                                    <Input
+                                        value={customEmailDraft}
+                                        onChange={(e) => setCustomEmailDraft(e.target.value)}
+                                        placeholder="alertas@tubanco.com"
+                                        className="h-9 rounded-full text-xs"
+                                    />
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={addCustomBankEmail}
+                                        className="rounded-full h-9 px-3.5 text-xs font-bold"
+                                    >
+                                        Añadir
+                                    </Button>
                                 </div>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowCustomInput(true)}
+                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-primary/40 text-primary text-xs font-extrabold hover:bg-primary/5 transition-colors cursor-pointer"
+                                >
+                                    <Plus className="h-3.5 w-3.5" />
+                                    Añadir correo de banco
+                                </button>
                             )}
                         </div>
-                    )}
-
-                    {step === "STYLE" && (
-                        <div className="space-y-5">
-                            <div className="space-y-2">
-                                <Label className="text-xs font-bold uppercase text-muted-foreground">
-                                    Tema de pantalla
-                                </Label>
-                                <div className="grid grid-cols-3 gap-2.5">
-                                    {[
-                                        { id: "light", label: "Claro", icon: Sun },
-                                        { id: "dark", label: "Oscuro", icon: Moon },
-                                        { id: "system", label: "Sistema", icon: Landmark },
-                                    ].map((opt) => (
-                                        <button
-                                            key={opt.id}
-                                            type="button"
-                                            onClick={() => setTheme(opt.id)}
-                                            className={cn(
-                                                "p-3 rounded-2xl border flex flex-col items-center gap-1.5 text-xs font-bold transition-all",
-                                                theme === opt.id
-                                                    ? "border-primary bg-primary/10 text-primary"
-                                                    : "border-border/60 bg-card text-muted-foreground hover:text-foreground"
-                                            )}
-                                        >
-                                            <opt.icon className="h-4 w-4" />
-                                            <span>{opt.label}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-1.5">
-                                    <Palette className="h-3.5 w-3.5 text-primary" />
-                                    Color principal
-                                </Label>
-                                <div className="flex flex-wrap gap-3">
-                                    {ACCENT_COLORS.map((color) => (
-                                        <button
-                                            key={color.value}
-                                            type="button"
-                                            onClick={() => store.setAccentColor(color.value)}
-                                            className={cn(
-                                                "h-9 w-9 rounded-2xl flex items-center justify-center transition-transform hover:scale-105",
-                                                store.accentColor === color.value &&
-                                                    "ring-2 ring-primary ring-offset-2 ring-offset-background"
-                                            )}
-                                            style={{ backgroundColor: color.value }}
-                                            title={color.name}
-                                        >
-                                            {store.accentColor === color.value && (
-                                                <Check className="h-4 w-4 text-white" />
-                                            )}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {step === "READY" && (
-                        <div className="text-center space-y-4 py-2">
-                            <div className="mx-auto h-14 w-14 rounded-2xl bg-emerald-500/12 text-emerald-600 flex items-center justify-center">
-                                <Check className="h-7 w-7 stroke-[2.5]" />
-                            </div>
-                            <div className="space-y-1.5">
-                                <h3 className="text-lg font-black text-foreground">
-                                    Tu espacio financiero quedó listo
-                                </h3>
-                                <p className="text-xs sm:text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
-                                    ¿Quieres dar un recorrido guiado de 30 segundos por el sistema o ir directo a tus finanzas?
-                                </p>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled={loading}
-                                    onClick={() => finishOnboarding(false)}
-                                    className="h-11 rounded-2xl font-bold text-xs"
-                                >
-                                    Ir directo al panel
-                                </Button>
-                                <Button
-                                    type="button"
-                                    disabled={loading}
-                                    onClick={() => finishOnboarding(true)}
-                                    className="h-11 rounded-2xl font-bold text-xs gap-1.5"
-                                >
-                                    Ver recorrido guiado
-                                    <ArrowRight className="h-4 w-4" />
-                                </Button>
-                            </div>
-                        </div>
-                    )}
-                </div>
-
-                {step !== "READY" && (
-                    <DialogFooter className="px-6 py-4 border-t border-border/60 bg-muted/20 flex items-center justify-between sm:justify-between">
-                        {step !== "REGION" ? (
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                onClick={() => {
-                                    if (step === "START_MODE") setStep("REGION")
-                                    else if (step === "STYLE") setStep("START_MODE")
-                                }}
-                                disabled={loading}
-                                className="rounded-xl font-semibold text-xs"
-                            >
-                                Atrás
-                            </Button>
-                        ) : (
-                            <button
-                                type="button"
-                                onClick={() => finishOnboarding(false)}
-                                className="text-xs font-semibold text-muted-foreground hover:text-foreground"
-                            >
-                                Omitir asistente
-                            </button>
-                        )}
 
                         <Button
                             type="button"
-                            disabled={loading}
-                            onClick={() => {
-                                if (step === "REGION") setStep("START_MODE")
-                                else if (step === "START_MODE") handleApplyStartChoice()
-                                else if (step === "STYLE") setStep("READY")
-                            }}
-                            className="rounded-xl px-5 font-bold text-xs gap-1.5"
+                            disabled={selectedBanks.length === 0 && customEmails.length === 0}
+                            onClick={() => setStep("CONNECT_EMAIL")}
+                            className="w-full h-12 rounded-full font-black text-sm tracking-wide uppercase bg-primary text-primary-foreground shadow-lg shadow-primary/25 cursor-pointer"
                         >
-                            {loading ? (
-                                <>
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                    Preparando...
-                                </>
-                            ) : (
-                                <>
-                                    Continuar
-                                    <ArrowRight className="h-3.5 w-3.5" />
-                                </>
-                            )}
+                            CONTINUAR
                         </Button>
-                    </DialogFooter>
+                    </div>
+                )}
+
+                {/* STEP 2: ¡Casi listo! Vincula tu correo (Clever Screenshot 2) */}
+                {step === "CONNECT_EMAIL" && (
+                    <div className="p-6 sm:p-8 space-y-5 text-center">
+                        <div className="space-y-1">
+                            <DialogTitle className="text-2xl sm:text-3xl font-black tracking-tight text-foreground leading-tight">
+                                ¡Casi listo!
+                                <span className="block text-primary">Vincula tu correo</span>
+                            </DialogTitle>
+                            <p className="text-xs sm:text-sm text-muted-foreground max-w-xs mx-auto pt-1">
+                                Lumio detectará los correos de tus bancos para anotarlos por ti.
+                            </p>
+                        </div>
+
+                        {/* 3 Trust Checkmarks */}
+                        <div className="rounded-3xl bg-muted/30 border border-border/60 p-4 space-y-3 text-left">
+                            {[
+                                "Adiós a las anotaciones manuales",
+                                "Solo leemos correos de gastos de tus bancos",
+                                "Tus correos personales nunca se leen",
+                            ].map((point) => (
+                                <div key={point} className="flex items-start gap-2.5 text-xs sm:text-sm font-semibold text-foreground">
+                                    <Check className="h-4 w-4 text-primary shrink-0 mt-0.5 stroke-[2.75]" />
+                                    <span>{point}</span>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Selected Banks Pills */}
+                        <div className="space-y-2 text-left">
+                            <p className="text-xs font-semibold text-muted-foreground">
+                                Lumio buscará los gastos de:
+                            </p>
+                            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                                {selectedBankObjects.map((bank) => (
+                                    <span
+                                        key={bank.id}
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-card text-xs font-bold shrink-0"
+                                    >
+                                        <span
+                                            className="h-4 w-4 rounded-full text-[8px] font-black text-white flex items-center justify-center"
+                                            style={{ backgroundColor: bank.color }}
+                                        >
+                                            {bank.shortName.slice(0, 2)}
+                                        </span>
+                                        {bank.shortName}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Gmail & Instant Demo Scan Buttons */}
+                        <div className="space-y-2.5 pt-1">
+                            <button
+                                type="button"
+                                disabled={loading}
+                                onClick={() => handleConnectGoogleOrScan(true)}
+                                className="w-full h-12 rounded-full border border-border bg-card hover:bg-muted/50 flex items-center justify-center gap-2.5 font-extrabold text-sm text-foreground shadow-xs transition-all cursor-pointer"
+                            >
+                                {loading ? (
+                                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                                ) : (
+                                    <Mail className="h-4 w-4 text-primary" />
+                                )}
+                                <span>Continuar con Gmail</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                disabled={loading}
+                                onClick={() => handleConnectGoogleOrScan(false)}
+                                className="w-full h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 flex items-center justify-center gap-2 font-extrabold text-sm shadow-md shadow-primary/20 transition-all cursor-pointer"
+                            >
+                                <Sparkles className="h-4 w-4" />
+                                <span>Probar detección automática ahora</span>
+                            </button>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-2 text-[11px] text-muted-foreground">
+                            <button
+                                type="button"
+                                onClick={() => setStep("BANKS")}
+                                className="font-bold hover:text-foreground cursor-pointer"
+                            >
+                                ← Cambiar bancos
+                            </button>
+                            <span className="inline-flex items-center gap-1">
+                                <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                                Lectura aislada y segura
+                            </span>
+                        </div>
+                    </div>
+                )}
+
+                {/* STEP 3: ¡Bienvenido a tu Dashboard! (Clever Screenshot 4) */}
+                {step === "WELCOME_DASHBOARD" && (
+                    <div className="grid grid-cols-1 md:grid-cols-12 relative overflow-hidden">
+                        <button
+                            type="button"
+                            onClick={() => finishOnboarding(true)}
+                            className="absolute top-4 right-4 z-20 h-9 w-9 rounded-full bg-card/90 hover:bg-card flex items-center justify-center text-foreground shadow-md cursor-pointer"
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
+
+                        {/* Left Visual Preview Panel */}
+                        <div className="md:col-span-6 bg-gradient-to-br from-primary via-primary to-slate-900 p-6 sm:p-8 text-white flex flex-col justify-between gap-4">
+                            <div className="flex items-center gap-2">
+                                <span className="h-8 w-8 rounded-xl bg-white/20 flex items-center justify-center font-black">
+                                    L
+                                </span>
+                                <span className="font-black text-lg tracking-tight">Lumio</span>
+                            </div>
+
+                            <div className="space-y-3 my-auto">
+                                <div className="rounded-2xl bg-white/12 border border-white/20 p-3.5 backdrop-blur-md">
+                                    <div className="flex items-center justify-between text-xs text-white/80">
+                                        <span>Presupuesto ejecutado</span>
+                                        <span className="font-black text-white">72%</span>
+                                    </div>
+                                    <p className="text-lg font-black mt-1">
+                                        S/ 1,764.00{" "}
+                                        <span className="text-xs font-medium text-white/75">
+                                            de S/ 2,450.00
+                                        </span>
+                                    </p>
+                                </div>
+
+                                <div className="rounded-2xl bg-white/12 border border-white/20 p-3.5 backdrop-blur-md">
+                                    <p className="text-xs text-white/80">Gastos detectados en correo</p>
+                                    <p className="text-lg font-black mt-0.5">
+                                        10 movimientos listos para revisar
+                                    </p>
+                                </div>
+                            </div>
+
+                            <p className="text-[11px] text-white/75 font-semibold">
+                                CEO de tus finanzas · Registro automático y Manos Libres
+                            </p>
+                        </div>
+
+                        {/* Right Welcome Action Panel */}
+                        <div className="md:col-span-6 p-6 sm:p-8 flex flex-col items-center justify-center text-center space-y-5 bg-card">
+                            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-extrabold">
+                                👋 ¡Hola! Soy Lumio
+                            </span>
+
+                            <DialogTitle className="text-2xl sm:text-3xl font-black tracking-tight text-foreground leading-tight">
+                                ¡Bienvenido a tu{" "}
+                                <span className="text-primary underline decoration-primary/40">
+                                    Dashboard!
+                                </span>
+                            </DialogTitle>
+
+                            <div className="rounded-2xl bg-muted/40 border border-border/60 p-4 text-sm font-semibold text-foreground max-w-xs">
+                                Yo anotaré <strong className="text-primary">todo</strong> por ti y todo lo podrás ir viendo{" "}
+                                <strong className="text-primary">aquí</strong>.
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => finishOnboarding(true)}
+                                className="h-14 w-14 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-xl shadow-primary/30 hover:scale-105 transition-transform cursor-pointer"
+                                title="Ver transacciones detectadas"
+                            >
+                                <ArrowDown className="h-6 w-6 stroke-[2.75]" />
+                            </button>
+                        </div>
+                    </div>
                 )}
             </DialogContent>
         </Dialog>

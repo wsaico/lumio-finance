@@ -100,6 +100,7 @@ export function useCategories() {
         all: allCategories,
         expense: expenseCategories,
         income: incomeCategories,
+        disabledIds: Array.isArray(categories?.disabledIds) ? (categories.disabledIds as string[]) : [],
         isLoading,
         error,
         refetch,

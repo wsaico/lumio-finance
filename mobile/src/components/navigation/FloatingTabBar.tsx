@@ -26,12 +26,12 @@ import { triggerHaptic } from '@/lib/haptics';
 
 const LEFT_TABS = [
   { key: 'index', label: 'Inicio', href: '/(tabs)', match: '/', Icon: Home },
-  { key: 'transactions', label: 'Movimientos', href: '/(tabs)/transactions', match: '/transactions', Icon: ArrowRightLeft },
+  { key: 'explore', label: 'Dinero', href: '/(tabs)/explore', match: '/explore', Icon: Compass },
 ] as const;
 
 const RIGHT_TABS = [
-  { key: 'accounts', label: 'Cuentas', href: '/(tabs)/accounts', match: '/accounts', Icon: Wallet },
-  { key: 'explore', label: 'Explorar', href: '/(tabs)/explore', match: '/explore', Icon: Compass },
+  { key: 'accounts', label: 'Tarjetas', href: '/(tabs)/accounts', match: '/accounts', Icon: Wallet },
+  { key: 'transactions', label: 'Movimientos', href: '/(tabs)/transactions', match: '/transactions', Icon: ArrowRightLeft },
 ] as const;
 
 const SPEED_DIAL = [

@@ -65,7 +65,7 @@ export async function GET(req: Request) {
                 .from('transactions')
                 .select(`
                     *,
-                    account:accounts!transactions_account_id_fkey(name, icon, color, currency_code),
+                    account:accounts!transactions_account_id_fkey(name, icon, color, currency_code, last_four_digits),
                     expense_category:expense_categories(name, icon, color),
                     income_category:income_categories(name, icon, color),
                     subcategory:subcategories(name),

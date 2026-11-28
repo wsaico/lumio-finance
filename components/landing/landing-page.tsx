@@ -36,50 +36,50 @@ interface LandingPageProps {
 const PREVIEW_TABS = [
     {
         id: "overview",
-        label: "Resumen diario",
-        title: "Patrimonio neto en tiempo real",
-        headline: "S/. 14,820.50",
-        sub: "3 cuentas activas · Flujo positivo este mes (+S/. 1,450.00)",
+        label: "Extracción de correo",
+        title: "Detectado en tus bancos hoy",
+        headline: "24 gastos leídos solos",
+        sub: "BCP, Interbank, BBVA, Scotiabank, Yape y Plin · Sin anotar nada a mano",
         rows: [
-            { title: "Sueldo mensual", meta: "Banco BCP · Ingreso", amount: "+S/. 4,200.00", positive: true },
-            { title: "Supermercado semanal", meta: "Efectivo · Comida y bebidas", amount: "-S/. 184.50", positive: false },
-            { title: "Alquiler departamento", meta: "Banco BCP · Vivienda", amount: "-S/. 1,100.00", positive: false },
+            { title: "STARBUCKS · BCP ••1543", meta: "Detectado en Gmail · Comida y bebidas", amount: "-S/. 34.00", positive: false },
+            { title: "Plin a Yesica Y Lino T", meta: "Detectado en Interbank · Apoyo a terceros", amount: "-S/. 74.00", positive: false },
+            { title: "Yape recibido", meta: "Detectado en BCP · Servicios financieros", amount: "+S/. 200.00", positive: true },
         ],
     },
     {
         id: "cards",
-        label: "Tarjetas de crédito",
-        title: "Crédito disponible vs usado",
-        headline: "S/. 6,420.00 libres",
-        sub: "Línea total S/. 8,000 · Cierre día 20 · Pago sin duplicar gastos",
+        label: "Manos Libres y Memoria",
+        title: "Tus reglas ordenan solas",
+        headline: "100% automático",
+        sub: "Cada regla es una frase: si dice esto, va aquí. Resumen diario a las 9:00 p. m.",
         rows: [
-            { title: "Compra en 3 cuotas", meta: "Tarjeta Visa · Electrónica", amount: "-S/. 540.00", positive: false },
-            { title: "Suscripción nube", meta: "Cargo automático mensual", amount: "-S/. 39.00", positive: false },
-            { title: "Pago de tarjeta", meta: "Transferencia desde Banco BCP", amount: "S/. 950.00", positive: true },
+            { title: "Cuando pague Uber → Auto y movilidad", meta: "Regla activa · Se aplica sin preguntar", amount: "Auto", positive: true },
+            { title: "Tarjeta ••1543 → Salidas y entretenimiento", meta: "Perfil Personal · Cineplanet S/. 42.00", amount: "Auto", positive: true },
+            { title: "Pago de tarjeta detectado", meta: "No duplica tus gastos del mes", amount: "S/. 950.00", positive: true },
         ],
     },
     {
         id: "budgets",
-        label: "Presupuestos y metas",
-        title: "Ritmo mensual controlado",
-        headline: "62% ejecutado",
-        sub: "Te quedan S/. 38.50 diarios recomendados para cerrar el mes en verde",
+        label: "Mi dinero y Comercios",
+        title: "¿A dónde se va tu dinero?",
+        headline: "Podio 1.°, 2.° y 3.°",
+        sub: "Mira tus comercios donde más gastas, tus categorías y tu tope mensual en vivo",
         rows: [
-            { title: "Comida y bebidas", meta: "S/. 410 de S/. 700 · Al ritmo esperado", amount: "58%", positive: true },
-            { title: "Fondo de emergencia", meta: "Meta S/. 10,000 · Racha de 4 meses", amount: "S/. 6,500", positive: true },
-            { title: "Salidas y ocio", meta: "S/. 290 de S/. 350 · Últimos días", amount: "82%", positive: false },
+            { title: "1.° 👑 Comercios frecuentes", meta: "Ranking por monto total y frecuencia de compra", amount: "Top 1", positive: true },
+            { title: "Presupuesto dinámico", meta: "Soles y Dólares · Perfil Personal y Empresa", amount: "72%", positive: true },
+            { title: "Recordatorios 14 días", meta: "Netflix, alquiler y corte de tarjetas", amount: "Al día", positive: true },
         ],
     },
     {
         id: "loans",
-        label: "Préstamos y cuotas",
-        title: "Lo que te deben y lo que pagas",
-        headline: "S/. 1,250 por cobrar",
-        sub: "Recordatorios antes del vencimiento e intereses calculados",
+        label: "Lumio AI por voz o chat",
+        title: "Pregúntale o registra al toque",
+        headline: "Chat + Voz + Foto",
+        sub: "Dile 'Gasté 34 soles en Starbucks' o 'Siempre que gaste en X, ponlo en Y'",
         rows: [
-            { title: "Carlos Mendoza", meta: "Por cobrar · Cuota 2 de 3 vence pronto", amount: "+S/. 450.00", positive: true },
-            { title: "Préstamo equipo trabajo", meta: "Por pagar · 4 cuotas restantes", amount: "-S/. 320.00", positive: false },
-            { title: "Cobro parcial recibido", meta: "Ingresado en Cuenta Principal", amount: "+S/. 350.00", positive: true },
+            { title: "'Gasté 42 soles en Cineplanet'", meta: "Lumio AI lo anota y clasifica en 1 segundo", amount: "-S/. 42.00", positive: false },
+            { title: "'Explícame cómo funciona la memoria'", meta: "Crea y edita reglas desde la conversación", amount: "IA Activa", positive: true },
+            { title: "Escáner de capturas Yape y Plin", meta: "Reconoce monto, destinatario y operación", amount: "+S/. 350.00", positive: true },
         ],
     },
 ]
@@ -239,11 +239,11 @@ export function LandingPage({ settings, plans, isAuthenticated }: LandingPagePro
                         </div>
 
                         <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-black tracking-tight text-foreground leading-[1.08]">
-                            Sabes cuánto entra cada mes. Ahora ten claro a dónde va cada sol.
+                            Dejar de anotar gastos a mano es la única forma de no abandonar tus finanzas a la semana.
                         </h1>
 
                         <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                            Reúne tus cuentas, tarjetas de crédito, presupuestos, metas y préstamos en una sola pantalla rápida, ordenada y pensada para usarla en segundos todos los días.
+                            Vincula tu correo y deja que Lumio detecte y categorice automáticamente tus consumos de BCP, Interbank, BBVA, Scotiabank, Yape y Plin — con tu aprobación en un toque o en Modo Manos Libres.
                         </p>
 
                         {/* HOTMART-STYLE CONVERSION CTA BLOCK */}

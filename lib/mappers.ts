@@ -23,6 +23,7 @@ export function mapAccount(row: any) {
         icon: row.icon,
         isActive: row.is_active,
         isDemo: Boolean(row.is_demo),
+        lastFourDigits: row.last_four_digits || null,
         sortOrder: row.sort_order,
         createdAt: row.created_at,
         updatedAt: row.updated_at
@@ -49,12 +50,14 @@ export function mapAccount(row: any) {
 }
 
 export function mapTransaction(row: any) {
+    const resolvedCategory = row.expense_category || row.income_category
     return {
         id: row.id,
         userId: row.user_id,
         accountId: row.account_id,
         transactionType: row.transaction_type,
         amount: Number(row.amount || 0),
+        currencyCode: row.currency_code || row.account?.currency_code || 'PEN',
         transactionDate: row.transaction_date,
         description: row.description,
         notes: row.notes,
@@ -73,12 +76,23 @@ export function mapTransaction(row: any) {
         creditCardId: row.credit_card_id,
         recurringRuleId: row.recurring_rule_id,
 
+        // Unified category relation for UI convenience
+        category: resolvedCategory
+            ? {
+                  id: row.expense_category_id || row.income_category_id || undefined,
+                  name: resolvedCategory.name,
+                  icon: resolvedCategory.icon,
+                  color: resolvedCategory.color,
+              }
+            : undefined,
+
         // Relations (flattened)
         account: row.account ? {
             name: row.account.name,
             icon: row.account.icon,
             color: row.account.color,
-            currencyCode: row.account.currency_code
+            currencyCode: row.account.currency_code,
+            lastFourDigits: row.account.last_four_digits || null,
         } : undefined,
         expenseCategory: row.expense_category ? {
             name: row.expense_category.name,

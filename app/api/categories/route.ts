@@ -90,10 +90,24 @@ export async function GET() {
         const dedupedExpense = deduplicateList(expenseCategories)
         const dedupedIncome = deduplicateList(incomeCategories)
 
+        // Read disabled system/custom category IDs from profile (or user_metadata fallback)
+        const { data: prof } = await supabase
+            .from('profiles')
+            .select('disabled_category_ids')
+            .eq('id', user.id)
+            .maybeSingle()
+
+        const disabledIds: string[] = Array.isArray(prof?.disabled_category_ids)
+            ? prof.disabled_category_ids
+            : Array.isArray(user.user_metadata?.disabled_category_ids)
+              ? user.user_metadata.disabled_category_ids
+              : []
+
         return NextResponse.json({
             expense: dedupedExpense,
             income: dedupedIncome,
-            all: [...dedupedExpense, ...dedupedIncome]
+            all: [...dedupedExpense, ...dedupedIncome],
+            disabledIds,
         })
     } catch (error) {
         // Next.js dynamic usage error detection - MUST re-throw immediately and silently
@@ -363,6 +377,38 @@ export async function PATCH(req: Request) {
         if (!id) return new NextResponse('ID required', { status: 400 })
 
         const body = await req.json()
+        if (typeof body.isActive === 'boolean') {
+            const { data: prof } = await supabase
+                .from('profiles')
+                .select('disabled_category_ids')
+                .eq('id', user.id)
+                .maybeSingle()
+
+            const currentDisabled: string[] = Array.isArray(prof?.disabled_category_ids)
+                ? prof.disabled_category_ids
+                : Array.isArray(user.user_metadata?.disabled_category_ids)
+                  ? user.user_metadata.disabled_category_ids
+                  : []
+
+            const nextDisabled = body.isActive
+                ? currentDisabled.filter((cid) => cid !== id)
+                : Array.from(new Set([...currentDisabled, id]))
+
+            const { error: profErr } = await supabase
+                .from('profiles')
+                .update({ disabled_category_ids: nextDisabled })
+                .eq('id', user.id)
+
+            if (profErr) {
+                await supabase.auth
+                    .updateUser({
+                        data: { ...(user.user_metadata || {}), disabled_category_ids: nextDisabled },
+                    })
+                    .catch(() => null)
+            }
+
+            return NextResponse.json({ id, isActive: body.isActive, disabledIds: nextDisabled })
+        }
         let targetId = id
 
         // Check if system category

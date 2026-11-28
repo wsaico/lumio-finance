@@ -2,42 +2,41 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { motion, AnimatePresence } from "framer-motion"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-    BarChart3,
-    LayoutDashboard,
-    PieChart,
-    Settings,
+    Home,
+    Inbox,
     Wallet,
-    Target,
-    ArrowRightLeft,
-    HandCoins,
-    ChevronLeft,
-    ChevronRight,
-    Menu,
-    LogOut,
+    CreditCard,
+    PieChart,
+    Tag,
+    ArrowLeftRight,
+    BellRing,
+    Settings,
     Sparkles,
+    Brain,
+    ShieldCheck,
+    MoreHorizontal,
+    HandCoins,
+    Target,
+    BarChart3,
     FileSpreadsheet,
     Crown,
-    ShieldCheck,
-    CalendarClock,
+    LogOut,
+    Layers,
 } from "lucide-react"
-
-import { cn } from "@/lib/utils"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { useSettingsStore } from "@/hooks/useSettingsStore"
-import { useUser } from "@/hooks/useUser"
-import { useSystemBranding } from "@/hooks/useSystemBranding"
-import { useQueryClient } from "@tanstack/react-query"
-import { performSafeSignOut } from "@/lib/auth-cleanup"
 import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from "@/components/ui/tooltip"
-import { Separator } from "@/components/ui/separator"
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { cn } from "@/lib/utils"
+import { useUser } from "@/hooks/useUser"
 import { createClient } from "@/lib/supabase/client"
+import { performSafeSignOut } from "@/lib/auth-cleanup"
 
 interface SidebarProps extends React.HTMLAttributes<HTMLDivElement> {
     variant?: "default" | "flat"
@@ -45,259 +44,265 @@ interface SidebarProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function Sidebar({ className, variant = "default" }: SidebarProps) {
     const pathname = usePathname()
-    const { sidebarCollapsed, setSidebarCollapsed, accentColor, hasCustomAccent } = useSettingsStore()
     const { profile, entitlements } = useUser()
-    const branding = useSystemBranding()
     const queryClient = useQueryClient()
-    const supabase = createClient()
-    const effectiveAccent =
-        (hasCustomAccent ? accentColor : branding.primaryColor) || accentColor || "#7C3AED"
-    const isDefaultViolet = effectiveAccent.toUpperCase() === "#7C3AED"
 
-    const darkLogo = branding.logoDarkUrl || "/icons/icon-dark.png"
-    const whiteLogo = branding.logoWhiteUrl || "/icons/icon-white.png"
-    const brandLabel = (branding.appName || "Lumio Finance").split(" ")[0] || "Lumio"
+    const { data: emailSyncData } = useQuery({
+        queryKey: ["email-sync-pending"],
+        queryFn: async () => {
+            const res = await fetch("/api/email-sync/scan")
+            if (!res.ok) return { pending: [] }
+            return res.json()
+        },
+        staleTime: 30_000,
+    })
 
-    const renderLogoMark = () =>
-        isDefaultViolet ? (
-            <img
-                src={darkLogo}
-                alt={branding.appName}
-                className="h-10 w-10 rounded-2xl object-cover shadow-lg ring-1 ring-white/20 group-hover:scale-105 transition-transform shrink-0"
-            />
-        ) : (
-            <div className="h-10 w-10 rounded-2xl bg-white/18 dark:bg-white/12 ring-1 ring-white/30 p-1.5 shadow-lg flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
-                <img
-                    src={whiteLogo}
-                    alt={branding.appName}
-                    className="h-full w-full object-contain"
-                />
-            </div>
-        )
+    const pendingCount = Array.isArray(emailSyncData?.pending)
+        ? emailSyncData.pending.length
+        : 0
 
     const handleLogout = async () => {
-        await performSafeSignOut(supabase, queryClient)
+        await performSafeSignOut(createClient(), queryClient)
     }
 
     const routes = [
-        { label: "Inicio", icon: LayoutDashboard, href: "/dashboard" },
-        { label: "Movimientos", icon: ArrowRightLeft, href: "/dashboard/transactions" },
-        { label: "Programados", icon: CalendarClock, href: "/dashboard/subscriptions" },
-        { label: "Mis cuentas", icon: Wallet, href: "/dashboard/accounts" },
+        { label: "Inicio", icon: Home, href: "/dashboard" },
+        {
+            label: "Por aprobar",
+            icon: Inbox,
+            href: "/dashboard/pending",
+            badge: pendingCount > 0 ? pendingCount : undefined,
+        },
+        { label: "Dinero", icon: Wallet, href: "/dashboard/money" },
+        { label: "Tarjetas", icon: CreditCard, href: "/dashboard/accounts" },
         { label: "Presupuestos", icon: PieChart, href: "/dashboard/budgets" },
-        { label: "Préstamos", icon: HandCoins, href: "/dashboard/loans" },
-        { label: "Planificación", icon: Sparkles, href: "/dashboard/planning" },
-        { label: "Metas de ahorro", icon: Target, href: "/dashboard/savings-goals" },
-        { label: "Análisis", icon: BarChart3, href: "/dashboard/analysis" },
-        { label: "Reportes", icon: FileSpreadsheet, href: "/dashboard/reports" },
+        { label: "Categorías", icon: Tag, href: "/dashboard/settings/categories" },
+        { label: "Movimientos", icon: ArrowLeftRight, href: "/dashboard/transactions" },
+        { label: "Recordatorios", icon: BellRing, href: "/dashboard/subscriptions" },
+        { label: "Memoria", icon: Brain, href: "/dashboard/memory" },
+        { label: "Ajustes", icon: Settings, href: "/dashboard/settings" },
     ]
 
-    const configRoutes = [
-        { label: "Suscripción", icon: Crown, href: "/dashboard/billing" },
-        { label: "Ajustes", icon: Settings, href: "/dashboard/settings" },
+    const moreRoutes = [
+        { label: "Préstamos", icon: HandCoins, href: "/dashboard/loans" },
+        { label: "Metas de ahorro", icon: Target, href: "/dashboard/savings-goals" },
+        { label: "Planificación", icon: Layers, href: "/dashboard/planning" },
+        { label: "Análisis", icon: BarChart3, href: "/dashboard/analysis" },
+        { label: "Reportes", icon: FileSpreadsheet, href: "/dashboard/reports" },
+        {
+            label: entitlements?.isTrial
+                ? `Suscripción (${entitlements.trialDaysRemaining}d)`
+                : entitlements?.isPremium
+                  ? "Plan Premium"
+                  : "Suscripción",
+            icon: Crown,
+            href: "/dashboard/billing",
+        },
         ...(profile?.isAdmin
             ? [{ label: "Panel Admin", icon: ShieldCheck, href: "/dashboard/admin" }]
             : []),
     ]
 
+    const isMoreActive = moreRoutes.some((r) => pathname?.startsWith(r.href))
+
+    if (variant === "flat") {
+        return (
+            <div className={cn("flex flex-col h-full bg-card text-foreground p-4", className)}>
+                <div className="flex items-center gap-3 px-2 py-3 mb-2 border-b border-border/60">
+                    <div className="h-9 w-9 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center font-black text-base shadow-sm">
+                        L
+                    </div>
+                    <div>
+                        <p className="font-black text-sm leading-tight">Lumio Finance</p>
+                        <p className="text-[11px] text-muted-foreground">Finanzas inteligentes</p>
+                    </div>
+                </div>
+                <div className="flex-1 overflow-y-auto space-y-1 py-1">
+                    {[...routes, ...moreRoutes].map((route) => {
+                        const isActive =
+                            route.href === "/dashboard"
+                                ? pathname === "/dashboard"
+                                : route.href === "/dashboard/settings"
+                                  ? pathname === "/dashboard/settings"
+                                  : pathname?.startsWith(route.href)
+                        const Icon = route.icon
+                        return (
+                            <Link
+                                key={route.href}
+                                href={route.href}
+                                className={cn(
+                                    "flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all",
+                                    isActive
+                                        ? "bg-primary/15 text-primary"
+                                        : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                                )}
+                            >
+                                <span className="flex items-center gap-3">
+                                    <Icon className="h-4.5 w-4.5" />
+                                    <span>{route.label}</span>
+                                </span>
+                                {"badge" in route && typeof route.badge === "number" && route.badge > 0 ? (
+                                    <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-primary text-primary-foreground">
+                                        {route.badge}
+                                    </span>
+                                ) : null}
+                            </Link>
+                        )
+                    })}
+                </div>
+                <div className="pt-2 border-t border-border/60 space-y-2">
+                    <Link
+                        href="/dashboard/lumio-ai"
+                        className="flex items-center justify-center gap-2 rounded-2xl bg-primary text-primary-foreground py-2.5 px-4 font-extrabold text-xs shadow-md shadow-primary/20"
+                    >
+                        <Sparkles className="h-4 w-4" />
+                        <span>Hablar con Lumio AI</span>
+                    </Link>
+                    <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="w-full flex items-center justify-center gap-2 rounded-2xl border border-border/70 py-2.5 px-4 font-bold text-xs text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                    >
+                        <LogOut className="h-4 w-4" />
+                        <span>Cerrar sesión</span>
+                    </button>
+                </div>
+            </div>
+        )
+    }
+
+    const isAiActive = pathname?.startsWith("/dashboard/lumio-ai")
+
     return (
-        <motion.div
-            initial={false}
-            animate={{ width: sidebarCollapsed && variant !== "flat" ? 84 : 260 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        <aside
             className={cn(
-                "relative bg-sidebar text-sidebar-foreground flex flex-col h-screen select-none",
-                variant === "default" &&
-                    "rounded-r-[2.25rem] shadow-2xl shadow-primary/15 dark:border-r dark:border-sidebar-border",
-                !sidebarCollapsed || variant === "flat" ? "w-[260px]" : "w-[84px]",
+                "flex flex-col items-center justify-between py-4 px-2.5 w-[104px] h-screen select-none z-50",
                 className
             )}
         >
-            {/* HEADER WITH LOGO & SINGLE INSIDE TOGGLE */}
-            <div
-                className={cn(
-                    "flex items-center transition-all duration-300 z-10",
-                    sidebarCollapsed && variant !== "flat" ? "justify-center py-4" : "h-20 px-5 justify-between"
-                )}
-            >
-                <AnimatePresence mode="wait">
-                    {!sidebarCollapsed || variant === "flat" ? (
-                        <motion.div
-                            key="expanded-header"
-                            initial={{ opacity: 0, x: -10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: -10 }}
-                            className="flex items-center justify-between gap-2 w-full pt-1"
-                        >
-                            <Link className="flex items-center gap-3 group min-w-0" href="/dashboard">
-                                {renderLogoMark()}
-                                <div className="flex flex-col min-w-0">
-                                    <span className="font-extrabold text-lg tracking-tight text-sidebar-foreground leading-tight truncate">
-                                        {brandLabel}
-                                    </span>
-                                    <span className="text-[10px] text-sidebar-foreground/75 font-semibold tracking-widest uppercase">
-                                        {entitlements?.isTrial
-                                            ? `Prueba · ${entitlements.trialDaysRemaining}d`
-                                            : entitlements?.isPremium
-                                              ? "Premium"
-                                              : "Básico"}
-                                    </span>
-                                </div>
-                            </Link>
-                            {variant !== "flat" && (
-                                <button
-                                    type="button"
-                                    onClick={() => setSidebarCollapsed(true)}
-                                    aria-label="Retraer menú"
-                                    title="Retraer menú"
-                                    className="hidden lg:flex h-8 w-8 rounded-xl bg-sidebar-foreground/10 hover:bg-sidebar-foreground/20 text-sidebar-foreground/85 hover:text-sidebar-foreground items-center justify-center transition-all active:scale-95 shrink-0 cursor-pointer"
-                                >
-                                    <ChevronLeft className="h-4 w-4 stroke-[2.5]" />
-                                </button>
-                            )}
-                        </motion.div>
-                    ) : (
-                        <motion.div
-                            key="collapsed-header"
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.8 }}
-                            className="flex flex-col items-center gap-2.5"
-                        >
+            {/* Floating Vertical Pill Container (Clever Desktop Style) */}
+            <div className="w-full flex-1 max-h-[calc(100vh-100px)] rounded-[2.25rem] bg-card border border-border/70 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.06)] py-3 px-1.5 flex flex-col items-center justify-between overflow-y-auto no-scrollbar">
+                <div className="w-full space-y-1">
+                    {routes.map((route) => {
+                        const isActive =
+                            route.href === "/dashboard"
+                                ? pathname === "/dashboard"
+                                : route.href === "/dashboard/settings"
+                                  ? pathname === "/dashboard/settings"
+                                  : pathname?.startsWith(route.href)
+                        const Icon = route.icon
+
+                        return (
                             <Link
-                                href="/dashboard"
-                                title="Lumio Finance"
-                                aria-label="Ir al inicio"
-                                className="group block"
+                                key={route.href}
+                                href={route.href}
+                                className={cn(
+                                    "group relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-[1.35rem] transition-all duration-200",
+                                    isActive
+                                        ? "bg-primary/14 text-primary font-extrabold"
+                                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50 font-semibold"
+                                )}
                             >
-                                {renderLogoMark()}
+                                <div className="relative flex items-center justify-center">
+                                    <Icon
+                                        className={cn(
+                                            "h-[18px] w-[18px] transition-transform duration-200",
+                                            isActive
+                                                ? "stroke-[2.4] text-primary scale-105"
+                                                : "stroke-[1.9] group-hover:scale-105"
+                                        )}
+                                    />
+                                    {route.badge ? (
+                                        <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-primary text-primary-foreground text-[9px] font-black flex items-center justify-center shadow-xs">
+                                            {route.badge}
+                                        </span>
+                                    ) : null}
+                                </div>
+                                <span className="text-[10px] leading-tight tracking-tight text-center truncate w-full">
+                                    {route.label}
+                                </span>
                             </Link>
+                        )
+                    })}
+
+                    {/* Compact "Más" Menu for Loans, Goals, Planning, Analysis, Reports, Billing & Logout */}
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
                             <button
                                 type="button"
-                                onClick={() => setSidebarCollapsed(false)}
-                                aria-label="Ampliar menú"
-                                title="Ampliar menú"
-                                className="hidden lg:flex h-7 w-7 rounded-xl bg-sidebar-foreground/12 hover:bg-sidebar-foreground/22 text-sidebar-foreground items-center justify-center transition-all active:scale-95 cursor-pointer"
-                            >
-                                <ChevronRight className="h-4 w-4 stroke-[2.5]" />
-                            </button>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-            </div>
-
-            {/* NAVIGATION */}
-            <ScrollArea className="flex-1 px-3 py-3">
-                <TooltipProvider delayDuration={0}>
-                    <div className="space-y-1">
-                        {routes.map((route) => (
-                            <NavItem
-                                key={route.href}
-                                route={route}
-                                collapsed={sidebarCollapsed && variant !== "flat"}
-                                pathname={pathname}
-                            />
-                        ))}
-                    </div>
-
-                    <div className="my-4 px-3">
-                        <Separator className="bg-white/15" />
-                    </div>
-
-                    <div className="space-y-1">
-                        {configRoutes.map((route) => (
-                            <NavItem
-                                key={route.href}
-                                route={route}
-                                collapsed={sidebarCollapsed && variant !== "flat"}
-                                pathname={pathname}
-                            />
-                        ))}
-                    </div>
-                </TooltipProvider>
-            </ScrollArea>
-
-
-            {/* FOOTER / LOGOUT */}
-            <div className="p-3 border-t border-sidebar-border">
-                <TooltipProvider delayDuration={0}>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <button
-                                onClick={handleLogout}
                                 className={cn(
-                                    "w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-white/15 transition-all text-sm font-semibold",
-                                    sidebarCollapsed && variant !== "flat" && "justify-center px-0"
+                                    "w-full group relative flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-[1.35rem] transition-all duration-200 cursor-pointer",
+                                    isMoreActive
+                                        ? "bg-primary/14 text-primary font-extrabold"
+                                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50 font-semibold"
                                 )}
                             >
-                                <LogOut className="h-5 w-5" />
-                                {(!sidebarCollapsed || variant === "flat") && (
-                                    <span>Cerrar sesión</span>
-                                )}
+                                <MoreHorizontal className="h-[18px] w-[18px]" />
+                                <span className="text-[10px] leading-tight tracking-tight">
+                                    Más
+                                </span>
                             </button>
-                        </TooltipTrigger>
-                        {sidebarCollapsed && variant !== "flat" && (
-                            <TooltipContent
-                                side="right"
-                                className="bg-popover text-popover-foreground rounded-xl text-xs px-2.5 py-1"
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                            side="right"
+                            align="end"
+                            sideOffset={12}
+                            className="w-56 rounded-2xl p-2 shadow-xl border-border/70"
+                        >
+                            <DropdownMenuLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-2.5 py-1">
+                                Módulos y Cuenta
+                            </DropdownMenuLabel>
+                            {moreRoutes.map((item) => {
+                                const Icon = item.icon
+                                return (
+                                    <DropdownMenuItem
+                                        key={item.href}
+                                        asChild
+                                        className="rounded-xl px-2.5 py-2 font-bold text-xs gap-2.5 cursor-pointer"
+                                    >
+                                        <Link href={item.href}>
+                                            <Icon className="h-4 w-4 text-primary" />
+                                            <span>{item.label}</span>
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )
+                            })}
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                                onClick={handleLogout}
+                                className="rounded-xl px-2.5 py-2 font-bold text-xs gap-2.5 text-rose-600 focus:text-rose-600 cursor-pointer"
                             >
-                                Cerrar sesión
-                            </TooltipContent>
-                        )}
-                    </Tooltip>
-                </TooltipProvider>
+                                <LogOut className="h-4 w-4" />
+                                <span>Cerrar sesión</span>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
             </div>
-        </motion.div>
-    )
-}
 
-function NavItem({
-    route,
-    collapsed,
-    pathname,
-}: {
-    route: any
-    collapsed: boolean
-    pathname: string | null
-}) {
-    const isActive =
-        route.href === "/dashboard"
-            ? pathname === "/dashboard"
-            : pathname?.startsWith(route.href!)
-
-    return (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <Link
-                    href={route.href}
+            {/* Bottom Circular Lumio AI Avatar Button */}
+            <Link
+                href="/dashboard/lumio-ai"
+                title="Lumio AI · Tu asistente financiero"
+                className={cn(
+                    "mt-3 relative h-14 w-14 rounded-full flex items-center justify-center border-2 transition-all duration-200 shadow-lg shrink-0 group",
+                    isAiActive
+                        ? "bg-primary text-primary-foreground border-primary shadow-primary/30 scale-105"
+                        : "bg-card text-primary border-primary/25 hover:border-primary hover:scale-105 shadow-black/5"
+                )}
+            >
+                <div
                     className={cn(
-                        "group relative flex items-center rounded-2xl px-3.5 py-2.5 font-semibold transition-all duration-200",
-                        collapsed ? "justify-center w-11 h-11 mx-auto p-0" : "w-full justify-start gap-3.5",
-                        isActive
-                            ? "bg-card text-primary shadow-lg shadow-black/10 dark:bg-primary/20 dark:text-white dark:shadow-none"
-                            : "text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-white/15"
+                        "h-10 w-10 rounded-full flex items-center justify-center transition-colors",
+                        isAiActive
+                            ? "bg-white/20 text-white"
+                            : "bg-primary/12 text-primary group-hover:bg-primary group-hover:text-primary-foreground"
                     )}
                 >
-                    <route.icon
-                        className={cn(
-                            "h-5 w-5 flex-shrink-0 transition-transform duration-200",
-                            isActive
-                                ? "scale-105 text-primary dark:text-white"
-                                : "group-hover:scale-105 text-sidebar-foreground/85"
-                        )}
-                    />
-
-                    {!collapsed && <span className="truncate text-sm">{route.label}</span>}
-                </Link>
-            </TooltipTrigger>
-            {collapsed && (
-                <TooltipContent
-                    side="right"
-                    className="bg-popover text-popover-foreground font-semibold text-xs px-3 py-1.5 rounded-xl ml-2 shadow-xl border border-border"
-                >
-                    {route.label}
-                </TooltipContent>
-            )}
-        </Tooltip>
+                    <Sparkles className="h-5 w-5" />
+                </div>
+                <span className="sr-only">Lumio AI</span>
+            </Link>
+        </aside>
     )
 }

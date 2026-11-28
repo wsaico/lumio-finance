@@ -1,933 +1,771 @@
 "use client"
 
-import * as React from "react"
+import React, { useState, useEffect, useMemo } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-    ResponsiveContainer,
-    BarChart,
-    Bar,
-    XAxis,
-    YAxis,
-    Tooltip,
-    LineChart,
-    Line,
-    AreaChart,
-    Area,
-    PieChart,
-    Pie,
-    Cell,
-    CartesianGrid,
-} from "recharts"
-import {
-    ArrowUpRight,
-    Plus,
-    Wallet,
-    Receipt,
-    PieChart as PieChartIcon,
-    TrendingUp,
-    TrendingDown,
-    History,
+    Zap,
+    FileSpreadsheet,
+    CheckCircle2,
+    ChevronRight,
+    ChevronDown,
     Sparkles,
+    PiggyBank,
+    Brain,
+    BellRing,
+    Tag,
+    PieChart,
+    Receipt,
+    Mic,
+    Send,
+    Info,
+    Mail,
+    X,
+    Loader2,
 } from "lucide-react"
-import { format } from "date-fns"
+import { isSameDay, format } from "date-fns"
 import { es } from "date-fns/locale"
-import { cn } from "@/lib/utils"
-import { useDashboardData } from "@/hooks/useDashboardData"
-import { useAccounts } from "@/hooks/useAccounts"
-import { useFormat } from "@/hooks/useFormat"
-import { useSettingsStore } from "@/hooks/useSettingsStore"
-import { Skeleton } from "@/components/ui/skeleton"
+import {
+    Dialog,
+    DialogContent,
+    DialogTitle,
+} from "@/components/ui/dialog"
+import { Switch } from "@/components/ui/switch"
 import { Button } from "@/components/ui/button"
-import { TransactionList } from "@/components/transactions/transaction-list"
-
-const PIE_COLORS = ["#7C5CFC", "#F48FB1", "#38BDF8", "#34D399", "#FBBF24", "#A78BFA"]
-
-function DashboardSkeleton() {
-    return (
-        <div className="space-y-5">
-            <div className="grid grid-cols-2 xl:grid-cols-12 gap-4">
-                {[1, 2, 3, 4].map((i) => (
-                    <Skeleton key={i} className="h-28 rounded-3xl xl:col-span-2" />
-                ))}
-                <Skeleton className="h-28 rounded-3xl col-span-2 xl:col-span-4" />
-            </div>
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-                <Skeleton className="h-72 rounded-3xl xl:col-span-5" />
-                <Skeleton className="h-72 rounded-3xl xl:col-span-4" />
-                <Skeleton className="h-72 rounded-3xl xl:col-span-3" />
-            </div>
-            <div className="grid grid-cols-2 xl:grid-cols-12 gap-4">
-                {[1, 2, 3, 4].map((i) => (
-                    <Skeleton key={i} className="h-44 rounded-3xl xl:col-span-2" />
-                ))}
-                <Skeleton className="h-44 rounded-3xl col-span-2 xl:col-span-4" />
-            </div>
-        </div>
-    )
-}
+import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
+import {
+    CleverBrandBanner,
+    getDefaultPeriodRange,
+    type PeriodRangeState,
+    type ProfileScopeFilter,
+} from "@/components/layout/clever-brand-banner"
+import { EmailImportReviewModal } from "@/components/dashboard/email-import-review-modal"
+import { CategoryIcon } from "@/components/icons/category-icon"
+import { useUser } from "@/hooks/useUser"
+import { useTransactions } from "@/hooks/useTransactions"
+import { useCategories } from "@/hooks/useCategories"
+import { useFormat } from "@/hooks/useFormat"
+import { toast } from "sonner"
+import { cn } from "@/lib/utils"
 
 export function ExecutiveDashboard() {
-    const { data, isLoading } = useDashboardData()
-    const { totalBalanceConverted, accounts: fullAccounts } = useAccounts()
+    const router = useRouter()
+    const queryClient = useQueryClient()
+    const { profile } = useUser()
     const { formatMoney } = useFormat()
-    const { isBalanceVisible, accentColor, homeWidgets } = useSettingsStore()
-    const showKpis = homeWidgets?.kpis !== false
-    const showCharts = homeWidgets?.charts !== false
-    const showBudgetsRow = homeWidgets?.budgets !== false
-    const showRecentTx = homeWidgets?.recentTx !== false
-    const brandColor = accentColor || "#7C3AED"
+    const { transactions, isLoading: txLoading } = useTransactions({})
+    const { expense: expenseCategories } = useCategories()
 
-    const money = React.useCallback(
-        (val: number) => (isBalanceVisible ? formatMoney(val) : "••••••"),
-        [isBalanceVisible, formatMoney]
-    )
+    const [profileScope, setProfileScope] = useState<ProfileScopeFilter>("ALL")
+    const [period, setPeriod] = useState<PeriodRangeState>(getDefaultPeriodRange)
+    const [handsFreeModalOpen, setHandsFreeModalOpen] = useState(false)
+    const [emailImportModalOpen, setEmailImportModalOpen] = useState(false)
+    const [hideMigrationBanner, setHideMigrationBanner] = useState(false)
+    const [expandAllActions, setExpandAllActions] = useState(false)
+    const [expandedCard, setExpandedCard] = useState<string | null>(null)
+    const [aiPrompt, setAiPrompt] = useState("")
+    const [aiSending, setAiSending] = useState(false)
+    const [aiListening, setAiListening] = useState(false)
 
-    const pieColors = React.useMemo(
-        () => [brandColor, "#F48FB1", "#38BDF8", "#34D399", "#FBBF24", "#A78BFA"],
-        [brandColor]
-    )
-
-    if (isLoading || !data) {
-        return <DashboardSkeleton />
+    const startDashboardVoice = () => {
+        if (typeof window === "undefined") return
+        const SpeechRec =
+            (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+        if (!SpeechRec) {
+            router.push("/dashboard/lumio-ai")
+            return
+        }
+        try {
+            const rec = new SpeechRec()
+            rec.lang = "es-PE"
+            rec.onstart = () => setAiListening(true)
+            rec.onend = () => setAiListening(false)
+            rec.onresult = (ev: any) => {
+                const text = ev?.results?.[0]?.[0]?.transcript || ""
+                if (text.trim()) setAiPrompt(text.trim())
+            }
+            rec.start()
+        } catch {
+            setAiListening(false)
+        }
     }
 
-    const {
-        metrics,
-        history,
-        accounts,
-        expensesByCategory,
-        healthScore,
-        activityDaily = [],
-        budget,
-        budgetAlerts = [],
-    } = data
+    // Listen for custom event from onboarding to open email import modal
+    useEffect(() => {
+        const openImport = () => setEmailImportModalOpen(true)
+        window.addEventListener("lumio:open-email-import-modal", openImport)
+        return () => window.removeEventListener("lumio:open-email-import-modal", openImport)
+    }, [])
 
-    const netWorth = totalBalanceConverted || metrics.availableMoney || 0
+    // Fetch pending email transactions & hands-free status
+    const { data: emailSyncState } = useQuery({
+        queryKey: ["email-sync-pending"],
+        queryFn: async () => {
+            const res = await fetch("/api/email-sync/scan")
+            if (!res.ok) return { pending: [], handsFreeMode: false }
+            return res.json()
+        },
+    })
 
-    // Compute month-over-month deltas from history
-    const currHist = history[history.length - 1]
-    const prevHist = history[history.length - 2]
-    const incomeDelta =
-        prevHist && prevHist.income > 0
-            ? Math.round(((metrics.totalIncome - prevHist.income) / prevHist.income) * 100)
-            : 0
-    const expenseDelta =
-        prevHist && prevHist.expense > 0
-            ? Math.round(((metrics.totalExpense - prevHist.expense) / prevHist.expense) * 100)
-            : 0
+    // Fetch memory rules count
+    const { data: memoryData } = useQuery({
+        queryKey: ["memory-rules"],
+        queryFn: async () => {
+            const res = await fetch("/api/memory")
+            if (!res.ok) return { rules: [] }
+            return res.json()
+        },
+    })
 
-    // Sparkline series derived from real history
-    const sparkHistory =
-        history.length > 0
-            ? history.map((h) => ({
-                  name: h.month,
-                  income: h.income,
-                  expense: h.expense,
-                  net: h.income - h.expense,
-                  balance: Math.max(0, h.balance),
-              }))
-            : [{ name: "Mes", income: 0, expense: 0, net: 0, balance: 0 }]
+    // Fetch budgets
+    const { data: budgets = [] } = useQuery({
+        queryKey: ["budgets-dashboard"],
+        queryFn: async () => {
+            const res = await fetch("/api/budgets")
+            if (!res.ok) return []
+            const data = await res.json()
+            return Array.isArray(data) ? data : []
+        },
+    })
 
-    // Daily activity series for bottom mini bar chart
-    const dailyBars =
-        activityDaily.length > 0
-            ? activityDaily.slice(-14).map((d, idx) => ({
-                  day: idx + 1,
-                  count: d.count || 0,
-                  net: Math.abs(d.net || 0),
-              }))
-            : Array.from({ length: 12 }, (_, idx) => ({ day: idx + 1, count: 0, net: 0 }))
+    // Fetch reminders/subscriptions
+    const { data: subsData } = useQuery({
+        queryKey: ["subscriptions-and-scheduled"],
+        queryFn: async () => {
+            const res = await fetch("/api/subscriptions")
+            if (!res.ok) return { items: [] }
+            return res.json()
+        },
+    })
 
-    // Circular ring percentage (savings rate clamped 0..100, fallback to healthScore)
-    const ringPercent = Math.max(
-        0,
-        Math.min(100, Math.round(metrics.totalIncome > 0 ? metrics.savingsRate : healthScore))
-    )
-    const ringRadius = 50
-    const ringCircumference = 2 * Math.PI * ringRadius
-    const ringOffset = ringCircumference - (ringPercent / 100) * ringCircumference
+    const handsFreeActive = Boolean(emailSyncState?.handsFreeMode)
+    const pendingList = Array.isArray(emailSyncState?.pending) ? emailSyncState.pending : []
+    const rulesList = Array.isArray(memoryData?.rules) ? memoryData.rules : []
+    const remindersList = Array.isArray(subsData?.items) ? subsData.items : []
 
-    const pieData: { name: string; value: number; fill: string }[] =
-        expensesByCategory.length > 0
-            ? expensesByCategory.slice(0, 5).map((c, idx) => ({
-                  name: c.name,
-                  value: c.value,
-                  fill: c.fill || pieColors[idx % pieColors.length],
-              }))
-            : [{ name: "Sin gastos", value: 1, fill: "#E2E8F0" }]
+    // Filter transactions by selected period & profile scope
+    const periodTransactions = useMemo(() => {
+        return (transactions || []).filter((t: any) => {
+            const d = new Date(t.transactionDate || t.transaction_date || Date.now())
+            const inDate = d >= period.from && d <= new Date(period.to.getTime() + 86399999)
+            if (!inDate) return false
 
-    const topCategory = expensesByCategory[0]
-    const nowFormatted = format(new Date(), "HH:mm · d 'de' MMMM yyyy", { locale: es })
+            if (profileScope !== "ALL") {
+                const tags: string[] = Array.isArray(t.tags) ? t.tags : []
+                const metaScope = t.metadata?.profileScope
+                if (profileScope === "BUSINESS") {
+                    return metaScope === "BUSINESS" || tags.includes("Empresa")
+                }
+                if (profileScope === "PERSONAL") {
+                    return metaScope !== "BUSINESS" && !tags.includes("Empresa")
+                }
+            }
+            return true
+        })
+    }, [transactions, period, profileScope])
+
+    const { penExpenses, usdExpenses, dailyAvgPen, sparkSeries, todayExpenses } = useMemo(() => {
+        let pen = 0
+        let usd = 0
+        const dayMap = new Map<string, number>()
+        const todayList: any[] = []
+        const now = new Date()
+
+        for (const t of periodTransactions) {
+            const type = t.transactionType || t.transaction_type
+            if (type !== "EXPENSE") continue
+            const amt = Math.abs(Number(t.amount || 0))
+            const cur = (t.currencyCode || t.currency_code || "PEN").toUpperCase()
+            if (cur === "USD") usd += amt
+            else pen += amt
+
+            const dt = new Date(t.transactionDate || t.transaction_date || Date.now())
+            const dayKey = format(dt, "dd/MM")
+            if (cur !== "USD") {
+                dayMap.set(dayKey, (dayMap.get(dayKey) || 0) + amt)
+            }
+            if (isSameDay(dt, now)) {
+                todayList.push(t)
+            }
+        }
+
+        const daysDiff = Math.max(
+            1,
+            Math.round((period.to.getTime() - period.from.getTime()) / 86400000) + 1
+        )
+        const avg = pen / daysDiff
+        const series = Array.from(dayMap.entries())
+            .slice(-10)
+            .map(([day, value]) => ({ day, value }))
+
+        return {
+            penExpenses: pen,
+            usdExpenses: usd,
+            dailyAvgPen: avg,
+            sparkSeries: series,
+            todayExpenses: todayList,
+        }
+    }, [periodTransactions, period])
+
+    const toggleHandsFree = async (nextState: boolean) => {
+        try {
+            await fetch("/api/memory", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    action: "toggle_hands_free",
+                    enabled: nextState,
+                }),
+            })
+            await queryClient.invalidateQueries({ queryKey: ["email-sync-pending"] })
+            setHandsFreeModalOpen(false)
+            toast.success(
+                nextState ? "Modo Manos Libres activado ⚡" : "Modo Manos Libres desactivado"
+            )
+        } catch {
+            toast.error("No se pudo actualizar el Modo Manos Libres")
+        }
+    }
+
+    const handleQuickAiSubmit = async (e: React.FormEvent) => {
+        e.preventDefault()
+        if (!aiPrompt.trim() || aiSending) return
+        setAiSending(true)
+        try {
+            const res = await fetch("/api/ai/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: aiPrompt }),
+            })
+            const data = await res.json()
+            if (data.actionType === "TX_CREATED" || data.actionType === "RULE_CREATED") {
+                await queryClient.invalidateQueries()
+                toast.success("Lumio AI ejecutó tu instrucción", {
+                    description: data.reply.replace(/\*\*/g, "").slice(0, 140),
+                })
+                setAiPrompt("")
+            } else {
+                router.push(`/dashboard/lumio-ai?q=${encodeURIComponent(aiPrompt.trim())}`)
+            }
+        } catch {
+            router.push(`/dashboard/lumio-ai?q=${encodeURIComponent(aiPrompt.trim())}`)
+        } finally {
+            setAiSending(false)
+        }
+    }
+
+    const firstName = profile?.full_name?.split(" ")[0] || "Wilber"
+    const totalBudgetLimit = budgets.reduce((s: number, b: any) => s + Number(b.amount || 0), 0)
+    const budgetUsagePct =
+        totalBudgetLimit > 0 ? Math.round((penExpenses / totalBudgetLimit) * 100) : 0
+
+    if (txLoading) {
+        return (
+            <div className="space-y-4">
+                <Skeleton className="h-64 w-full rounded-[2rem]" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <Skeleton className="h-20 rounded-3xl" />
+                    <Skeleton className="h-20 rounded-3xl" />
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <Skeleton className="h-72 rounded-3xl" />
+                    <Skeleton className="h-72 rounded-3xl" />
+                    <Skeleton className="h-72 rounded-3xl" />
+                </div>
+            </div>
+        )
+    }
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-300">
-            {/* SUB-HEADER BAR (myWallet style date/time + quick register CTA) */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                    <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground leading-none">
-                        Resumen Financiero
-                    </h2>
-                    <p className="text-xs sm:text-sm font-medium text-muted-foreground mt-1 capitalize">
-                        {nowFormatted}
-                    </p>
-                </div>
+        <div className="space-y-4 animate-in fade-in duration-300">
+            {/* 1. CLEVER BRAND HERO BANNER (Multi-Currency + Period Calendar + Sparkline) */}
+            <CleverBrandBanner
+                title={`¡Hola, ${firstName}!`}
+                profileScope={profileScope}
+                onProfileScopeChange={setProfileScope}
+                period={period}
+                onPeriodChange={setPeriod}
+                penAmount={penExpenses}
+                usdAmount={usdExpenses}
+                dailyAvgPen={dailyAvgPen}
+                sparklineSeries={sparkSeries}
+            />
 
-                <div className="flex items-center gap-2">
-                    <Link href="/dashboard/transactions/new?type=EXPENSE">
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            className="rounded-full h-9 px-4 font-bold text-xs border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
+            {/* 2. AUTOMATION & MIGRATION BANNERS (Clever Screenshots 8, 17 & Mobile 3) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+                {/* Hands-Free Toggle Banner */}
+                <div
+                    className={cn(
+                        "rounded-3xl bg-card border border-border/70 px-5 py-4 flex items-center justify-between gap-4 shadow-xs",
+                        hideMigrationBanner ? "lg:col-span-12" : "lg:col-span-6"
+                    )}
+                >
+                    <div className="space-y-0.5 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                            <Zap className="h-4 w-4 text-primary fill-primary" />
+                            <span className="font-extrabold text-sm text-foreground">
+                                {handsFreeActive ? "Manos libres activado" : "Activa manos libres"}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setHandsFreeModalOpen(true)}
+                                className="text-muted-foreground hover:text-foreground cursor-pointer"
+                                title="¿Cómo funciona el Modo Manos Libres?"
+                            >
+                                <Info className="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+                        <p className="text-xs text-muted-foreground truncate">
+                            Lumio anota tus gastos de correo sin pedirte aprobación.
+                        </p>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => setEmailImportModalOpen(true)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/15 text-primary text-xs font-extrabold transition-colors cursor-pointer"
                         >
-                            <TrendingDown className="h-3.5 w-3.5 mr-1.5" />
-                            Gasto
-                        </Button>
-                    </Link>
-                    <Link href="/dashboard/transactions/new?type=INCOME">
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            className="rounded-full h-9 px-4 font-bold text-xs border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
-                        >
-                            <TrendingUp className="h-3.5 w-3.5 mr-1.5" />
-                            Ingreso
-                        </Button>
-                    </Link>
-                    <Link href="/dashboard/transactions/new" className="hidden sm:block">
-                        <Button
-                            size="sm"
-                            className="rounded-full h-9 px-4 font-bold text-xs bg-primary text-primary-foreground shadow-md shadow-primary/25"
-                        >
-                            <Plus className="h-3.5 w-3.5 mr-1" />
-                            Registrar
-                        </Button>
-                    </Link>
-                </div>
-            </div>
-
-            {/* ROW 1: 4 KPI SPARKLINE CARDS + 1 VIOLET HERO WAVE CARD */}
-            {showKpis && (
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
-                {/* 4 KPI Cards */}
-                <div className="xl:col-span-9 grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-                    {/* KPI 1: Patrimonio Total */}
-                    <div className="card-modern p-3.5 sm:p-4 lg:p-4.5 flex flex-col justify-between min-h-[122px]">
-                        <span className="text-[11px] font-semibold text-muted-foreground">
-                            Patrimonio Total
-                        </span>
-                        <div className="my-1.5 min-w-0">
-                            <p
-                                className="text-base sm:text-lg xl:text-[1.3rem] font-black tracking-tight text-foreground tabular-nums whitespace-nowrap overflow-hidden text-ellipsis leading-tight"
-                                title={money(netWorth)}
-                            >
-                                {money(netWorth)}
-                            </p>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 mt-auto">
-                            <span className="inline-block text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full shrink-0">
-                                {accounts.length} {accounts.length === 1 ? "cuenta" : "cuentas"}
-                            </span>
-                            <div className="w-14 h-6 shrink-0">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <LineChart data={sparkHistory}>
-                                        <Line
-                                            type="monotone"
-                                            dataKey="balance"
-                                            stroke={brandColor}
-                                            strokeWidth={2}
-                                            dot={false}
-                                        />
-                                    </LineChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* KPI 2: Ingresos del Mes */}
-                    <div className="card-modern p-3.5 sm:p-4 lg:p-4.5 flex flex-col justify-between min-h-[122px]">
-                        <span className="text-[11px] font-semibold text-muted-foreground">
-                            Ingresos del Mes
-                        </span>
-                        <div className="my-1.5 min-w-0">
-                            <p
-                                className="text-base sm:text-lg xl:text-[1.3rem] font-black tracking-tight text-foreground tabular-nums whitespace-nowrap overflow-hidden text-ellipsis leading-tight"
-                                title={money(metrics.totalIncome)}
-                            >
-                                {money(metrics.totalIncome)}
-                            </p>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 mt-auto">
-                            <span
-                                className={cn(
-                                    "inline-block text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums shrink-0",
-                                    incomeDelta >= 0
-                                        ? "text-emerald-600 bg-emerald-500/10"
-                                        : "text-rose-600 bg-rose-500/10"
-                                )}
-                            >
-                                {incomeDelta >= 0 ? `+${incomeDelta}%` : `${incomeDelta}%`}
-                            </span>
-                            <div className="w-14 h-6 shrink-0">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <LineChart data={sparkHistory}>
-                                        <Line
-                                            type="monotone"
-                                            dataKey="income"
-                                            stroke="#10B981"
-                                            strokeWidth={2}
-                                            dot={false}
-                                        />
-                                    </LineChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* KPI 3: Gastos del Mes */}
-                    <div className="card-modern p-3.5 sm:p-4 lg:p-4.5 flex flex-col justify-between min-h-[122px]">
-                        <span className="text-[11px] font-semibold text-muted-foreground">
-                            Gastos del Mes
-                        </span>
-                        <div className="my-1.5 min-w-0">
-                            <p
-                                className="text-base sm:text-lg xl:text-[1.3rem] font-black tracking-tight text-foreground tabular-nums whitespace-nowrap overflow-hidden text-ellipsis leading-tight"
-                                title={money(metrics.totalExpense)}
-                            >
-                                {money(metrics.totalExpense)}
-                            </p>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 mt-auto">
-                            <span
-                                className={cn(
-                                    "inline-block text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums shrink-0",
-                                    expenseDelta <= 0
-                                        ? "text-emerald-600 bg-emerald-500/10"
-                                        : "text-rose-600 bg-rose-500/10"
-                                )}
-                            >
-                                {expenseDelta > 0 ? `+${expenseDelta}%` : `${expenseDelta}%`}
-                            </span>
-                            <div className="w-14 h-6 shrink-0">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <LineChart data={sparkHistory}>
-                                        <Line
-                                            type="monotone"
-                                            dataKey="expense"
-                                            stroke="#F43F5E"
-                                            strokeWidth={2}
-                                            dot={false}
-                                        />
-                                    </LineChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* KPI 4: Liquidez / Flujo Neto */}
-                    <div className="card-modern p-3.5 sm:p-4 lg:p-4.5 flex flex-col justify-between min-h-[122px]">
-                        <span className="text-[11px] font-semibold text-muted-foreground">
-                            Flujo Neto
-                        </span>
-                        <div className="my-1.5 min-w-0">
-                            <p
-                                className={cn(
-                                    "text-base sm:text-lg xl:text-[1.3rem] font-black tracking-tight tabular-nums whitespace-nowrap overflow-hidden text-ellipsis leading-tight",
-                                    metrics.netFlow >= 0
-                                        ? "text-emerald-600 dark:text-emerald-400"
-                                        : "text-rose-600 dark:text-rose-400"
-                                )}
-                                title={`${metrics.netFlow >= 0 ? "+" : ""}${money(metrics.netFlow)}`}
-                            >
-                                {metrics.netFlow >= 0 ? "+" : ""}
-                                {money(metrics.netFlow)}
-                            </p>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 mt-auto">
-                            <span className="inline-block text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full tabular-nums shrink-0">
-                                Ahorro {Math.round(metrics.savingsRate)}%
-                            </span>
-                            <div className="w-14 h-6 shrink-0">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <BarChart data={sparkHistory.slice(-5)}>
-                                        <Bar dataKey="income" fill={brandColor} radius={[3, 3, 0, 0]} />
-                                    </BarChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </div>
+                            <Mail className="h-3.5 w-3.5" />
+                            <span>Revisar correos</span>
+                        </button>
+                        <Switch
+                            checked={handsFreeActive}
+                            onCheckedChange={(checked) => {
+                                if (checked) setHandsFreeModalOpen(true)
+                                else toggleHandsFree(false)
+                            }}
+                        />
                     </div>
                 </div>
 
-                {/* Featured Right Wave Card (myWallet top-right card) */}
-                <div className="xl:col-span-3 rounded-[1.75rem] card-brand-wave text-white p-5 flex flex-col justify-between relative overflow-hidden min-h-[126px]">
-                    <div className="h-14 w-full -mt-1">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={sparkHistory}>
-                                <Line
-                                    type="monotone"
-                                    dataKey="income"
-                                    stroke="#FFFFFF"
-                                    strokeWidth={2.5}
-                                    dot={{ r: 3, fill: "#FFFFFF", strokeWidth: 0 }}
-                                />
-                            </LineChart>
-                        </ResponsiveContainer>
-                    </div>
-                    <div className="flex items-end justify-between gap-2 mt-1">
-                        <div className="min-w-0">
-                            <p
-                                className="text-xl sm:text-2xl font-black tracking-tight tabular-nums leading-none whitespace-nowrap overflow-hidden text-ellipsis text-white"
-                                title={money(Math.abs(metrics.netFlow))}
-                            >
-                                {money(Math.abs(metrics.netFlow))}
-                            </p>
-                            <p className="text-[11px] font-medium text-white/85 mt-1 truncate">
-                                {metrics.netFlow >= 0 ? "Superávit de este mes" : "Déficit de este mes"}
-                            </p>
-                        </div>
-                        <Link
-                            href="/dashboard/transactions"
-                            aria-label="Ver movimientos"
-                            className="h-9 w-9 rounded-full btn-brand-pill hover:scale-105 transition-transform flex items-center justify-center shrink-0 shadow-md"
-                        >
-                            <ArrowUpRight className="h-4 w-4 stroke-[2.5]" />
-                        </Link>
-                    </div>
-                </div>
-            </div>
-            )}
-
-            {/* ROW 2: 2 ANALYTICS CHARTS + STACKED VIOLET SAVINGS RING CARD */}
-            {showCharts && (
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-                {/* Chart 1: Grouped Bar Chart (Ingresos vs Gastos 6 Meses) */}
-                <div className="xl:col-span-5 card-modern p-5 sm:p-6 flex flex-col justify-between">
-                    <div className="flex items-center justify-between mb-4">
-                        <div>
-                            <h3 className="text-sm sm:text-base font-extrabold text-foreground">
-                                Ingresos vs. Gastos
-                            </h3>
-                            <p className="text-xs text-muted-foreground">Comparativa últimos 6 meses</p>
-                        </div>
-                        <div className="flex items-center gap-3 text-[11px] font-semibold">
-                            <span className="flex items-center gap-1.5 text-muted-foreground">
-                                <span className="h-2.5 w-2.5 rounded-full bg-primary" />
-                                Ingresos
-                            </span>
-                            <span className="flex items-center gap-1.5 text-muted-foreground">
-                                <span className="h-2.5 w-2.5 rounded-full bg-[#F48FB1]" />
-                                Gastos
-                            </span>
-                        </div>
-                    </div>
-
-                    <div className="h-56 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={sparkHistory} barGap={6}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                                <XAxis
-                                    dataKey="name"
-                                    axisLine={false}
-                                    tickLine={false}
-                                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                                />
-                                <YAxis
-                                    axisLine={false}
-                                    tickLine={false}
-                                    width={42}
-                                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                                    tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : `${v}`)}
-                                />
-                                <Tooltip
-                                    cursor={{ fill: "var(--muted)", opacity: 0.4 }}
-                                    contentStyle={{
-                                        borderRadius: "16px",
-                                        border: "1px solid var(--border)",
-                                        backgroundColor: "var(--popover)",
-                                        color: "var(--popover-foreground)",
-                                        fontSize: "12px",
-                                        fontWeight: 600,
-                                    }}
-                                    formatter={(val: any) => money(Number(val))}
-                                />
-                                <Bar dataKey="income" name="Ingresos" fill={brandColor} radius={[6, 6, 0, 0]} maxBarSize={18} />
-                                <Bar dataKey="expense" name="Gastos" fill="#F48FB1" radius={[6, 6, 0, 0]} maxBarSize={18} />
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </div>
-                </div>
-
-                {/* Chart 2: Dual Curved Spline (Tendencia de Flujo) */}
-                <div className="xl:col-span-4 card-modern p-5 sm:p-6 flex flex-col justify-between">
-                    <div className="flex items-center justify-between mb-4">
-                        <div>
-                            <h3 className="text-sm sm:text-base font-extrabold text-foreground">
-                                Reporte Analítico
-                            </h3>
-                            <p className="text-xs text-muted-foreground">Evolución mensual de flujo</p>
-                        </div>
-                        <Link
-                            href="/dashboard/analysis"
-                            className="text-xs font-bold text-primary hover:underline"
-                        >
-                            Ver detalle
-                        </Link>
-                    </div>
-
-                    <div className="h-56 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={sparkHistory}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                                <XAxis
-                                    dataKey="name"
-                                    axisLine={false}
-                                    tickLine={false}
-                                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                                />
-                                <YAxis
-                                    axisLine={false}
-                                    tickLine={false}
-                                    width={42}
-                                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                                    tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : `${v}`)}
-                                />
-                                <Tooltip
-                                    contentStyle={{
-                                        borderRadius: "16px",
-                                        border: "1px solid var(--border)",
-                                        backgroundColor: "var(--popover)",
-                                        color: "var(--popover-foreground)",
-                                        fontSize: "12px",
-                                        fontWeight: 600,
-                                    }}
-                                    formatter={(val: any) => money(Number(val))}
-                                />
-                                <Line
-                                    type="monotone"
-                                    dataKey="income"
-                                    name="Ingresos"
-                                    stroke={brandColor}
-                                    strokeWidth={2.5}
-                                    dot={{ r: 3.5, fill: brandColor }}
-                                    activeDot={{ r: 5 }}
-                                />
-                                <Line
-                                    type="monotone"
-                                    dataKey="expense"
-                                    name="Gastos"
-                                    stroke="#F48FB1"
-                                    strokeWidth={2.5}
-                                    dot={{ r: 3.5, fill: "#F48FB1" }}
-                                    activeDot={{ r: 5 }}
-                                />
-                            </LineChart>
-                        </ResponsiveContainer>
-                    </div>
-                </div>
-
-                {/* Stacked Savings Card (myWallet middle-right card with Dynamic Ring) */}
-                <div className="xl:col-span-3 relative py-1">
-                    {/* Decorative tilted layer behind */}
-                    <div className="hidden sm:block absolute inset-x-3 inset-y-2 rounded-[2rem] card-brand-tilted rotate-6 opacity-90 shadow-lg pointer-events-none" />
-                    <div className="relative h-full rounded-[2rem] card-brand-savings text-white p-6 flex flex-col items-center justify-between text-center min-h-[290px]">
-                        <div>
-                            <p className="text-xs font-semibold text-white/80">
-                                Tu ahorro de este mes
-                            </p>
-                            <p className="text-xl font-black tracking-tight tabular-nums mt-1 text-white">
-                                {money(Math.max(0, metrics.netFlow))}
-                            </p>
-                        </div>
-
-                        {/* Circular Progress Ring */}
-                        <div className="relative flex items-center justify-center my-3">
-                            <svg className="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
-                                <circle
-                                    cx="60"
-                                    cy="60"
-                                    r={ringRadius}
-                                    fill="none"
-                                    stroke="rgba(255,255,255,0.22)"
-                                    strokeWidth="12"
-                                />
-                                <circle
-                                    cx="60"
-                                    cy="60"
-                                    r={ringRadius}
-                                    fill="none"
-                                    stroke="#FFFFFF"
-                                    strokeWidth="12"
-                                    strokeLinecap="round"
-                                    strokeDasharray={ringCircumference}
-                                    strokeDashoffset={ringOffset}
-                                    className="transition-all duration-700"
-                                />
-                            </svg>
-                            <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                <span className="text-2xl font-black tabular-nums leading-none text-white">
-                                    {ringPercent}%
-                                </span>
-                                <span className="text-[10px] font-semibold text-white/85 mt-1">
-                                    {metrics.totalIncome > 0 ? "Tasa ahorro" : "Salud"}
+                {/* Migrate CSV/Excel or Scan Emails Banner */}
+                {!hideMigrationBanner && (
+                    <div className="lg:col-span-6 rounded-3xl bg-card border border-border/70 px-5 py-4 flex items-center justify-between gap-3 shadow-xs relative">
+                        <div className="space-y-0.5 min-w-0">
+                            <div className="flex items-center gap-1.5">
+                                <FileSpreadsheet className="h-4 w-4 text-primary shrink-0" />
+                                <span className="font-extrabold text-sm text-foreground truncate">
+                                    Migra tus gastos de otra app
                                 </span>
                             </div>
+                            <p className="text-xs text-muted-foreground truncate">
+                                Sube un CSV o Excel o detecta tus correos y Lumio los categoriza por ti.
+                            </p>
                         </div>
 
-                        {/* Bottom Metrics */}
-                        <div className="w-full grid grid-cols-2 gap-2 pt-2 border-t border-white/15 text-xs">
-                            <div className="text-left">
-                                <p className="text-[10px] text-white/70 font-medium">Ingresos</p>
-                                <p className="font-extrabold tabular-nums truncate">
-                                    {money(metrics.totalIncome)}
-                                </p>
-                            </div>
-                            <div className="text-right">
-                                <p className="text-[10px] text-white/70 font-medium">Gastos</p>
-                                <p className="font-extrabold tabular-nums truncate">
-                                    {money(metrics.totalExpense)}
-                                </p>
-                            </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => setEmailImportModalOpen(true)}
+                                className="px-4 py-2 rounded-full bg-primary text-primary-foreground font-extrabold text-xs hover:bg-primary/90 transition-colors shadow-xs cursor-pointer"
+                            >
+                                Importar &gt;
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setHideMigrationBanner(true)}
+                                className="h-6 w-6 rounded-full bg-muted/70 hover:bg-muted flex items-center justify-center text-muted-foreground cursor-pointer"
+                                aria-label="Cerrar aviso"
+                            >
+                                <X className="h-3.5 w-3.5" />
+                            </button>
                         </div>
                     </div>
-                </div>
+                )}
             </div>
-            )}
 
-            {/* ROW 3: 4 BOTTOM INSIGHT CARDS + 2 VIOLET QUICK METRIC TILES */}
-            {showBudgetsRow && (
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
-                <div className="xl:col-span-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {/* Insight 1: Gasto Diario Promedio */}
-                    <div className="card-modern p-4 flex flex-col justify-between min-h-[168px]">
-                        <div className="flex items-start justify-between">
-                            <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">
-                                    Gasto Diario Prom.
-                                </p>
-                                <p className="text-lg font-black text-foreground tabular-nums mt-0.5">
-                                    {money(metrics.dailyExpenseAvg || 0)}
-                                </p>
-                            </div>
-                            <span className="text-[10px] font-bold text-rose-500 bg-rose-500/10 px-2 py-0.5 rounded-full">
-                                Diario
-                            </span>
-                        </div>
-                        <div className="h-20 w-full mt-2">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <AreaChart data={sparkHistory}>
-                                    <defs>
-                                        <linearGradient id="expGrad" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="#F43F5E" stopOpacity={0.28} />
-                                            <stop offset="95%" stopColor="#F43F5E" stopOpacity={0} />
-                                        </linearGradient>
-                                    </defs>
-                                    <Area
-                                        type="monotone"
-                                        dataKey="expense"
-                                        stroke="#F43F5E"
-                                        strokeWidth={2}
-                                        fill="url(#expGrad)"
-                                    />
-                                </AreaChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </div>
-
-                    {/* Insight 2: Ingreso Diario Promedio */}
-                    <div className="card-modern p-4 flex flex-col justify-between min-h-[168px]">
-                        <div className="flex items-start justify-between">
-                            <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">
-                                    Ingreso Diario Prom.
-                                </p>
-                                <p className="text-lg font-black text-foreground tabular-nums mt-0.5">
-                                    {money(metrics.dailyIncomeAvg || 0)}
-                                </p>
-                            </div>
-                            <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                                Diario
-                            </span>
-                        </div>
-                        <div className="h-20 w-full mt-2">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <AreaChart data={sparkHistory}>
-                                    <defs>
-                                        <linearGradient id="incGrad" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="#10B981" stopOpacity={0.28} />
-                                            <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
-                                        </linearGradient>
-                                    </defs>
-                                    <Area
-                                        type="monotone"
-                                        dataKey="income"
-                                        stroke="#10B981"
-                                        strokeWidth={2}
-                                        fill="url(#incGrad)"
-                                    />
-                                </AreaChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </div>
-
-                    {/* Insight 3: Distribución de Gastos (Pie) */}
-                    <div className="card-modern p-4 flex flex-col justify-between min-h-[168px]">
-                        <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                                <p className="text-[11px] font-semibold text-muted-foreground">
-                                    Top Categoría
-                                </p>
-                                <p className="text-sm font-black text-foreground truncate mt-0.5">
-                                    {topCategory ? topCategory.name : "Sin gastos"}
-                                </p>
-                            </div>
-                            {topCategory && (
-                                <span className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full shrink-0 tabular-nums">
-                                    {money(topCategory.value)}
+            {/* 3. THREE-COLUMN DYNAMIC WORKSPACE (Actividad de hoy | Lumio AI | Tu Lumio en acción) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* COLUMN 1: Actividad de hoy */}
+                <div className="lg:col-span-4 space-y-2.5">
+                    <h2 className="text-base font-black text-foreground px-1">Actividad de hoy</h2>
+                    <div className="rounded-3xl bg-card border border-border/70 p-4 sm:p-5 space-y-4 shadow-xs">
+                        {/* Pending Approval Status Bar */}
+                        {pendingList.length > 0 ? (
+                            <Link
+                                href="/dashboard/pending"
+                                className="flex items-center justify-between gap-2 rounded-2xl bg-primary/10 border border-primary/20 px-3.5 py-2.5 text-xs font-extrabold text-primary hover:bg-primary/15 transition-colors"
+                            >
+                                <span className="flex items-center gap-2">
+                                    <Mail className="h-4 w-4" />
+                                    Tienes {pendingList.length} gastos de correo por aprobar
                                 </span>
+                                <ChevronRight className="h-4 w-4" />
+                            </Link>
+                        ) : (
+                            <div className="flex items-center gap-2 rounded-2xl bg-muted/45 px-3.5 py-2.5 text-xs font-semibold text-muted-foreground">
+                                <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+                                <span>Estás al día. No tienes gastos por aprobar.</span>
+                            </div>
+                        )}
+
+                        {/* Today's Recorded Expenses */}
+                        <div className="space-y-2.5">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-xs font-extrabold text-foreground">
+                                    Gastos anotados hoy{" "}
+                                    {todayExpenses.length > 0 && (
+                                        <span className="text-muted-foreground font-semibold">
+                                            · {todayExpenses.length}
+                                        </span>
+                                    )}
+                                </h3>
+                            </div>
+
+                            {todayExpenses.length === 0 ? (
+                                <div className="rounded-2xl bg-muted/40 px-3.5 py-3 text-xs text-muted-foreground">
+                                    Lumio todavía no ha anotado gastos hoy.
+                                </div>
+                            ) : (
+                                <div className="divide-y divide-border/50">
+                                    {todayExpenses.slice(0, 4).map((tx: any) => {
+                                        const cat = tx.category || {}
+                                        const timeStr = format(
+                                            new Date(tx.transactionDate || tx.transaction_date),
+                                            "h:mm a",
+                                            { locale: es }
+                                        )
+                                        return (
+                                            <div
+                                                key={tx.id}
+                                                className="py-2.5 flex items-center justify-between gap-3"
+                                            >
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <div
+                                                        className="h-10 w-10 rounded-2xl flex items-center justify-center shrink-0"
+                                                        style={{
+                                                            backgroundColor: `${cat.color || "#F43F5E"}18`,
+                                                            color: cat.color || "#F43F5E",
+                                                        }}
+                                                    >
+                                                        <CategoryIcon
+                                                            name={cat.icon || "heart-handshake"}
+                                                            className="h-5 w-5"
+                                                        />
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <p className="text-sm font-extrabold text-foreground truncate">
+                                                            {tx.description || "Movimiento"}
+                                                        </p>
+                                                        <p className="text-xs text-muted-foreground truncate">
+                                                            {cat.name || "General"}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <div className="text-right shrink-0">
+                                                    <p className="text-sm font-black tabular-nums text-foreground">
+                                                        {formatMoney(
+                                                            tx.amount,
+                                                            tx.currencyCode || tx.currency_code
+                                                        )}
+                                                    </p>
+                                                    <p className="text-[11px] text-muted-foreground">
+                                                        {timeStr}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        )
+                                    })}
+                                </div>
                             )}
                         </div>
-                        <div className="h-22 w-full flex items-center justify-center">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChart>
-                                    <Pie
-                                        data={pieData}
-                                        dataKey="value"
-                                        nameKey="name"
-                                        cx="50%"
-                                        cy="50%"
-                                        innerRadius={18}
-                                        outerRadius={36}
-                                        paddingAngle={2}
-                                    >
-                                        {pieData.map((entry, idx) => (
-                                            <Cell
-                                                key={entry.name}
-                                                fill={entry.fill || PIE_COLORS[idx % PIE_COLORS.length]}
-                                            />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip formatter={(val: any) => money(Number(val))} />
-                                </PieChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </div>
 
-                    {/* Insight 4: Actividad Diaria (Vertical Bars) */}
-                    <div className="card-modern p-4 flex flex-col justify-between min-h-[168px]">
-                        <div className="flex items-start justify-between">
-                            <div>
-                                <p className="text-[11px] font-semibold text-muted-foreground">
-                                    Salud Financiera
-                                </p>
-                                <p className="text-lg font-black text-foreground tabular-nums mt-0.5">
-                                    {Math.round(healthScore)} / 100
-                                </p>
-                            </div>
-                            <span className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-                                Score
-                            </span>
-                        </div>
-                        <div className="h-20 w-full mt-2">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={dailyBars}>
-                                    <Bar dataKey="count" fill={brandColor} radius={[4, 4, 0, 0]} />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </div>
-                </div>
-
-                {/* 2 Right Brand Gradient Quick-Metric Tiles (myWallet bottom-right) */}
-                <div className="xl:col-span-3 grid grid-cols-2 gap-3.5">
-                    <Link
-                        href="/dashboard/transactions"
-                        className="rounded-[1.75rem] card-brand-tile-1 text-white p-4 flex flex-col justify-between min-h-[168px] group hover:scale-[1.02] transition-transform"
-                    >
-                        <div className="h-9 w-9 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                            <Receipt className="h-4.5 w-4.5 text-white" />
-                        </div>
-                        <div>
-                            <p className="text-2xl font-black tabular-nums leading-none text-white">
-                                {metrics.transactionsCount}
-                            </p>
-                            <p className="text-[11px] font-medium text-white/85 mt-1 leading-tight">
-                                Movimientos del mes
-                            </p>
-                        </div>
-                        <div className="flex justify-end">
-                            <span className="h-8 w-8 rounded-full btn-brand-pill flex items-center justify-center group-hover:translate-x-0.5 transition-transform">
-                                <ArrowUpRight className="h-4 w-4 stroke-[2.5]" />
-                            </span>
-                        </div>
-                    </Link>
-
-                    <Link
-                        href="/dashboard/budgets"
-                        className="rounded-[1.75rem] card-brand-tile-2 text-white p-4 flex flex-col justify-between min-h-[168px] group hover:scale-[1.02] transition-transform"
-                    >
-                        <div className="h-9 w-9 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                            <PieChartIcon className="h-4.5 w-4.5 text-white" />
-                        </div>
-                        <div>
-                            <p className="text-2xl font-black tabular-nums leading-none text-white">
-                                {budget ? `${Math.round(budget.usagePercentage)}%` : "0%"}
-                            </p>
-                            <p className="text-[11px] font-medium text-white/85 mt-1 leading-tight">
-                                Uso de presupuesto
-                            </p>
-                        </div>
-                        <div className="flex justify-end">
-                            <span className="h-8 w-8 rounded-full btn-brand-pill flex items-center justify-center group-hover:translate-x-0.5 transition-transform">
-                                <ArrowUpRight className="h-4 w-4 stroke-[2.5]" />
-                            </span>
-                        </div>
-                    </Link>
-                </div>
-            </div>
-            )}
-
-            {/* ROW 4: ACTIONABLE PERSONAL FINANCE STRIP (RECENT ACTIVITY + ACCOUNTS & BUDGETS) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                {/* Recent Transactions */}
-                {showRecentTx && (
-                <div className="lg:col-span-7 card-modern p-5 sm:p-6">
-                    <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-2.5">
-                            <div className="h-9 w-9 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-                                <History className="h-4.5 w-4.5" />
-                            </div>
-                            <div>
-                                <h3 className="text-base font-extrabold text-foreground leading-tight">
-                                    Últimos Movimientos
-                                </h3>
-                                <p className="text-xs text-muted-foreground">
-                                    Toca cualquiera para editarlo
-                                </p>
-                            </div>
-                        </div>
-                        <Link
-                            href="/dashboard/transactions"
-                            className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
-                        >
-                            Ver todos
-                            <ArrowUpRight className="h-3.5 w-3.5" />
-                        </Link>
-                    </div>
-                    <TransactionList limit={5} />
-                </div>
-                )}
-
-                {/* Accounts & Budgets Overview */}
-                <div className={cn(showRecentTx ? "lg:col-span-5" : "lg:col-span-12", "flex flex-col gap-5")}>
-                    {/* Accounts Card */}
-                    <div className="card-modern p-5 sm:p-6">
-                        <div className="flex items-center justify-between mb-4">
-                            <div className="flex items-center gap-2.5">
-                                <div className="h-9 w-9 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-                                    <Wallet className="h-4.5 w-4.5" />
-                                </div>
-                                <h3 className="text-base font-extrabold text-foreground">
-                                    Mis Cuentas
-                                </h3>
-                            </div>
+                        <div className="pt-1 border-t border-border/50 flex justify-end">
                             <Link
-                                href="/dashboard/accounts"
-                                className="text-xs font-bold text-primary hover:underline"
+                                href="/dashboard/transactions"
+                                className="inline-flex items-center gap-1 text-xs font-extrabold text-primary hover:underline"
                             >
-                                Gestionar
+                                <span>Ver todos los movimientos</span>
+                                <ChevronRight className="h-3.5 w-3.5" />
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+
+                {/* COLUMN 2: Lumio AI Interactive Hub (Clever Screenshots 8 & Mobile 2) */}
+                <div className="lg:col-span-4 space-y-2.5">
+                    <h2 className="text-base font-black text-foreground px-1">Lumio AI</h2>
+                    <div className="rounded-3xl bg-card border border-border/70 p-4 sm:p-5 space-y-4 shadow-xs">
+                        <div className="flex items-start gap-3">
+                            <div className="h-10 w-10 rounded-full bg-primary/14 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                                <Sparkles className="h-5 w-5" />
+                            </div>
+                            <div className="flex-1 rounded-2xl bg-primary/10 border border-primary/15 p-3.5 space-y-1">
+                                <p className="text-sm font-extrabold text-foreground">
+                                    ¿En qué te ayudo hoy?
+                                </p>
+                                <p className="text-xs text-muted-foreground leading-relaxed">
+                                    Pregúntame qué hace cada herramienta o pídeme que cree algo por ti.
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* 6 Action Chips (2 columns like Clever Mobile & Web) */}
+                        <div className="grid grid-cols-2 gap-2">
+                            <Link
+                                href="/dashboard/budgets"
+                                className="flex items-center gap-2 px-3 py-2 rounded-full border border-border/80 bg-card hover:border-primary/40 hover:bg-primary/5 text-xs font-bold text-foreground transition-colors"
+                            >
+                                <PiggyBank className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+                                <span className="truncate">Crear presupuesto</span>
+                            </Link>
+
+                            <Link
+                                href="/dashboard/memory"
+                                className="flex items-center gap-2 px-3 py-2 rounded-full border border-border/80 bg-card hover:border-primary/40 hover:bg-primary/5 text-xs font-bold text-foreground transition-colors"
+                            >
+                                <Brain className="h-3.5 w-3.5 text-sky-500 shrink-0" />
+                                <span className="truncate">Añadir memoria</span>
+                            </Link>
+
+                            <Link
+                                href="/dashboard/subscriptions"
+                                className="flex items-center gap-2 px-3 py-2 rounded-full border border-border/80 bg-card hover:border-primary/40 hover:bg-primary/5 text-xs font-bold text-foreground transition-colors"
+                            >
+                                <BellRing className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                                <span className="truncate">Crear recordatorio</span>
+                            </Link>
+
+                            <Link
+                                href="/dashboard/settings/categories"
+                                className="flex items-center gap-2 px-3 py-2 rounded-full border border-border/80 bg-card hover:border-primary/40 hover:bg-primary/5 text-xs font-bold text-foreground transition-colors"
+                            >
+                                <Tag className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                                <span className="truncate">Organizar categorías</span>
+                            </Link>
+
+                            <Link
+                                href="/dashboard/money"
+                                className="flex items-center gap-2 px-3 py-2 rounded-full border border-border/80 bg-card hover:border-primary/40 hover:bg-primary/5 text-xs font-bold text-foreground transition-colors"
+                            >
+                                <PieChart className="h-3.5 w-3.5 text-purple-500 shrink-0" />
+                                <span className="truncate">Analizar mis gastos</span>
+                            </Link>
+
+                            <Link
+                                href="/dashboard/lumio-ai?q=Quiero%20registrar%20un%20gasto"
+                                className="flex items-center gap-2 px-3 py-2 rounded-full border border-border/80 bg-card hover:border-primary/40 hover:bg-primary/5 text-xs font-bold text-foreground transition-colors"
+                            >
+                                <Receipt className="h-3.5 w-3.5 text-primary shrink-0" />
+                                <span className="truncate">Registrar un gasto</span>
                             </Link>
                         </div>
 
-                        <div className="space-y-2.5">
-                            {(fullAccounts?.length ? fullAccounts : accounts)
-                                .slice(0, 4)
-                                .map((acc: any) => (
-                                    <Link
-                                        key={acc.id}
-                                        href={`/dashboard/accounts/${acc.id}`}
-                                        className="flex items-center justify-between p-3 rounded-2xl bg-muted/40 hover:bg-muted/70 transition-colors"
-                                    >
-                                        <div className="min-w-0">
-                                            <p className="text-sm font-bold text-foreground truncate">
-                                                {acc.name}
-                                            </p>
-                                            <p className="text-[11px] font-medium text-muted-foreground">
-                                                {acc.currencyCode || acc.currency}
-                                            </p>
-                                        </div>
-                                        <span className="text-sm font-black tabular-nums text-foreground shrink-0">
-                                            {isBalanceVisible
-                                                ? formatMoney(
-                                                      Number(acc.currentBalance ?? acc.balance ?? 0),
-                                                      acc.currencyCode || acc.currency
-                                                  )
-                                                : "••••"}
-                                        </span>
-                                    </Link>
-                                ))}
-                            {accounts.length === 0 && (
-                                <p className="text-xs text-muted-foreground text-center py-4">
-                                    Aún no tienes cuentas registradas.
-                                </p>
-                            )}
-                        </div>
+                        {/* Direct AI Chat Input + Mic Button */}
+                        <form onSubmit={handleQuickAiSubmit} className="flex items-center gap-2 pt-1">
+                            <Input
+                                value={aiPrompt}
+                                onChange={(e) => setAiPrompt(e.target.value)}
+                                placeholder="Cuéntame qué quieres hacer..."
+                                className="h-11 rounded-full bg-muted/40 border-border/70 text-xs px-4"
+                            />
+                            <button
+                                type={aiPrompt.trim() ? "submit" : "button"}
+                                onClick={!aiPrompt.trim() ? startDashboardVoice : undefined}
+                                disabled={aiSending}
+                                className={cn(
+                                    "h-11 w-11 rounded-full flex items-center justify-center shrink-0 shadow-md transition-transform cursor-pointer",
+                                    aiListening
+                                        ? "bg-rose-500 text-white animate-pulse shadow-rose-500/35"
+                                        : "bg-primary text-primary-foreground shadow-primary/25 hover:scale-105"
+                                )}
+                                title={aiPrompt.trim() ? "Enviar a Lumio AI" : "Dictar por voz"}
+                            >
+                                {aiSending ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : aiPrompt.trim() ? (
+                                    <Send className="h-4 w-4" />
+                                ) : (
+                                    <Mic className="h-4.5 w-4.5" />
+                                )}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                {/* COLUMN 3: Tu Lumio en acción (Presupuestos, Memoria, Recordatorios, Categorías) */}
+                <div className="lg:col-span-4 space-y-2.5">
+                    <div className="flex items-center justify-between px-1">
+                        <h2 className="text-base font-black text-foreground">Tu Lumio en acción</h2>
+                        <button
+                            type="button"
+                            onClick={() => setExpandAllActions((v) => !v)}
+                            className="text-xs font-extrabold text-primary hover:underline cursor-pointer"
+                        >
+                            {expandAllActions ? "Contraer todo" : "Desplegar todo"}
+                        </button>
                     </div>
 
-                    {/* Budget Alerts Card */}
-                    {budgetAlerts.length > 0 && (
-                        <div className="card-modern p-5 sm:p-6">
-                            <div className="flex items-center justify-between mb-3">
-                                <div className="flex items-center gap-2">
-                                    <Sparkles className="h-4 w-4 text-primary" />
-                                    <h3 className="text-sm font-extrabold text-foreground">
-                                        Pulso de Presupuestos
-                                    </h3>
-                                </div>
-                                <Link
-                                    href="/dashboard/budgets"
-                                    className="text-xs font-bold text-primary hover:underline"
+                    <div className="space-y-3">
+                        {[
+                            {
+                                id: "budgets",
+                                title: "Presupuestos",
+                                subtitle: "Controla tus gastos por categoría",
+                                status:
+                                    totalBudgetLimit > 0
+                                        ? `${budgetUsagePct}% usado`
+                                        : "Sin presupuesto",
+                                icon: PiggyBank,
+                                iconBg: "bg-rose-500/12 text-rose-500",
+                                href: "/dashboard/budgets",
+                                actionLabel: "Ir a Presupuestos",
+                            },
+                            {
+                                id: "memory",
+                                title: "Memoria",
+                                subtitle: "Lumio aprende cómo organizas tus gastos",
+                                status: `${rulesList.length} ${rulesList.length === 1 ? "regla" : "reglas"}`,
+                                icon: Brain,
+                                iconBg: "bg-sky-500/12 text-sky-500",
+                                href: "/dashboard/memory",
+                                actionLabel: "Gestionar reglas de Memoria",
+                            },
+                            {
+                                id: "reminders",
+                                title: "Recordatorios",
+                                subtitle: "Tus pagos y fechas importantes",
+                                status:
+                                    remindersList.length > 0
+                                        ? `${remindersList.length} ${remindersList.length === 1 ? "activo" : "activos"}`
+                                        : "Sin recordatorios",
+                                icon: BellRing,
+                                iconBg: "bg-amber-500/12 text-amber-600",
+                                href: "/dashboard/subscriptions",
+                                actionLabel: "Ver recordatorios de pago",
+                            },
+                            {
+                                id: "categories",
+                                title: "Categorías",
+                                subtitle: "Organiza y entiende mejor tus gastos",
+                                status: `${(expenseCategories || []).length || 25} activas`,
+                                icon: Tag,
+                                iconBg: "bg-emerald-500/12 text-emerald-600",
+                                href: "/dashboard/settings/categories",
+                                actionLabel: "Configurar categorías",
+                            },
+                        ].map((card) => {
+                            const Icon = card.icon
+                            const isOpen = expandAllActions || expandedCard === card.id
+                            return (
+                                <div
+                                    key={card.id}
+                                    className="rounded-3xl bg-card border border-border/70 p-4 shadow-xs transition-all"
                                 >
-                                    Ver todos
-                                </Link>
-                            </div>
-                            <div className="space-y-3">
-                                {budgetAlerts.slice(0, 3).map((b) => (
-                                    <div key={b.name} className="space-y-1">
-                                        <div className="flex items-center justify-between text-xs font-bold">
-                                            <span className="truncate text-foreground">{b.name}</span>
-                                            <span
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setExpandedCard(
+                                                expandedCard === card.id ? null : card.id
+                                            )
+                                        }
+                                        className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
+                                    >
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <div
                                                 className={cn(
-                                                    "tabular-nums",
-                                                    b.percent >= 100
-                                                        ? "text-rose-500"
-                                                        : b.percent >= 80
-                                                          ? "text-amber-500"
-                                                          : "text-emerald-600"
+                                                    "h-10 w-10 rounded-2xl flex items-center justify-center shrink-0",
+                                                    card.iconBg
                                                 )}
                                             >
-                                                {Math.round(b.percent)}%
-                                            </span>
+                                                <Icon className="h-5 w-5" />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-extrabold text-foreground truncate">
+                                                    {card.title}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground truncate">
+                                                    {card.subtitle}
+                                                </p>
+                                            </div>
                                         </div>
-                                        <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                                            <div
-                                                className="h-full rounded-full transition-all"
-                                                style={{
-                                                    width: `${Math.min(100, b.percent)}%`,
-                                                    backgroundColor:
-                                                        b.percent >= 100
-                                                            ? "#F43F5E"
-                                                            : b.percent >= 80
-                                                              ? "#F59E0B"
-                                                              : b.color || brandColor,
-                                                }}
+                                        <div className="flex items-center gap-1.5 shrink-0 text-xs font-bold text-muted-foreground">
+                                            <span>{card.status}</span>
+                                            <ChevronDown
+                                                className={cn(
+                                                    "h-4 w-4 transition-transform",
+                                                    isOpen && "rotate-180"
+                                                )}
                                             />
                                         </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
+                                    </button>
+
+                                    {isOpen && (
+                                        <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between text-xs">
+                                            <span className="text-muted-foreground">
+                                                Sincronizado con tus correos y movimientos
+                                            </span>
+                                            <Link
+                                                href={card.href}
+                                                className="font-extrabold text-primary hover:underline"
+                                            >
+                                                {card.actionLabel} →
+                                            </Link>
+                                        </div>
+                                    )}
+                                </div>
+                            )
+                        })}
+                    </div>
                 </div>
             </div>
+
+            {/* MODAL: Activar Modo Manos Libres (Clever Screenshot 17) */}
+            <Dialog open={handsFreeModalOpen} onOpenChange={setHandsFreeModalOpen}>
+                <DialogContent className="sm:max-w-[440px] rounded-[2rem] p-6 space-y-4">
+                    <div className="h-11 w-11 rounded-2xl bg-primary/14 text-primary flex items-center justify-center">
+                        <Zap className="h-5 w-5 fill-primary" />
+                    </div>
+                    <div className="space-y-1.5">
+                        <DialogTitle className="text-xl font-black text-foreground">
+                            Activar Modo Manos Libres
+                        </DialogTitle>
+                        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                            Con el Modo Manos Libres, Lumio deja de pedirte confirmación por cada gasto: los registra solos y a las{" "}
+                            <strong className="text-foreground">9:00 p. m. (hora local)</strong> te manda el resumen del día.
+                        </p>
+                    </div>
+
+                    <div className="rounded-2xl bg-amber-500/12 border border-amber-500/25 p-3.5 text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+                        💡 <strong>Consejo:</strong> crea tus reglas en{" "}
+                        <Link href="/dashboard/memory" className="underline font-bold">
+                            Memoria
+                        </Link>{" "}
+                        antes de activarlo para que las categorías salgan bien desde el inicio.
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2.5 pt-1">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setHandsFreeModalOpen(false)}
+                            className="rounded-full font-bold text-xs px-5"
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={() => toggleHandsFree(true)}
+                            className="rounded-full font-extrabold text-xs px-5 gap-1.5 bg-primary text-primary-foreground"
+                        >
+                            <Zap className="h-3.5 w-3.5 fill-current" />
+                            Activar
+                        </Button>
+                    </div>
+                    <p className="text-[11px] text-center text-muted-foreground">
+                        Puedes desactivarlo cuando quieras.
+                    </p>
+                </DialogContent>
+            </Dialog>
+
+            {/* MODAL: Importar Transacciones Detectadas en Correo (Clever Screenshot 16) */}
+            <EmailImportReviewModal
+                open={emailImportModalOpen}
+                onOpenChange={setEmailImportModalOpen}
+            />
         </div>
     )
 }

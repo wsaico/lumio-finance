@@ -126,50 +126,6 @@ export class GoogleDriveService {
     }
 
     /**
-     * Sube un archivo a la estructura de carpetas: Lumio / [Año] / [Mes] / [Código Fondo]
-     * @deprecated Use uploadFileWithType instead for better organization
-     */
-    async uploadFile(file: File | Blob, fileName: string, fundCode?: string): Promise<{ id: string; viewLink: string }> {
-        // 1. Asegurar estructura de carpetas
-        const rootId = await this.getOrCreateFolder('Lumio');
-        const yearId = await this.getOrCreateFolder(new Date().getFullYear().toString(), rootId);
-        const monthNames = [
-            'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-            'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
-        ];
-        const monthId = await this.getOrCreateFolder(monthNames[new Date().getMonth()], yearId);
-
-        // Si hay código de fondo, crear subcarpeta
-        const targetFolderId = fundCode
-            ? await this.getOrCreateFolder(fundCode, monthId)
-            : monthId;
-
-        // 2. Preparar el archivo
-        const buffer = Buffer.from(await file.arrayBuffer());
-        const media = {
-            mimeType: file.type,
-            body: Readable.from(buffer),
-        };
-
-        const fileMetadata = {
-            name: fileName,
-            parents: [targetFolderId],
-        };
-
-        // 3. Subir
-        const response = await this.drive.files.create({
-            requestBody: fileMetadata,
-            media: media,
-            fields: 'id, webViewLink',
-        });
-
-        return {
-            id: response.data.id!,
-            viewLink: response.data.webViewLink!,
-        };
-    }
-
-    /**
      * Sube un buffer (ej: PDF convertido) con tipo de documento específico
      * - TRANSACTION: Lumio/Año/Mes/Transacciones/
      * - PETTY_CASH: Lumio/Año/Mes/[CódigoFondo]/
@@ -192,24 +148,20 @@ export class GoogleDriveService {
         let targetFolderId: string;
 
         if (documentType === 'PETTY_CASH') {
-            // Caja Chica: Lumio/Caja-Chica/Año/Mes/[CódigoFondo]
             const pettyCashRootId = await this.getOrCreateFolder('Caja-Chica', rootId);
             const yearId = await this.getOrCreateFolder(currentYear, pettyCashRootId);
             const monthId = await this.getOrCreateFolder(currentMonth, yearId);
 
             if (fundCode) {
-                // Carpeta de liquidación
                 targetFolderId = await this.getOrCreateFolder(fundCode, monthId);
             } else {
                 targetFolderId = monthId;
             }
         } else {
-            // Transacciones: Lumio/Transacciones/Mes
             const transactionsRootId = await this.getOrCreateFolder('Transacciones', rootId);
             targetFolderId = await this.getOrCreateFolder(currentMonth, transactionsRootId);
         }
 
-        // Preparar y subir archivo desde buffer
         const media = {
             mimeType: mimeType,
             body: Readable.from(buffer),
@@ -231,49 +183,40 @@ export class GoogleDriveService {
             viewLink: response.data.webViewLink!,
         };
     }
+}
 
-    /**
-     * Sube un buffer (ej: PDF convertido) a la estructura de carpetas: Lumio / [Año] / [Mes] / [Código Fondo]
-     * @deprecated Use uploadBufferWithType instead for better organization
-     */
-    async uploadBuffer(buffer: Buffer, fileName: string, mimeType: string, fundCode?: string): Promise<{ id: string; viewLink: string }> {
-        // 1. Asegurar estructura de carpetas
-        const rootId = await this.getOrCreateFolder('Lumio');
-        const yearId = await this.getOrCreateFolder(new Date().getFullYear().toString(), rootId);
-        const monthNames = [
-            'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-            'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
-        ];
-        const monthId = await this.getOrCreateFolder(monthNames[new Date().getMonth()], yearId);
+export async function getGoogleOAuthClientForUser(userId: string, supabaseClient: any) {
+    const { data: token, error } = await supabaseClient
+        .from('google_tokens')
+        .select('*')
+        .eq('user_id', userId)
+        .single();
 
-        // Si hay código de fondo, crear subcarpeta
-        const targetFolderId = fundCode
-            ? await this.getOrCreateFolder(fundCode, monthId)
-            : monthId;
-
-        // 2. Preparar el archivo desde buffer
-        const media = {
-            mimeType: mimeType,
-            body: Readable.from(buffer),
-        };
-
-        const fileMetadata = {
-            name: fileName,
-            parents: [targetFolderId],
-        };
-
-        // 3. Subir
-        const response = await this.drive.files.create({
-            requestBody: fileMetadata,
-            media: media,
-            fields: 'id, webViewLink',
-        });
-
-        return {
-            id: response.data.id!,
-            viewLink: response.data.webViewLink!,
-        };
+    if (error || !token) {
+        return null;
     }
+
+    const oauth2Client = createOAuth2Client();
+    oauth2Client.setCredentials({
+        access_token: token.access_token,
+        refresh_token: token.refresh_token,
+        expiry_date: new Date(token.expiry_date).getTime(),
+    });
+
+    if (new Date(token.expiry_date).getTime() <= Date.now() && token.refresh_token) {
+        const { credentials } = await oauth2Client.refreshAccessToken();
+        await supabaseClient
+            .from('google_tokens')
+            .update({
+                access_token: credentials.access_token!,
+                expiry_date: new Date(credentials.expiry_date!).toISOString(),
+                updated_at: new Date().toISOString(),
+            })
+            .eq('user_id', userId);
+        oauth2Client.setCredentials(credentials);
+    }
+
+    return oauth2Client;
 }
 
 // Helper to get user service
