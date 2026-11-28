@@ -152,52 +152,7 @@ export class TransactionService {
             }
         }
 
-        // 2. REVERSE ACCOUNT IMPACT -> HANDLED BY DB TRIGGER
-        /*
-        const { data: acc } = await supabase.from('accounts').select('current_balance, account_type, used_balance').eq('id', account_id).single()
-
-        if (acc) {
-            if (acc.account_type === 'CREDIT_CARD') {
-                let newUsed = Number(acc.used_balance || 0)
-                // En tarjetas, EXPENSE aumenta used_balance, INCOME lo disminuye. Reversa es lo opuesto.
-                if (transaction_type === 'EXPENSE') newUsed = Math.max(0, newUsed - amount)
-                else if (transaction_type === 'INCOME') newUsed += amount
-                // Si es un TRANSFER hacia esta tarjeta (pago), en reverse quitamos el pago (aumenta used)
-                else if (transaction_type === 'TRANSFER' && transfer_to_account_id === account_id) newUsed += amount
-
-                await supabase.from('accounts').update({
-                    used_balance: newUsed,
-                    current_balance: -newUsed
-                }).eq('id', account_id)
-            }
-            else {
-                let newBal = Number(acc.current_balance)
-                if (transaction_type === 'INCOME') newBal -= amount
-                else if (transaction_type === 'EXPENSE' || (transaction_type === 'TRANSFER' && transfer_to_account_id)) newBal += amount
-
-                await supabase.from('accounts').update({ current_balance: newBal }).eq('id', account_id)
-            }
-        }
-        */
-
-        // 3. REVERSE DESTINATION IMPACT -> HANDLED BY DB TRIGGER
-        /*
-        if (transaction_type === 'TRANSFER' && transfer_to_account_id) {
-            const { data: dest } = await supabase.from('accounts').select('current_balance, account_type, used_balance').eq('id', transfer_to_account_id).single()
-            if (dest) {
-                if (dest.account_type === 'CREDIT_CARD') {
-                    // Reversing payment to card (originally decreased used_balance, now we increase it)
-                    const newUsed = Number(dest.used_balance || 0) + amount
-                    await supabase.from('accounts').update({
-                        used_balance: newUsed,
-                        current_balance: -newUsed
-                    }).eq('id', transfer_to_account_id)
-                } else {
-                    await supabase.from('accounts').update({ current_balance: Number(dest.current_balance) - amount }).eq('id', transfer_to_account_id)
-                }
-            }
-        }
-        */
+        // El saldo de las cuentas (origen y destino) lo actualiza un trigger en la base de datos
     }
 
     /**
@@ -322,51 +277,9 @@ export class TransactionService {
             }
         }
 
-        // 2. PRIMARY ACCOUNT IMPACT -> HANDLED BY DB TRIGGER (update_account_balance_trigger)
-        /*
-        const { data: acc } = await supabase.from('accounts').select('current_balance, account_type, used_balance').eq('id', accountId).single()
+        // El saldo de las cuentas lo actualiza un trigger en la base de datos
 
-        if (acc) {
-            if (acc.account_type === 'CREDIT_CARD') {
-                let newUsed = Number(acc.used_balance || 0)
-                if (type === 'EXPENSE') newUsed += amount
-                else if (type === 'INCOME') newUsed = Math.max(0, newUsed - amount)
-                // Si es un TRANSFER realizado DESDE la tarjeta (avance de efectivo, etc.)
-                else if (type === 'TRANSFER' && transfer_to_account_id) newUsed += amount
-
-                await supabase.from('accounts').update({
-                    used_balance: newUsed,
-                    current_balance: -newUsed
-                }).eq('id', accountId)
-            }
-            else {
-                let newBal = Number(acc.current_balance)
-                if (type === 'INCOME') newBal += amount
-                else if (type === 'EXPENSE' || (type === 'TRANSFER' && transfer_to_account_id)) newBal -= amount
-
-                await supabase.from('accounts').update({ current_balance: newBal }).eq('id', accountId)
-            }
-        }
-        */
-
-        // 3. TRANSFER DESTINATION IMPACT -> HANDLED BY DB TRIGGER
-        /*
-        if (type === 'TRANSFER' && transfer_to_account_id) {
-            const { data: dest } = await supabase.from('accounts').select('current_balance, account_type, used_balance').eq('id', transfer_to_account_id).single()
-            if (dest) {
-                if (dest.account_type === 'CREDIT_CARD') {
-                    // Payment TO a credit card account
-                    const newUsed = Math.max(0, Number(dest.used_balance || 0) - amount)
-                    await supabase.from('accounts').update({
-                        used_balance: newUsed,
-                        current_balance: -newUsed
-                    }).eq('id', transfer_to_account_id)
-                } else {
-                    await supabase.from('accounts').update({ current_balance: Number(dest.current_balance) + amount }).eq('id', transfer_to_account_id)
-                }
-            }
-        }
-        */
+        
     }
 
     /**

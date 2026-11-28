@@ -257,7 +257,7 @@ export function ExecutiveDashboard() {
         }
     }
 
-    const firstName = profile?.full_name?.split(" ")[0] || "Wilber"
+    const firstName = profile?.full_name?.split(" ")[0] || "amigo"
     const totalBudgetLimit = budgets.reduce((s: number, b: any) => s + Number(b.amount || 0), 0)
     const budgetUsagePct =
         totalBudgetLimit > 0 ? Math.round((penExpenses / totalBudgetLimit) * 100) : 0

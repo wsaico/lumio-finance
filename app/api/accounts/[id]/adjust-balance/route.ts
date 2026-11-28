@@ -225,7 +225,7 @@ export async function POST(
                 description: adjustmentTransaction.description
             } : null
         })
-    } catch (error) {
+    } catch (error: any) {
         // Next.js dynamic usage error detection - MUST re-throw immediately and silently
         if (error && (error.digest === 'DYNAMIC_SERVER_USAGE' || String(error).includes('Dynamic server usage'))) {
             throw error;

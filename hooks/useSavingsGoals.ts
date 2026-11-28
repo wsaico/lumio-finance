@@ -25,6 +25,8 @@ export interface SavingsGoal {
     color?: string
     target_date?: string
     completed_date?: string
+    priority?: 'HIGH' | 'MEDIUM' | 'LOW'
+    primary_account_id?: string | null
     // Calculated fields
     progress?: number
     daysRemaining?: number

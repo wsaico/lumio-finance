@@ -35,7 +35,7 @@ function LumioAiContent() {
     const searchParams = useSearchParams()
     const queryClient = useQueryClient()
     const { profile } = useUser()
-    const firstName = profile?.full_name?.split(" ")[0] || "Wilber"
+    const firstName = profile?.full_name?.split(" ")[0] || "amigo"
 
     const [messages, setMessages] = useState<ChatMessage[]>([
         {

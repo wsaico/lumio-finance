@@ -82,8 +82,7 @@ export async function GET(
 
         console.error('[GOAL_DETAILS] Unexpected error:', error)
         return NextResponse.json({
-            error: 'Error interno: ' + error.message,
-            stack: error.stack
+            error: 'Error interno del servidor'
         }, { status: 500 })
     }
 }

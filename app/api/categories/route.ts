@@ -45,8 +45,8 @@ export async function GET() {
             }))
         }
 
-        const expenseCategories = processCategories(expenseResult.data, 'EXPENSE')
-        const incomeCategories = processCategories(incomeResult.data, 'INCOME')
+        const expenseCategories = processCategories(expenseResult.data || [], 'EXPENSE')
+        const incomeCategories = processCategories(incomeResult.data || [], 'INCOME')
 
         // Deduplicate categories by normalized name (user category shadows system category, merges subcategories)
         const deduplicateList = (items: any[]) => {
@@ -109,7 +109,7 @@ export async function GET() {
             all: [...dedupedExpense, ...dedupedIncome],
             disabledIds,
         })
-    } catch (error) {
+    } catch (error: any) {
         // Next.js dynamic usage error detection - MUST re-throw immediately and silently
         if (error && (error.digest === 'DYNAMIC_SERVER_USAGE' || String(error).includes('Dynamic server usage'))) {
             throw error;
@@ -180,7 +180,7 @@ export async function POST(req: Request) {
 
         return NextResponse.json(category)
 
-    } catch (error) {
+    } catch (error: any) {
         // Next.js dynamic usage error detection - MUST re-throw immediately and silently
         if (error && (error.digest === 'DYNAMIC_SERVER_USAGE' || String(error).includes('Dynamic server usage'))) {
             throw error;
@@ -273,7 +273,7 @@ export async function PUT(req: Request) {
 
         return NextResponse.json(updatedCategory)
 
-    } catch (error) {
+    } catch (error: any) {
         // Next.js dynamic usage error detection - MUST re-throw immediately and silently
         if (error && (error.digest === 'DYNAMIC_SERVER_USAGE' || String(error).includes('Dynamic server usage'))) {
             throw error;
@@ -355,7 +355,7 @@ export async function DELETE(req: Request) {
 
         return NextResponse.json({ success: true })
 
-    } catch (error) {
+    } catch (error: any) {
         // Next.js dynamic usage error detection - MUST re-throw immediately and silently
         if (error && (error.digest === 'DYNAMIC_SERVER_USAGE' || String(error).includes('Dynamic server usage'))) {
             throw error;
@@ -455,7 +455,7 @@ export async function PATCH(req: Request) {
 
         return NextResponse.json(data)
 
-    } catch (error) {
+    } catch (error: any) {
         // Next.js dynamic usage error detection - MUST re-throw immediately and silently
         if (error && (error.digest === 'DYNAMIC_SERVER_USAGE' || String(error).includes('Dynamic server usage'))) {
             throw error;

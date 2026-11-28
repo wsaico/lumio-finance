@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 // GET /api/savings-goals/account-summary/[id]
 export async function GET(
     request: Request,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         const supabase = await createClient()
@@ -15,12 +15,12 @@ export async function GET(
             return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
         }
 
-        const accountId = params.id
+        const { id: accountId } = await params
 
         // Verify account belongs to user
         const { data: account } = await supabase
             .from('accounts')
-            .select('id, name, balance, account_type')
+            .select('id, name, current_balance, account_type')
             .eq('id', accountId)
             .eq('user_id', user.id)
             .single()
@@ -49,7 +49,7 @@ export async function GET(
         const completedGoals = goals?.filter(g => g.status === 'COMPLETED').length || 0
 
         // Calculate available balance (account balance - allocated to goals)
-        const availableBalance = Number(account.balance) - totalAllocated
+        const availableBalance = Number(account.current_balance) - totalAllocated
 
         return NextResponse.json({
             account,
@@ -60,8 +60,8 @@ export async function GET(
                 availableBalance: Math.round(availableBalance * 100) / 100,
                 activeGoals,
                 completedGoals,
-                allocationPercentage: account.balance > 0
-                    ? Math.round((totalAllocated / Number(account.balance)) * 10000) / 100
+                allocationPercentage: Number(account.current_balance) > 0
+                    ? Math.round((totalAllocated / Number(account.current_balance)) * 10000) / 100
                     : 0
             }
         })

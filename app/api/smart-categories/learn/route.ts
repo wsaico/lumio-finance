@@ -174,7 +174,7 @@ export async function POST(req: NextRequest) {
             });
         }
         learnedCount++;
-      } catch (err) {
+      } catch (err: any) {
         console.error(`[LEARN_API] Error processing keyword "${keyword}":`, err);
       }
     }
@@ -184,7 +184,7 @@ export async function POST(req: NextRequest) {
       learned: learnedCount,
       keywords,
     });
-  } catch (error) {
+  } catch (error: any) {
         // Next.js dynamic usage error detection - MUST re-throw immediately and silently
         if (error && (error.digest === 'DYNAMIC_SERVER_USAGE' || String(error).includes('Dynamic server usage'))) {
             throw error;

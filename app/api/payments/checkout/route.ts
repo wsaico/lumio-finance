@@ -158,7 +158,8 @@ export async function POST(req: Request) {
             }
 
             const adminClient = getServiceRoleClient() || supabase
-            await adminClient.from("payment_orders").insert(order).catch(() => null)
+            const { error: orderError } = await adminClient.from("payment_orders").insert(order)
+            if (orderError) console.error("[CHECKOUT_ORDER_NOT_SAVED]", order.operation_number, orderError)
             await activatePlanForUser({
                 userId: user.id,
                 userEmail: user.email,

@@ -75,7 +75,7 @@ export async function resetUserData() {
         revalidatePath('/dashboard')
         return { success: true }
 
-    } catch (error) {
+    } catch (error: any) {
         // Next.js dynamic usage error detection - MUST re-throw immediately and silently
         if (error && (
             error.digest === 'DYNAMIC_SERVER_USAGE' || 

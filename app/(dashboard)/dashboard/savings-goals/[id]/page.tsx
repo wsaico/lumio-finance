@@ -209,8 +209,8 @@ export default function GoalDetailsPage() {
                         </div>
                         <div className="text-sm font-medium">
                             {isCompleted
-                                ? new Date(goal.completed_date || goal.target_date).toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' })
-                                : goal.daysRemaining > 0 ? `${goal.daysRemaining} días` : 'Vencida'
+                                ? new Date(goal.completed_date || goal.target_date || '').toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' })
+                                : (goal.daysRemaining ?? 0) > 0 ? `${goal.daysRemaining} días` : 'Vencida'
                             }
                         </div>
                     </div>
@@ -218,7 +218,7 @@ export default function GoalDetailsPage() {
                     <div className="text-center p-3 rounded-lg bg-muted/50">
                         <Trophy className="w-5 h-5 mx-auto mb-1 text-muted-foreground" />
                         <div className="text-sm font-medium">
-                            {formatCurrency(goal.amountRemaining)}
+                            {formatCurrency(goal.amountRemaining ?? 0)}
                         </div>
                         <div className="text-xs text-muted-foreground">Por ahorrar</div>
                     </div>
@@ -226,7 +226,7 @@ export default function GoalDetailsPage() {
                     <div className="text-center p-3 rounded-lg bg-muted/50">
                         <Sparkles className="w-5 h-5 mx-auto mb-1 text-muted-foreground" />
                         <div className="text-sm font-medium">
-                            {formatCurrency(goal.monthlyNeeded)}
+                            {formatCurrency(goal.monthlyNeeded ?? 0)}
                         </div>
                         <div className="text-xs text-muted-foreground">Mensual necesario</div>
                     </div>
@@ -253,7 +253,7 @@ export default function GoalDetailsPage() {
                             <span className="font-bold">¡Meta Completada!</span>
                         </div>
                         <p className="text-sm text-emerald-600 dark:text-emerald-500 mt-1">
-                            Completada el {formatDate(goal.completed_date)}
+                            Completada el {formatDate(goal.completed_date || '')}
                         </p>
                     </div>
                 )}

@@ -57,7 +57,7 @@ export async function GET() {
         const mappedAccounts = accounts?.map(mapAccount) || []
 
         return NextResponse.json(mappedAccounts)
-    } catch (error) {
+    } catch (error: any) {
         // Next.js dynamic usage error detection - MUST re-throw immediately and silently
         if (error && (error.digest === 'DYNAMIC_SERVER_USAGE' || String(error).includes('Dynamic server usage'))) {
             throw error;
@@ -153,7 +153,7 @@ export async function POST(req: Request) {
         }
 
         return NextResponse.json(mapAccount(account))
-    } catch (error) {
+    } catch (error: any) {
         // Next.js dynamic usage error detection - MUST re-throw immediately and silently
         if (error && (error.digest === 'DYNAMIC_SERVER_USAGE' || String(error).includes('Dynamic server usage'))) {
             throw error;

@@ -35,7 +35,7 @@ export async function PATCH(
             .eq('id', contributionId)
             .single()
 
-        if (!contribution || contribution.goal?.user_id !== user.id) {
+        if (!contribution || (contribution.goal as any)?.user_id !== user.id) {
             return NextResponse.json({ error: 'Contribución no encontrada' }, { status: 404 })
         }
 
@@ -125,7 +125,7 @@ export async function DELETE(
             .eq('id', contributionId)
             .single()
 
-        if (!contribution || contribution.goal?.user_id !== user.id) {
+        if (!contribution || (contribution.goal as any)?.user_id !== user.id) {
             return NextResponse.json({ error: 'Contribución no encontrada' }, { status: 404 })
         }
 

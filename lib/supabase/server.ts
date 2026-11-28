@@ -1,9 +1,9 @@
 
 import { createServerClient } from '@supabase/ssr'
-import { createClient as createSupabaseJsClient } from '@supabase/supabase-js'
+import { createClient as createSupabaseJsClient, type SupabaseClient } from '@supabase/supabase-js'
 import { cookies, headers } from 'next/headers'
 
-export async function createClient() {
+export async function createClient(): Promise<SupabaseClient<any, "public", any>> {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 

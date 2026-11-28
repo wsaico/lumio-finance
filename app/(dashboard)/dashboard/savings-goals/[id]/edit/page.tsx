@@ -27,7 +27,7 @@ export default function EditGoalPage() {
     const [formData, setFormData] = useState({
         name: '',
         description: '',
-        priority: 'MEDIUM' as const,
+        priority: 'MEDIUM' as 'HIGH' | 'MEDIUM' | 'LOW',
         targetAmount: 0,
         targetDate: '',
         primaryAccountId: null as string | null

@@ -1,7 +1,8 @@
 
 import { createBrowserClient } from '@supabase/ssr'
+import type { SupabaseClient } from '@supabase/supabase-js'
 
-export function createClient() {
+export function createClient(): SupabaseClient<any, "public", any> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 
@@ -31,7 +32,7 @@ export function createClient() {
 
   try {
     return createBrowserClient(url, key);
-  } catch (e) {
+  } catch (e: any) {
         // Next.js dynamic usage e detection - MUST re-throw immediately and silently
         if (e && (
             e.digest === 'DYNAMIC_SERVER_USAGE' || 
