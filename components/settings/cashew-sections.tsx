@@ -873,24 +873,6 @@ export function TransactionsSettingsSection() {
                             />
                         }
                     />
-                    <SettingsRow
-                        grouped
-                        icon={PenTool}
-                        title="Indicaciones iniciales de entrada"
-                        description="Qué pantalla se abre primero al registrar una transacción"
-                        action={
-                            <SettingsSelect
-                                value={store.newTxInitialEntry}
-                                onValueChange={(v: any) => store.setNewTxInitialEntry(v)}
-                                options={[
-                                    { label: "Flujo rápido · Título", value: "express_title" },
-                                    { label: "Flujo rápido · Monto", value: "express_amount" },
-                                    { label: "Flujo rápido · Categoría", value: "express_category" },
-                                    { label: "Formulario completo", value: "full_form" },
-                                ]}
-                            />
-                        }
-                    />
                 </SettingsGroupCard>
             </SettingsSection>
 

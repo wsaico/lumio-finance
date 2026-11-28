@@ -1,7 +1,8 @@
 "use client"
 
-import { useRef, useState } from "react"
-import { Camera, Loader2, Mic, Square } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import Link from "next/link"
+import { Camera, Loader2, MessageCircle, Mic, Square } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { imageToDataUrl } from "@/lib/capture/media"
@@ -17,16 +18,21 @@ export interface CaptureDraft {
     notes?: string
 }
 
-/** Botones "Dictar" y "Escanear". Entregan un borrador; no guardan nada. */
+/**
+ * Formas de captura en orden de prioridad: dictar, chat y escanear.
+ * Solo entregan un borrador; guardar siempre lo decide el usuario.
+ */
 export function SmartCapture({
     onDraft,
-    className,
+    autoStartVoice = false,
 }: {
-    onDraft: (draft: CaptureDraft) => void
-    className?: string
+    /** `source` explica de dónde salió el borrador */
+    onDraft: (draft: CaptureDraft, source: string) => void
+    autoStartVoice?: boolean
 }) {
-    const [busy, setBusy] = useState(false)
+    const [busy, setBusy] = useState<"voice" | "scan" | null>(null)
     const fileRef = useRef<HTMLInputElement>(null)
+    const autoStarted = useRef(false)
 
     const send = async (url: string, body: unknown) => {
         const res = await fetch(url, {
@@ -39,19 +45,19 @@ export function SmartCapture({
         return data
     }
 
-    const run = async (task: () => Promise<void>) => {
-        setBusy(true)
+    const run = async (kind: "voice" | "scan", task: () => Promise<void>) => {
+        setBusy(kind)
         try {
             await task()
         } catch (error: any) {
             toast.error(error?.message || "No se pudo procesar")
         } finally {
-            setBusy(false)
+            setBusy(null)
         }
     }
 
     const handleAudio = (audio: RecordedAudio) =>
-        run(async () => {
+        run("voice", async () => {
             const data = await send("/api/ai/extract", { audio })
             if (!data.draft) {
                 toast.info(data.message || "No entendí el monto. Dilo otra vez.", {
@@ -59,55 +65,91 @@ export function SmartCapture({
                 })
                 return
             }
-            onDraft(data.draft)
-            toast.success("Revisa los datos antes de guardar", { description: data.transcript })
+            onDraft(data.draft, data.transcript ? `Escuché: “${data.transcript}”` : "Dictado")
         })
 
     const handleFile = (file: File) =>
-        run(async () => {
+        run("scan", async () => {
             const scanned = await send("/api/ai/scan-receipt", { image: await imageToDataUrl(file) })
             if (!scanned.amount) throw new Error("No encontré el monto en la imagen")
-            onDraft({
-                type: scanned.transactionType === "INCOME" ? "INCOME" : "EXPENSE",
-                amount: scanned.amount,
-                currency: scanned.currency || "PEN",
-                description: scanned.description || scanned.vendor || "Comprobante",
-                date: scanned.date,
-                notes: [scanned.receiptType, scanned.operationNumber && `Nro. op: ${scanned.operationNumber}`]
-                    .filter(Boolean)
-                    .join(" · "),
-            })
             if (scanned.possibleDuplicate) {
                 toast.warning("Posible duplicado", { description: scanned.possibleDuplicate.reason })
-            } else {
-                toast.success("Revisa los datos antes de guardar")
             }
+            onDraft(
+                {
+                    type: scanned.transactionType === "INCOME" ? "INCOME" : "EXPENSE",
+                    amount: scanned.amount,
+                    currency: scanned.currency || "PEN",
+                    description: scanned.description || scanned.vendor || "Comprobante",
+                    date: scanned.date,
+                    notes: [scanned.receiptType, scanned.operationNumber && `Nro. op: ${scanned.operationNumber}`]
+                        .filter(Boolean)
+                        .join(" · "),
+                },
+                "Leído de tu comprobante"
+            )
         })
 
     const { recording, toggle } = useVoiceRecorder(handleAudio)
-    const button =
-        "h-10 px-4 rounded-full text-xs font-extrabold inline-flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+
+    useEffect(() => {
+        if (autoStartVoice && !autoStarted.current) {
+            autoStarted.current = true
+            toggle()
+        }
+    }, [autoStartVoice, toggle])
+
+    const secondary =
+        "flex items-center justify-center gap-2 h-12 rounded-full border border-border/70 bg-card hover:border-primary/40 hover:bg-primary/5 text-sm font-extrabold text-foreground transition-colors cursor-pointer disabled:opacity-50"
 
     return (
-        <div className={cn("flex items-center gap-2", className)}>
-            <button
-                type="button"
-                disabled={busy}
-                onClick={toggle}
-                className={cn(button, recording ? "bg-rose-500 text-white animate-pulse" : "bg-primary/10 text-primary hover:bg-primary/18")}
-            >
-                {recording ? <Square className="h-3.5 w-3.5 fill-current" /> : <Mic className="h-4 w-4" />}
-                {recording ? "Detener" : "Dictar"}
-            </button>
-            <button
-                type="button"
-                disabled={busy || recording}
-                onClick={() => fileRef.current?.click()}
-                className={cn(button, "bg-primary/10 text-primary hover:bg-primary/18")}
-            >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
-                {busy ? "Leyendo..." : "Escanear"}
-            </button>
+        <section aria-label="Registro rápido" className="rounded-[2rem] bg-card border border-border/70 shadow-sm p-5">
+            <div className="flex flex-col items-center text-center gap-2">
+                <button
+                    type="button"
+                    onClick={toggle}
+                    disabled={busy !== null}
+                    aria-label={recording ? "Detener dictado" : "Dictar movimiento"}
+                    className={cn(
+                        "h-20 w-20 rounded-full flex items-center justify-center shadow-xl transition-transform active:scale-95 cursor-pointer disabled:opacity-60",
+                        recording
+                            ? "bg-rose-500 text-white shadow-rose-500/35 animate-pulse"
+                            : "bg-primary text-primary-foreground shadow-primary/30 hover:scale-105"
+                    )}
+                >
+                    {busy === "voice" ? (
+                        <Loader2 className="h-8 w-8 animate-spin" />
+                    ) : recording ? (
+                        <Square className="h-7 w-7 fill-current" />
+                    ) : (
+                        <Mic className="h-8 w-8" />
+                    )}
+                </button>
+                <p className="text-base font-black text-foreground" aria-live="polite">
+                    {busy === "voice" ? "Entendiendo..." : recording ? "Te escucho, toca para terminar" : "Dictar"}
+                </p>
+                <p className="text-xs text-muted-foreground">“Gasté 25 soles en la farmacia”</p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 mt-4">
+                <Link href="/dashboard/lumio-ai" className={secondary}>
+                    <MessageCircle className="h-4 w-4 text-primary" />
+                    Chat
+                </Link>
+                <button
+                    type="button"
+                    disabled={busy !== null || recording}
+                    onClick={() => fileRef.current?.click()}
+                    className={secondary}
+                >
+                    {busy === "scan" ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                    ) : (
+                        <Camera className="h-4 w-4 text-primary" />
+                    )}
+                    {busy === "scan" ? "Leyendo..." : "Escanear"}
+                </button>
+            </div>
             <input
                 ref={fileRef}
                 type="file"
@@ -119,6 +161,6 @@ export function SmartCapture({
                     if (file) handleFile(file)
                 }}
             />
-        </div>
+        </section>
     )
 }

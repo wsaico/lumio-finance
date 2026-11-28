@@ -20,14 +20,21 @@ export function useVoiceRecorder(onAudio: (audio: RecordedAudio) => void) {
 
     useEffect(() => {
         callbackRef.current = onAudio
-    }, [onAudio])
+    })
 
     const stop = useCallback(() => {
         if (timerRef.current) window.clearTimeout(timerRef.current)
         if (recorderRef.current?.state === "recording") recorderRef.current.stop()
     }, [])
 
-    useEffect(() => stop, [stop])
+    // Al salir de la pantalla se descarta la grabación en curso
+    useEffect(
+        () => () => {
+            callbackRef.current = () => {}
+            stop()
+        },
+        [stop]
+    )
 
     const start = useCallback(async () => {
         if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {

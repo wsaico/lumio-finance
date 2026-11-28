@@ -22,6 +22,7 @@ function NewTransactionContent() {
             initialType={initialType}
             initialAccountId={accountIdFromUrl}
             initialToAccountId={toAccountIdFromUrl}
+            autoStartVoice={searchParams.get("capture") === "voice"}
             onSuccess={() => {
                 router.push("/dashboard/transactions")
                 router.refresh()

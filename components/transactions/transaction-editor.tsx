@@ -3,27 +3,21 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import {
+    AlertTriangle,
+    ArrowDownUp,
     ArrowLeft,
-    ArrowRightLeft,
-    Trash2,
-    Loader2,
+    Calculator,
+    CalendarClock,
     Check,
-    FileText,
-    Tag,
+    CheckCircle2,
+    ChevronDown,
+    ChevronRight,
+    Loader2,
     Paperclip,
     Plus,
-    CheckCircle2,
     Sparkles,
-    Repeat,
-    Clock,
-    Wallet,
-    ShieldAlert,
-    AlertTriangle,
-    Zap,
-    CalendarClock,
-    Info,
-    ArrowDownUp,
-    CreditCard,
+    Tag,
+    Trash2,
 } from "lucide-react"
 import { cn, formatAccountPillName } from "@/lib/utils"
 import { getCurrencySymbol } from "@/lib/currencies"
@@ -31,14 +25,12 @@ import { Button } from "@/components/ui/button"
 import { Form, FormField } from "@/components/ui/form"
 import { ConfirmAlertModal } from "@/components/ui/confirm-alert-modal"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Switch } from "@/components/ui/switch"
 import { CategoryIcon } from "@/components/icons/category-icon"
 import { PremiumDatePicker } from "@/components/ui/premium-date-picker"
 import { PremiumTimePicker } from "@/components/ui/premium-time-picker"
 import { PremiumCategoryPicker } from "@/components/ui/premium-category-picker"
 import { PremiumCalculator } from "@/components/ui/premium-calculator"
-import { ExpressTransactionSheet, ExpressStep } from "./express-transaction-sheet"
 import { useTransactionForm } from "./form/use-transaction-form"
 import { SmartCapture, type CaptureDraft } from "@/components/capture/smart-capture"
 import { useTransactionSuggestions, SuggestedTransaction } from "@/hooks/useTransactionSuggestions"
@@ -47,7 +39,6 @@ import { useTags } from "@/hooks/useTags"
 import { useBudget } from "@/hooks/useBudget"
 import { useSettingsStore } from "@/hooks/useSettingsStore"
 import { useFormat } from "@/hooks/useFormat"
-import { useMediaQuery } from "@/hooks/useMediaQuery"
 import { toast } from "sonner"
 import { showAppToast } from "@/components/ui/app-alert-toast"
 
@@ -57,6 +48,8 @@ export interface TransactionEditorProps {
     initialAccountId?: string
     initialToAccountId?: string
     onSuccess?: () => void
+    /** Empieza a grabar al abrir */
+    autoStartVoice?: boolean
 }
 
 const TRANSACTION_MODES = [
@@ -66,28 +59,16 @@ const TRANSACTION_MODES = [
     { id: "RECURRING", label: "Repetitivo" },
 ] as const
 
-const RECURRENCE_OPTIONS = [
-    { id: "DAILY", label: "Diario" },
-    { id: "WEEKLY", label: "Semanal" },
-    { id: "MONTHLY", label: "Mensual" },
-    { id: "YEARLY", label: "Anual" },
-] as const
-
 export function TransactionEditor({
     initialData,
     initialType,
     initialAccountId,
     initialToAccountId,
     onSuccess,
+    autoStartVoice,
 }: TransactionEditorProps) {
     const router = useRouter()
-    const isMobile = useMediaQuery("(max-width: 768px)")
-    const {
-        sidebarCollapsed,
-        showAttachmentsButton,
-        autoSuggestTitles,
-        newTxInitialEntry,
-    } = useSettingsStore()
+    const { showAttachmentsButton, autoSuggestTitles } = useSettingsStore()
     const { tags: userTags, createTag } = useTags()
     const { formatMoney } = useFormat()
 
@@ -101,26 +82,14 @@ export function TransactionEditor({
         deleteTransaction,
     } = useTransactionForm(initialData, onSuccess, initialType, initialAccountId, initialToAccountId)
 
-    const resolvedInitialStep: ExpressStep =
-        newTxInitialEntry === "express_amount"
-            ? "amount"
-            : newTxInitialEntry === "express_category"
-              ? "category"
-              : "title"
-
     const [isCalculatorOpen, setIsCalculatorOpen] = React.useState(false)
     const [isCategoryPickerOpen, setIsCategoryPickerOpen] = React.useState(false)
-    const [isExpressOpen, setIsExpressOpen] = React.useState(
-        !initialData && newTxInitialEntry !== "full_form"
-    )
-    const [expressStep, setExpressStep] = React.useState<ExpressStep>(resolvedInitialStep)
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false)
     const [isUploading, setIsUploading] = React.useState(false)
-    const [suggestionTab, setSuggestionTab] = React.useState<"frequent" | "scheduled">("frequent")
     const [showAutocomplete, setShowAutocomplete] = React.useState(false)
     const [newTagInput, setNewTagInput] = React.useState("")
-    const [isModeInfoOpen, setIsModeInfoOpen] = React.useState(false)
-    const [modeInfoTab, setModeInfoTab] = React.useState<string>("SUBSCRIPTION")
+    const [captureSource, setCaptureSource] = React.useState("")
+    const formRef = React.useRef<HTMLDivElement>(null)
 
     const fileInputRef = React.useRef<HTMLInputElement>(null)
     const descContainerRef = React.useRef<HTMLDivElement>(null)
@@ -185,7 +154,7 @@ export function TransactionEditor({
     }, [autoSuggestTitles, topSmartCategory, hasManualCategory, currentDescription, activeTab, form])
 
     // Dictado o foto: rellena el formulario; el usuario revisa y guarda
-    const applyCapture = (draft: CaptureDraft) => {
+    const applyCapture = (draft: CaptureDraft, source: string) => {
         handleTabChange(draft.type)
         form.setValue("amount", String(draft.amount))
         form.setValue("description", draft.description)
@@ -209,7 +178,9 @@ export function TransactionEditor({
             form.setValue("categoryId", category.id)
             form.setValue("subcategoryId", "")
         }
-        setIsExpressOpen(false)
+        setCaptureSource(source)
+        // El borrador queda a la vista para revisarlo
+        requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))
     }
 
     const toggleTag = (tagName: string) => {
@@ -420,827 +391,390 @@ export function TransactionEditor({
         })
     }
 
-    // Dynamic palette per tab (faithfully matching Screenshot 2)
-    const theme =
+    const activeSuggestions = scheduled.length && !frequent.length ? scheduled : frequent
+    const isScheduledMode = currentMode !== "DEFAULT"
+    const [showMore, setShowMore] = React.useState(
+        Boolean(
+            initialData &&
+                (isScheduledMode || form.getValues("notes") || attachmentUrl || currentTags.length)
+        )
+    )
+    // Un movimiento programado nunca queda oculto tras "Más opciones"
+    const moreOpen = showMore || isScheduledMode
+    const typeLabel = activeTab === "INCOME" ? "ingreso" : activeTab === "TRANSFER" ? "transferencia" : "gasto"
+    const amountTone =
         activeTab === "INCOME"
-            ? {
-                  cardBg: "bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-600",
-                  glow: "bg-emerald-500/35",
-                  submitBtn: "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/25",
-                  barTint: "bg-emerald-500/[0.07] dark:bg-emerald-500/[0.10]",
-                  calcAccent: "bg-emerald-600 hover:bg-emerald-700 text-white",
-              }
+            ? "text-emerald-600 dark:text-emerald-400"
             : activeTab === "TRANSFER"
-              ? {
-                    cardBg: "bg-gradient-to-br from-violet-600 via-primary to-indigo-600",
-                    glow: "bg-primary/35",
-                    submitBtn: "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/25",
-                    barTint: "bg-primary/[0.07] dark:bg-primary/[0.10]",
-                    calcAccent: "bg-primary hover:bg-primary/90 text-primary-foreground",
-                }
-              : {
-                    cardBg: "bg-gradient-to-br from-rose-500 via-rose-600 to-pink-600",
-                    glow: "bg-rose-500/35",
-                    submitBtn: "bg-rose-600 hover:bg-rose-700 text-white shadow-rose-600/25",
-                    barTint: "bg-rose-500/[0.07] dark:bg-rose-500/[0.10]",
-                    calcAccent: "bg-rose-600 hover:bg-rose-700 text-white",
-                }
+              ? "text-primary"
+              : "text-foreground"
 
-    const activeSuggestions = suggestionTab === "frequent" ? frequent : scheduled
+    const projected = (() => {
+        if (!currentAccount) return null
+        const isCard = currentAccount.accountType === "CREDIT_CARD"
+        const limit = Math.max(0, Number(currentAccount.creditLimit ?? 0))
+        const used = Math.abs(Number(currentAccount.usedBalance ?? 0))
+        const now = isCard
+            ? Math.max(0, limit - used)
+            : Number(currentAccount.currentBalance ?? currentAccount.balance ?? 0)
+        const delta = Number(currentAmount || 0)
+        const next = activeTab === "INCOME" ? (isCard ? Math.min(limit, now + delta) : now + delta) : now - delta
+        return { isCard, now, next }
+    })()
+
+    const card = "rounded-[2rem] bg-card border border-border/70 shadow-sm p-5"
+    const label = "text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground"
+    const field =
+        "w-full h-12 rounded-full bg-muted/35 border border-border/70 px-5 text-sm font-bold text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/50"
+    const chip = (selected: boolean) =>
+        cn(
+            "px-4 py-2 rounded-full text-xs font-extrabold border transition-colors active:scale-95 cursor-pointer",
+            selected
+                ? "bg-primary text-primary-foreground border-primary shadow-md shadow-primary/20"
+                : "bg-card text-foreground/80 border-border/70 hover:border-primary/40"
+        )
 
     return (
-        <div
-            className={cn(
-                "fixed inset-0 z-[55] bg-background flex flex-col animate-in fade-in duration-200 transition-[left] duration-300",
-                sidebarCollapsed ? "lg:left-[84px]" : "lg:left-[260px]"
-            )}
-        >
-            {/* TOP HEADER */}
-            <header className="px-4 sm:px-8 py-4 sm:py-5 flex items-center justify-between border-b border-border/50 bg-card/80 backdrop-blur-xl shrink-0">
-                <div className="flex items-center gap-3">
-                    <Button
+        <div className="max-w-[640px] mx-auto w-full space-y-3 animate-in fade-in duration-200">
+            <header className="flex items-center gap-3 px-1">
+                <button
+                    type="button"
+                    onClick={() => router.back()}
+                    aria-label="Volver"
+                    className="h-10 w-10 rounded-full bg-card border border-border/70 hover:bg-muted flex items-center justify-center cursor-pointer"
+                >
+                    <ArrowLeft className="h-4.5 w-4.5" />
+                </button>
+                <h1 className="flex-1 text-xl sm:text-2xl font-black text-foreground leading-tight">
+                    {initialData ? "Editar movimiento" : "Nuevo movimiento"}
+                </h1>
+                {initialData && (
+                    <button
                         type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => router.back()}
-                        className="h-10 w-10 rounded-2xl hover:bg-muted"
-                        aria-label="Volver"
+                        onClick={() => setIsDeleteDialogOpen(true)}
+                        aria-label="Eliminar movimiento"
+                        className="h-10 w-10 rounded-full border border-border/70 bg-card text-muted-foreground hover:text-destructive flex items-center justify-center cursor-pointer"
                     >
-                        <ArrowLeft className="h-5 w-5" />
-                    </Button>
-                    <div>
-                        <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground leading-none">
-                            {initialData ? "Editar Transacción" : "Nueva Transacción"}
-                        </h1>
-                        <p className="text-xs text-muted-foreground mt-0.5 hidden sm:block">
-                            {activeTab === "EXPENSE"
-                                ? "Registra una salida de dinero"
-                                : activeTab === "INCOME"
-                                  ? "Registra un ingreso a tus cuentas"
-                                  : "Mueve saldo entre tus cuentas"}
-                        </p>
-                    </div>
-                </div>
-
-                {!initialData ? (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                            setExpressStep(
-                                !currentDescription.trim()
-                                    ? "title"
-                                    : activeTab !== "TRANSFER" && !currentCategoryId
-                                      ? "category"
-                                      : "amount"
-                            )
-                            setIsExpressOpen(true)
-                        }}
-                        className="h-9 px-3.5 rounded-full text-xs font-extrabold gap-1.5 border-primary/30 bg-primary/8 text-primary hover:bg-primary/15 transition-all active:scale-95"
-                    >
-                        <Zap className="w-3.5 h-3.5 fill-current" />
-                        <span>Flujo rápido</span>
-                    </Button>
-                ) : (
-                    <>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setIsDeleteDialogOpen(true)}
-                            className="h-10 w-10 rounded-2xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                            aria-label="Eliminar transacción"
-                        >
-                            <Trash2 className="w-5 h-5" />
-                        </Button>
-
-                        <ConfirmAlertModal
-                            open={isDeleteDialogOpen}
-                            onOpenChange={setIsDeleteDialogOpen}
-                            variant="danger"
-                            title="¿Eliminar transacción?"
-                            description="Esta acción no se puede deshacer. El saldo de tus cuentas se ajustará automáticamente."
-                            confirmLabel="Eliminar"
-                            onConfirm={async () => {
-                                await deleteTransaction.mutateAsync(initialData.id)
-                                if (onSuccess) onSuccess()
-                                else router.back()
-                            }}
-                        />
-                    </>
+                        <Trash2 className="h-4.5 w-4.5" />
+                    </button>
                 )}
             </header>
 
             {!initialData && (
-                <div className="px-4 sm:px-8 py-2.5 border-b border-border/50 flex justify-center shrink-0">
-                    <SmartCapture onDraft={applyCapture} />
-                </div>
+                <>
+                    <SmartCapture onDraft={applyCapture} autoStartVoice={autoStartVoice} />
+                    <div className="flex items-center gap-3 px-2" aria-hidden>
+                        <span className="h-px flex-1 bg-border" />
+                        <span className={label}>o escríbelo</span>
+                        <span className="h-px flex-1 bg-border" />
+                    </div>
+                </>
             )}
 
-            {/* MAIN FORM */}
             <Form {...form}>
                 <form
                     onSubmit={form.handleSubmit((values) => onSubmit(values, false), handleFormInvalid)}
-                    className="flex-1 flex flex-col min-h-0 overflow-hidden"
+                    className="space-y-3"
                 >
-                    <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-5 sm:py-7">
-                        <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-9 items-start">
-                            {/* LEFT COLUMN (HERO CARD + SUGGESTIONS + INPUTS) */}
-                            <div className="lg:col-span-6 flex flex-col gap-5">
-                                {/* 1. DYNAMIC HERO CARD */}
-                                <div className="relative group">
-                                    <div
-                                        className={cn(
-                                            "absolute -inset-1 rounded-[2.25rem] blur-xl opacity-45 transition-all duration-500",
-                                            theme.glow
-                                        )}
-                                    />
-                                    <div
-                                        className={cn(
-                                            "relative rounded-[2.25rem] p-4 sm:p-5 text-white shadow-2xl border border-white/20 transition-all duration-500 flex flex-col justify-between min-h-[225px] sm:min-h-[260px]",
-                                            theme.cardBg
-                                        )}
-                                    >
-                                        {/* Top Segmented Pill Control */}
-                                        <div className="flex p-1 gap-1 bg-black/15 backdrop-blur-md rounded-full">
-                                            {[
-                                                { id: "EXPENSE", label: "Gasto" },
-                                                { id: "INCOME", label: "Ingreso" },
-                                                { id: "TRANSFER", label: "Transferir" },
-                                            ].map((tab) => {
-                                                const active = activeTab === tab.id
-                                                return (
-                                                    <button
-                                                        key={tab.id}
-                                                        type="button"
-                                                        onClick={() => handleTabChange(tab.id as any)}
-                                                        className={cn(
-                                                            "flex-1 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all duration-200",
-                                                            active
-                                                                ? "bg-white/25 text-white shadow-sm backdrop-blur-md scale-[1.01]"
-                                                                : "text-white/65 hover:text-white/90"
-                                                        )}
-                                                    >
-                                                        {tab.label}
-                                                    </button>
-                                                )
-                                            })}
-                                        </div>
-
-                                        {/* Hero Center: Icon + Giant Amount & Category */}
-                                        <div className="flex items-center justify-between gap-4 px-2 sm:px-5 py-4 sm:py-5">
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    if (activeTab !== "TRANSFER") {
-                                                        setIsCategoryPickerOpen(true)
-                                                    } else {
-                                                        handleSwapTransferAccounts()
-                                                    }
-                                                }}
-                                                className="h-22 w-22 sm:h-28 sm:w-28 rounded-[1.75rem] bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center shrink-0 shadow-inner hover:scale-105 active:scale-95 transition-transform"
-                                                title={
-                                                    activeTab === "TRANSFER"
-                                                        ? "Intercambiar cuentas"
-                                                        : "Cambiar categoría"
-                                                }
-                                            >
-                                                {activeTab === "TRANSFER" ? (
-                                                    <ArrowRightLeft className="h-10 w-10 sm:h-12 sm:w-12 text-white drop-shadow" />
-                                                ) : (
-                                                    <CategoryIcon
-                                                        name={
-                                                            currentSubcategory?.icon ||
-                                                            currentCategory?.icon ||
-                                                            "circle-help"
-                                                        }
-                                                        className="h-10 w-10 sm:h-12 sm:w-12 text-white drop-shadow"
-                                                    />
-                                                )}
-                                            </button>
-
-                                            <div className="flex flex-col items-end text-right min-w-0 flex-1">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setIsCalculatorOpen(true)}
-                                                    className="flex items-baseline justify-end gap-1.5 max-w-full hover:scale-[1.03] active:scale-95 transition-transform outline-none pr-1"
-                                                >
-                                                    <span className="text-2xl sm:text-3xl font-black text-white/55 shrink-0">
-                                                        {currencySymbol}
-                                                    </span>
-                                                    <span className="text-5xl sm:text-[4.25rem] font-black tracking-normal tabular-nums leading-tight drop-shadow-md truncate inline-block">
-                                                        {currentAmount || "0"}
-                                                    </span>
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        if (activeTab !== "TRANSFER") {
-                                                            setIsCategoryPickerOpen(true)
-                                                        }
-                                                    }}
-                                                    className="mt-2 text-base sm:text-xl font-extrabold text-white/95 tracking-tight truncate max-w-full hover:underline underline-offset-4 decoration-white/40"
-                                                >
-                                                    {activeTab === "TRANSFER"
-                                                        ? transferToAccount
-                                                            ? `→ ${transferToAccount.name}`
-                                                            : "Elegir destino"
-                                                        : currentSubcategory
-                                                          ? `${currentCategory?.name} · ${currentSubcategory.name}`
-                                                          : currentCategory?.name || "Elegir categoría"}
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* 2. BUDGET ALERT BANNER */}
-                                {budgetAlert && (
-                                    <div
-                                        className={cn(
-                                            "rounded-2xl p-3.5 flex items-start gap-3 shadow-sm border text-white",
-                                            budgetAlert.type === "exceeded"
-                                                ? "bg-rose-600 border-rose-700"
-                                                : "bg-amber-500 border-amber-600"
-                                        )}
-                                    >
-                                        <div className="p-1.5 rounded-xl bg-white/20 shrink-0">
-                                            {budgetAlert.type === "exceeded" ? (
-                                                <ShieldAlert className="h-5 w-5" />
-                                            ) : (
-                                                <AlertTriangle className="h-5 w-5" />
-                                            )}
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className="text-sm font-bold leading-tight">{budgetAlert.message}</p>
-                                            <p className="text-xs text-white/90 mt-0.5">{budgetAlert.details}</p>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* 3. SMART SUGGESTIONS STRIP (FREQUENT & SCHEDULED) */}
-                                {(frequent.length > 0 || scheduled.length > 0) && (
-                                    <div className="space-y-2.5">
-                                        <div className="flex items-center justify-between">
-                                            <div className="flex items-center gap-1.5 bg-muted/60 p-1 rounded-full">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setSuggestionTab("frequent")}
-                                                    className={cn(
-                                                        "flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all",
-                                                        suggestionTab === "frequent"
-                                                            ? "bg-card text-primary shadow-xs"
-                                                            : "text-muted-foreground hover:text-foreground"
-                                                    )}
-                                                >
-                                                    <Zap className="h-3.5 w-3.5" />
-                                                    Frecuentes
-                                                </button>
-                                                {scheduled.length > 0 && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setSuggestionTab("scheduled")}
-                                                        className={cn(
-                                                            "flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all",
-                                                            suggestionTab === "scheduled"
-                                                                ? "bg-card text-primary shadow-xs"
-                                                                : "text-muted-foreground hover:text-foreground"
-                                                        )}
-                                                    >
-                                                        <CalendarClock className="h-3.5 w-3.5" />
-                                                        Programadas
-                                                    </button>
-                                                )}
-                                            </div>
-                                            <span className="text-[11px] font-medium text-muted-foreground">
-                                                1 toque para rellenar
-                                            </span>
-                                        </div>
-
-                                        <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 no-scrollbar">
-                                            {activeSuggestions.map((item) => (
-                                                <button
-                                                    key={item.id}
-                                                    type="button"
-                                                    onClick={() => applySuggestion(item)}
-                                                    className="flex items-center gap-2 shrink-0 rounded-2xl border border-border/60 bg-card hover:border-primary/40 hover:bg-primary/5 px-3 py-2 transition-all shadow-xs active:scale-95"
-                                                >
-                                                    <span
-                                                        className="h-7 w-7 rounded-xl flex items-center justify-center text-white shrink-0"
-                                                        style={{
-                                                            backgroundColor:
-                                                                item.categoryColor || "var(--primary)",
-                                                        }}
-                                                    >
-                                                        <CategoryIcon
-                                                            name={item.categoryIcon || "sparkles"}
-                                                            className="h-3.5 w-3.5"
-                                                        />
-                                                    </span>
-                                                    <div className="text-left">
-                                                        <p className="text-xs font-bold text-foreground leading-tight max-w-[130px] truncate">
-                                                            {item.description}
-                                                        </p>
-                                                        <p className="text-[10px] font-semibold text-muted-foreground tabular-nums">
-                                                            {item.lastAmount > 0
-                                                                ? `${getCurrencySymbol(item.currencyCode)}${item.lastAmount.toFixed(0)}`
-                                                                : item.categoryName || "Sugerencia"}
-                                                            {item.count > 1 && ` · ${item.count}x`}
-                                                        </p>
-                                                    </div>
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* 4. DESCRIPTION (WITH LIVE AUTOCOMPLETE) + NOTES + RECEIPT */}
-                                <div className="flex flex-col gap-2.5">
-                                    {/* Description Input + Live Suggestions Dropdown */}
-                                    <div ref={descContainerRef} className="relative">
-                                        <div className="bg-muted/60 dark:bg-muted/40 rounded-2xl flex items-center gap-3.5 px-4 sm:px-5 h-14 border border-transparent focus-within:border-primary/30 focus-within:bg-card transition-all shadow-xs">
-                                            <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
-                                            <FormField
-                                                control={form.control}
-                                                name="description"
-                                                render={({ field }) => (
-                                                    <input
-                                                        {...field}
-                                                        type="text"
-                                                        autoComplete="off"
-                                                        placeholder="Descripción (ej. Almuerzo, Uber, Nómina...)"
-                                                        onFocus={() => setShowAutocomplete(true)}
-                                                        onChange={(e) => {
-                                                            field.onChange(e)
-                                                            setShowAutocomplete(true)
-                                                        }}
-                                                        className="w-full h-full bg-transparent text-sm sm:text-base font-bold text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
-                                                    />
-                                                )}
-                                            />
-                                            {topSmartCategory &&
-                                                activeTab !== "TRANSFER" &&
-                                                currentDescription.trim().length >= 3 &&
-                                                !isSmartCategoryAlreadySelected && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            form.setValue("categoryId", topSmartCategory.categoryId)
-                                                            form.setValue(
-                                                                "subcategoryId",
-                                                                topSmartCategory.subcategoryId || ""
-                                                            )
-                                                            setHasManualCategory(true)
-                                                        }}
-                                                        title="Aplicar categoría sugerida"
-                                                        className="inline-flex items-center gap-1 shrink-0 rounded-full bg-primary/12 hover:bg-primary hover:text-primary-foreground px-2.5 py-1 text-[11px] font-bold text-primary transition-colors cursor-pointer"
-                                                    >
-                                                        <Sparkles className="h-3 w-3 shrink-0" />
-                                                        <span className="max-w-[140px] truncate">
-                                                            {topSmartCategory.subcategoryName
-                                                                ? `${topSmartCategory.categoryName} · ${topSmartCategory.subcategoryName}`
-                                                                : topSmartCategory.categoryName}
-                                                        </span>
-                                                    </button>
-                                                )}
-                                        </div>
-
-                                        {/* Floating Live Autocomplete */}
-                                        {showAutocomplete &&
-                                            currentDescription.trim().length > 0 &&
-                                            autocompleteMatches.length > 0 && (
-                                                <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 rounded-2xl border border-border/70 bg-popover p-1.5 shadow-2xl animate-in fade-in slide-in-from-top-1 duration-150">
-                                                    <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                                                        Sugerencias comunes
-                                                    </p>
-                                                    {autocompleteMatches.map((match) => (
-                                                        <button
-                                                            key={match.id}
-                                                            type="button"
-                                                            onClick={() => applySuggestion(match)}
-                                                            className="w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-xl hover:bg-muted/70 transition-colors text-left"
-                                                        >
-                                                            <div className="flex items-center gap-2.5 min-w-0">
-                                                                <span
-                                                                    className="h-8 w-8 rounded-xl flex items-center justify-center text-white shrink-0"
-                                                                    style={{
-                                                                        backgroundColor:
-                                                                            match.categoryColor ||
-                                                                            "var(--primary)",
-                                                                    }}
-                                                                >
-                                                                    <CategoryIcon
-                                                                        name={match.categoryIcon || "tag"}
-                                                                        className="h-4 w-4"
-                                                                    />
-                                                                </span>
-                                                                <div className="min-w-0">
-                                                                    <p className="text-sm font-bold text-foreground truncate">
-                                                                        {match.description}
-                                                                    </p>
-                                                                    <p className="text-[11px] text-muted-foreground truncate">
-                                                                        {match.categoryName || "Sin categoría"}
-                                                                        {match.count > 1 &&
-                                                                            ` · Usado ${match.count} veces`}
-                                                                    </p>
-                                                                </div>
-                                                            </div>
-                                                            {match.lastAmount > 0 && (
-                                                                <span className="text-xs font-extrabold tabular-nums text-primary shrink-0">
-                                                                    {getCurrencySymbol(match.currencyCode)}
-                                                                    {match.lastAmount.toFixed(2)}
-                                                                </span>
-                                                            )}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            )}
-                                    </div>
-
-                                    {/* Notes Input */}
-                                    <div className="bg-muted/60 dark:bg-muted/40 rounded-2xl flex items-center gap-3.5 px-4 sm:px-5 h-14 border border-transparent focus-within:border-primary/30 focus-within:bg-card transition-all shadow-xs">
-                                        <Tag className="w-5 h-5 text-muted-foreground shrink-0" />
-                                        <FormField
-                                            control={form.control}
-                                            name="notes"
-                                            render={({ field }) => (
-                                                <input
-                                                    {...field}
-                                                    type="text"
-                                                    placeholder="Notas opcionales"
-                                                    className="w-full h-full bg-transparent text-sm sm:text-base font-semibold text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
-                                                />
-                                            )}
-                                        />
-                                    </div>
-
-                                    {/* Etiquetas creables */}
-                                    <div className="bg-muted/40 rounded-2xl p-3.5 space-y-2.5 border border-border/40">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                                                <Tag className="w-3.5 h-3.5 text-primary" />
-                                                Etiquetas
-                                            </span>
-                                            {currentTags.length > 0 && (
-                                                <span className="text-[10px] font-bold text-primary">
-                                                    {currentTags.length} seleccionada(s)
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        {userTags.length > 0 && (
-                                            <div className="flex flex-wrap gap-1.5">
-                                                {userTags.map((tag) => {
-                                                    const selected = currentTags.includes(tag.name)
-                                                    return (
-                                                        <button
-                                                            key={tag.id}
-                                                            type="button"
-                                                            onClick={() => toggleTag(tag.name)}
-                                                            className={cn(
-                                                                "px-2.5 py-1 rounded-full text-xs font-semibold transition-all border flex items-center gap-1.5",
-                                                                selected
-                                                                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                                                                    : "bg-card text-foreground/80 border-border/70 hover:bg-muted"
-                                                            )}
-                                                        >
-                                                            <span
-                                                                className="h-2 w-2 rounded-full"
-                                                                style={{
-                                                                    backgroundColor: selected ? "#fff" : tag.color,
-                                                                }}
-                                                            />
-                                                            {tag.name}
-                                                        </button>
-                                                    )
-                                                })}
-                                            </div>
-                                        )}
-
-                                        <div className="flex items-center gap-2">
-                                            <input
-                                                type="text"
-                                                value={newTagInput}
-                                                onChange={(e) => setNewTagInput(e.target.value)}
-                                                onKeyDown={(e) => {
-                                                    if (e.key === "Enter") {
-                                                        e.preventDefault()
-                                                        handleInlineCreateTag()
-                                                    }
-                                                }}
-                                                placeholder="Crear etiqueta rápida..."
-                                                className="flex-1 h-8 rounded-xl bg-card border border-border/60 px-3 text-xs font-medium text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/50"
-                                            />
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="secondary"
-                                                disabled={!newTagInput.trim() || createTag.isPending}
-                                                onClick={handleInlineCreateTag}
-                                                className="h-8 px-3 rounded-xl text-xs font-bold shrink-0"
-                                            >
-                                                <Plus className="h-3.5 w-3.5 mr-1" />
-                                                Agregar
-                                            </Button>
-                                        </div>
-                                    </div>
-
-                                    {/* Attach Receipt */}
-                                    {showAttachmentsButton && (
-                                    <div
-                                        onClick={() => !isUploading && fileInputRef.current?.click()}
-                                        className={cn(
-                                            "bg-muted/60 dark:bg-muted/40 hover:bg-muted/80 rounded-2xl flex items-center gap-3.5 px-4 sm:px-5 h-13 transition-all cursor-pointer",
-                                            isUploading && "opacity-60 pointer-events-none"
-                                        )}
-                                    >
-                                        <input
-                                            type="file"
-                                            ref={fileInputRef}
-                                            onChange={handleFileUpload}
-                                            className="hidden"
-                                            accept="image/*,application/pdf"
-                                        />
-                                        {isUploading ? (
-                                            <Loader2 className="w-5 h-5 text-primary animate-spin shrink-0" />
-                                        ) : attachmentUrl ? (
-                                            <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                                        ) : (
-                                            <Paperclip className="w-5 h-5 text-muted-foreground shrink-0" />
-                                        )}
-                                        <span
-                                            className={cn(
-                                                "flex-1 text-sm font-semibold",
-                                                attachmentUrl ? "text-emerald-600" : "text-muted-foreground"
-                                            )}
-                                        >
-                                            {isUploading
-                                                ? "Subiendo comprobante..."
-                                                : attachmentUrl
-                                                  ? "Comprobante adjunto"
-                                                  : "Adjuntar comprobante"}
-                                        </span>
-                                        {attachmentUrl ? (
-                                            <button
-                                                type="button"
-                                                onClick={(e) => {
-                                                    e.stopPropagation()
-                                                    form.setValue("attachmentUrl", "")
-                                                }}
-                                                className="text-xs font-bold text-destructive hover:underline"
-                                            >
-                                                Quitar
-                                            </button>
-                                        ) : (
-                                            <Plus className="h-4 w-4 text-muted-foreground" />
-                                        )}
-                                    </div>
-                                    )}
-                                </div>
+                    <div ref={formRef} className={cn(card, "space-y-4 scroll-mt-4", captureSource && currentAmount && "ring-2 ring-primary/40")}>
+                        {captureSource && currentAmount && (
+                            <div className="flex items-start gap-2 rounded-2xl bg-primary/10 text-primary px-4 py-3" role="status">
+                                <Sparkles className="h-4 w-4 shrink-0 mt-0.5" />
+                                <p className="text-xs font-bold">
+                                    {captureSource}. Revisa los datos y guarda.
+                                </p>
                             </div>
+                        )}
 
-                            {/* RIGHT COLUMN (DATE/TIME + TYPE PILLS + ACCOUNT PILLS) */}
-                            <div className="lg:col-span-6 flex flex-col gap-6">
-                                {/* 1. DATE & TIME HEADER */}
-                                <div className="flex items-center justify-between gap-4 pb-2 border-b border-border/40">
-                                    <PremiumDatePicker
-                                        variant="hero"
-                                        label="Fecha"
-                                        value={safeTxDate}
-                                        onChange={(d) => form.setValue("transactionDate", d)}
-                                    />
-                                    <PremiumTimePicker
-                                        variant="hero"
-                                        label="Hora"
-                                        value={safeTxDate}
-                                        onChange={(d) => form.setValue("transactionDate", d)}
-                                    />
-                                </div>
-
-                                {/* 2. SOURCE ACCOUNT PILLS */}
-                                <div className="space-y-3">
-                                    <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                                        <span className="h-6 w-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                                            <Wallet className="h-3.5 w-3.5" />
-                                        </span>
-                                        <span>
-                                            {activeTab === "INCOME"
-                                                ? "Cuenta de destino"
-                                                : "Cuenta de origen"}
-                                        </span>
-                                    </div>
-
-                                    {accounts.length === 0 ? (
-                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4">
-                                            <div className="space-y-0.5">
-                                                <p className="text-sm font-bold text-foreground">
-                                                    Aún no tienes cuentas creadas
-                                                </p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    Primero crea una cuenta (Efectivo, Banco o Tarjeta) para poder registrar movimientos.
-                                                </p>
-                                            </div>
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                onClick={() => router.push("/dashboard/accounts")}
-                                                className="rounded-full font-bold shrink-0 gap-1.5"
-                                            >
-                                                <Plus className="h-3.5 w-3.5" />
-                                                Crear primera cuenta
-                                            </Button>
-                                        </div>
-                                    ) : (
-                                    <div className="flex flex-wrap gap-2">
-                                        {accounts.map((acc) => {
-                                            const selected = currentAccountId === acc.id
-                                            return (
-                                                <button
-                                                    key={acc.id}
-                                                    type="button"
-                                                    onClick={() => form.setValue("accountId", acc.id)}
-                                                    className={cn(
-                                                        "px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold border transition-all active:scale-95 flex items-center gap-2",
-                                                        selected
-                                                            ? "bg-primary text-primary-foreground border-primary shadow-lg shadow-primary/25"
-                                                            : "bg-card text-foreground/85 border-border/70 hover:border-primary/40"
-                                                    )}
-                                                >
-                                                    <span>
-                                                        {formatAccountPillName(acc.name, acc.currencyCode)}
-                                                    </span>
-                                                </button>
-                                            )
-                                        })}
-                                    </div>
+                        <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-muted/60 border border-border/50">
+                            {(
+                                [
+                                    { id: "EXPENSE", label: "Gasto" },
+                                    { id: "INCOME", label: "Ingreso" },
+                                    { id: "TRANSFER", label: "Transferir" },
+                                ] as const
+                            ).map((tab) => (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    aria-pressed={activeTab === tab.id}
+                                    onClick={() => handleTabChange(tab.id)}
+                                    className={cn(
+                                        "py-2 rounded-full text-xs sm:text-sm font-extrabold transition-colors cursor-pointer",
+                                        activeTab === tab.id
+                                            ? "bg-primary text-primary-foreground shadow-sm"
+                                            : "text-muted-foreground hover:text-foreground"
                                     )}
+                                >
+                                    {tab.label}
+                                </button>
+                            ))}
+                        </div>
 
-                                    {/* Real-time Projected Balance / Credit Limit Preview (YNAB Style) */}
-                                    {currentAccount && (() => {
-                                        const isCard = currentAccount.accountType === "CREDIT_CARD"
-                                        const creditLimit = Math.max(0, Number(currentAccount.creditLimit ?? 0))
-                                        const usedBalance = Math.abs(Number(currentAccount.usedBalance ?? 0))
-                                        const availableCredit = Math.max(0, creditLimit - usedBalance)
-                                        const curBal = isCard
-                                            ? availableCredit
-                                            : Number(currentAccount.currentBalance ?? currentAccount.balance ?? 0)
-                                        const delta = Number(currentAmount || 0)
-                                        const nextBal = isCard
-                                            ? activeTab === "INCOME"
-                                                ? Math.min(creditLimit, curBal + delta)
-                                                : curBal - delta
-                                            : activeTab === "INCOME"
-                                              ? curBal + delta
-                                              : curBal - delta
-                                        const isNegative = nextBal < 0
-
-                                        return (
-                                            <div className="rounded-2xl bg-muted/40 border border-border/60 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs animate-in fade-in">
-                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                                    <div className="flex items-center gap-1.5">
-                                                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                                                            {isCard ? "Crédito disponible:" : "Saldo actual:"}
-                                                        </span>
-                                                        <span className="font-bold tabular-nums text-foreground">
-                                                            {formatMoney(curBal, currentAccount.currencyCode)}
-                                                        </span>
-                                                    </div>
-                                                    {isCard && (
-                                                        <span className="text-[10px] font-semibold text-muted-foreground tabular-nums">
-                                                            Deuda: {formatMoney(usedBalance, currentAccount.currencyCode)}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div className="flex items-center gap-1.5 font-bold">
-                                                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                                                        Proyectado:
-                                                    </span>
-                                                    <span className={cn("tabular-nums font-black", isNegative ? "text-rose-500" : "text-primary")}>
-                                                        {formatMoney(nextBal, currentAccount.currencyCode)}
-                                                    </span>
-                                                    {isCard && isNegative && (
-                                                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-rose-500/15 text-rose-500">
-                                                            Excede límite
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )
-                                    })()}
-                                </div>
-
-                                {/* 3. TRANSFER DESTINATION ACCOUNT PILLS (INLINE, NO EXTERNAL MODAL) */}
-                                {activeTab === "TRANSFER" && (
-                                    <div className="space-y-3 animate-in fade-in slide-in-from-top-2">
-                                        <div className="flex items-center justify-between">
-                                            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                                                <span className="h-6 w-6 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
-                                                    <ArrowRightLeft className="h-3.5 w-3.5" />
-                                                </span>
-                                                <span>Cuenta de destino</span>
-                                            </div>
-                                            {currentAccountId && transferToAccountId && (
-                                                <button
-                                                    type="button"
-                                                    onClick={handleSwapTransferAccounts}
-                                                    className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
-                                                >
-                                                    <ArrowDownUp className="h-3.5 w-3.5" />
-                                                    Invertir
-                                                </button>
-                                            )}
-                                        </div>
-
-                                        <div className="flex flex-wrap gap-2">
-                                            {accounts
-                                                .filter((acc) => acc.id !== currentAccountId)
-                                                .map((acc) => {
-                                                    const selected = transferToAccountId === acc.id
-                                                    return (
-                                                        <button
-                                                            key={acc.id}
-                                                            type="button"
-                                                            onClick={() =>
-                                                                form.setValue("transferToAccountId", acc.id)
-                                                            }
-                                                            className={cn(
-                                                                "px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold border transition-all active:scale-95",
-                                                                selected
-                                                                    ? "bg-indigo-600 text-white border-indigo-600 shadow-lg shadow-indigo-600/25"
-                                                                    : "bg-card text-foreground/85 border-border/70 hover:border-indigo-500/40"
-                                                            )}
-                                                        >
-                                                            {formatAccountPillName(acc.name, acc.currencyCode)}
-                                                        </button>
-                                                    )
-                                                })}
-                                        </div>
-
-                                        {transferToAccount && transferToAccount.accountType === "CREDIT_CARD" && (() => {
-                                            const destUsed = Math.abs(Number(transferToAccount.usedBalance ?? 0))
-                                            const delta = Number(currentAmount || 0)
-                                            const nextUsed = Math.max(0, destUsed - delta)
-                                            return (
-                                                <div className="rounded-2xl bg-primary/8 border border-primary/20 px-4 py-2.5 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
-                                                    <span className="text-primary font-bold flex items-center gap-1.5">
-                                                        <CreditCard className="h-3.5 w-3.5 shrink-0" />
-                                                        Pago a Tarjeta de Crédito
-                                                    </span>
-                                                    <span className="tabular-nums font-bold text-foreground">
-                                                        Deuda actual: {formatMoney(destUsed, transferToAccount.currencyCode)}
-                                                        {delta > 0 && (
-                                                            <span className="text-emerald-600 dark:text-emerald-400">
-                                                                {" → Nueva deuda: "}
-                                                                {formatMoney(nextUsed, transferToAccount.currencyCode)}
-                                                            </span>
-                                                        )}
-                                                    </span>
-                                                </div>
-                                            )
-                                        })()}
-
-                                        {currentAccount &&
-                                            transferToAccount &&
-                                            currentAccount.currencyCode !==
-                                                transferToAccount.currencyCode && (
-                                                <div className="rounded-2xl bg-primary/8 border border-primary/20 px-4 py-2.5 text-xs font-semibold text-primary flex items-center gap-2">
-                                                    <Clock className="h-4 w-4 shrink-0" />
-                                                    Transferencia multimoneda ({currentAccount.currencyCode} →{" "}
-                                                    {transferToAccount.currencyCode}): se aplicará la tasa de cambio vigente.
-                                                </div>
-                                            )}
-                                    </div>
+                        <div className="flex items-center justify-center gap-2">
+                            <span className="text-2xl font-black text-muted-foreground">{currencySymbol}</span>
+                            <input
+                                inputMode="decimal"
+                                aria-label="Monto"
+                                placeholder="0.00"
+                                value={currentAmount || ""}
+                                onChange={(e) =>
+                                    form.setValue(
+                                        "amount",
+                                        e.target.value.replace(",", ".").replace(/[^0-9.]/g, "")
+                                    )
+                                }
+                                size={Math.max(4, (currentAmount || "").length)}
+                                className={cn(
+                                    "bg-transparent text-5xl font-black tabular-nums text-center focus:outline-none max-w-[70%] placeholder:text-muted-foreground/40",
+                                    amountTone
                                 )}
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setIsCalculatorOpen(true)}
+                                aria-label="Abrir calculadora"
+                                className="h-10 w-10 rounded-full border border-border/70 hover:bg-muted flex items-center justify-center text-muted-foreground cursor-pointer"
+                            >
+                                <Calculator className="h-4.5 w-4.5" />
+                            </button>
+                        </div>
 
-                                {/* 4. TRANSACTION MODE PILLS + CASHEW SCHEDULING & REMINDERS */}
+                        <div ref={descContainerRef} className="relative">
+                            <FormField
+                                control={form.control}
+                                name="description"
+                                render={({ field: input }) => (
+                                    <input
+                                        {...input}
+                                        type="text"
+                                        autoComplete="off"
+                                        aria-label="Descripción"
+                                        placeholder="¿En qué fue? (almuerzo, Uber, sueldo...)"
+                                        onFocus={() => setShowAutocomplete(true)}
+                                        onChange={(e) => {
+                                            input.onChange(e)
+                                            setShowAutocomplete(true)
+                                            if (!e.target.value.trim()) setHasManualCategory(false)
+                                        }}
+                                        className={field}
+                                    />
+                                )}
+                            />
+                            {showAutocomplete && currentDescription.trim() && autocompleteMatches.length > 0 && (
+                                <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 rounded-3xl border border-border/70 bg-popover p-1.5 shadow-2xl">
+                                    {autocompleteMatches.map((match) => (
+                                        <button
+                                            key={match.id}
+                                            type="button"
+                                            onClick={() => applySuggestion(match)}
+                                            className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-2xl hover:bg-muted text-left cursor-pointer"
+                                        >
+                                            <span className="min-w-0">
+                                                <span className="block text-sm font-bold truncate">{match.description}</span>
+                                                <span className="block text-[11px] text-muted-foreground truncate">
+                                                    {match.categoryName || "Sin categoría"}
+                                                </span>
+                                            </span>
+                                            {match.lastAmount > 0 && (
+                                                <span className="text-xs font-extrabold tabular-nums text-primary">
+                                                    {getCurrencySymbol(match.currencyCode)}
+                                                    {match.lastAmount.toFixed(2)}
+                                                </span>
+                                            )}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {!initialData && !currentDescription.trim() && activeSuggestions.length > 0 && (
+                            <div className="flex gap-2 overflow-x-auto no-scrollbar" aria-label="Movimientos frecuentes">
+                                {activeSuggestions.slice(0, 6).map((item) => (
+                                    <button
+                                        key={item.id}
+                                        type="button"
+                                        onClick={() => applySuggestion(item)}
+                                        className="shrink-0 px-3.5 py-1.5 rounded-full bg-primary/10 hover:bg-primary/18 text-primary text-xs font-extrabold cursor-pointer"
+                                    >
+                                        {item.description}
+                                        {item.lastAmount > 0 &&
+                                            ` · ${getCurrencySymbol(item.currencyCode)}${item.lastAmount.toFixed(0)}`}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        {activeTab !== "TRANSFER" && (
+                            <button
+                                type="button"
+                                onClick={() => setIsCategoryPickerOpen(true)}
+                                className="w-full flex items-center gap-3 rounded-full border border-border/70 hover:border-primary/40 pl-2 pr-4 h-14 text-left cursor-pointer"
+                            >
+                                <span
+                                    className="h-10 w-10 rounded-full flex items-center justify-center text-white shrink-0"
+                                    style={{ backgroundColor: currentCategory?.color || "var(--primary)" }}
+                                >
+                                    <CategoryIcon
+                                        name={currentSubcategory?.icon || currentCategory?.icon || "circle-help"}
+                                        className="h-5 w-5"
+                                    />
+                                </span>
+                                <span className="flex-1 min-w-0 text-sm font-extrabold truncate">
+                                    {currentCategory
+                                        ? [currentCategory.name, currentSubcategory?.name].filter(Boolean).join(" · ")
+                                        : "Elegir categoría"}
+                                </span>
+                                <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                            </button>
+                        )}
+
+                        {topSmartCategory &&
+                            activeTab !== "TRANSFER" &&
+                            currentDescription.trim().length >= 3 &&
+                            !isSmartCategoryAlreadySelected && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        form.setValue("categoryId", topSmartCategory.categoryId)
+                                        form.setValue("subcategoryId", topSmartCategory.subcategoryId || "")
+                                        setHasManualCategory(true)
+                                    }}
+                                    className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 hover:bg-primary/18 text-primary px-3.5 py-1.5 text-xs font-extrabold cursor-pointer"
+                                >
+                                    <Sparkles className="h-3.5 w-3.5" />
+                                    Sugerida:{" "}
+                                    {[topSmartCategory.categoryName, topSmartCategory.subcategoryName]
+                                        .filter(Boolean)
+                                        .join(" · ")}
+                                </button>
+                            )}
+
+                        {budgetAlert && (
+                            <div className="flex items-start gap-2 rounded-2xl bg-amber-500/10 border border-amber-500/30 px-4 py-3 text-xs">
+                                <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+                                <p className="font-bold text-foreground">
+                                    {budgetAlert.message}
+                                    <span className="block font-semibold text-muted-foreground">{budgetAlert.details}</span>
+                                </p>
+                            </div>
+                        )}
+
+                        {accounts.length === 0 ? (
+                            <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 flex items-center justify-between gap-3">
+                                <p className="text-xs font-bold">Primero crea una cuenta para registrar movimientos.</p>
+                                <Button type="button" size="sm" className="rounded-full" onClick={() => router.push("/dashboard/accounts")}>
+                                    Crear cuenta
+                                </Button>
+                            </div>
+                        ) : (
+                            <div className="space-y-2">
+                                <p className={label}>{activeTab === "INCOME" ? "Entra a" : "Sale de"}</p>
+                                <div className="flex flex-wrap gap-2">
+                                    {accounts.map((acc) => (
+                                        <button
+                                            key={acc.id}
+                                            type="button"
+                                            aria-pressed={currentAccountId === acc.id}
+                                            onClick={() => form.setValue("accountId", acc.id)}
+                                            className={chip(currentAccountId === acc.id)}
+                                        >
+                                            {formatAccountPillName(acc.name, acc.currencyCode)}
+                                        </button>
+                                    ))}
+                                </div>
+                                {projected && (
+                                    <p className="text-xs text-muted-foreground font-semibold">
+                                        {projected.isCard ? "Crédito disponible" : "Saldo"}{" "}
+                                        {formatMoney(projected.now, currentAccount!.currencyCode)}
+                                        {Number(currentAmount) > 0 && (
+                                            <>
+                                                {" → "}
+                                                <span className={cn("font-black", projected.next < 0 ? "text-rose-500" : "text-primary")}>
+                                                    {formatMoney(projected.next, currentAccount!.currencyCode)}
+                                                </span>
+                                            </>
+                                        )}
+                                    </p>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === "TRANSFER" && accounts.length > 0 && (
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <p className={label}>Entra a</p>
+                                    <button
+                                        type="button"
+                                        onClick={handleSwapTransferAccounts}
+                                        className="inline-flex items-center gap-1 text-xs font-extrabold text-primary cursor-pointer"
+                                    >
+                                        <ArrowDownUp className="h-3.5 w-3.5" />
+                                        Invertir
+                                    </button>
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    {accounts
+                                        .filter((acc) => acc.id !== currentAccountId)
+                                        .map((acc) => (
+                                            <button
+                                                key={acc.id}
+                                                type="button"
+                                                aria-pressed={transferToAccountId === acc.id}
+                                                onClick={() => form.setValue("transferToAccountId", acc.id)}
+                                                className={chip(transferToAccountId === acc.id)}
+                                            >
+                                                {formatAccountPillName(acc.name, acc.currencyCode)}
+                                            </button>
+                                        ))}
+                                </div>
+                                {transferToAccount?.accountType === "CREDIT_CARD" && (
+                                    <p className="text-xs font-semibold text-primary">
+                                        Pago de tarjeta · deuda actual{" "}
+                                        {formatMoney(
+                                            Math.abs(Number(transferToAccount.usedBalance ?? 0)),
+                                            transferToAccount.currencyCode
+                                        )}
+                                    </p>
+                                )}
+                                {currentAccount &&
+                                    transferToAccount &&
+                                    currentAccount.currencyCode !== transferToAccount.currencyCode && (
+                                        <p className="text-xs font-semibold text-primary">
+                                            {currentAccount.currencyCode} → {transferToAccount.currencyCode}: se aplicará la tasa vigente.
+                                        </p>
+                                    )}
+                            </div>
+                        )}
+
+                        <div className="grid grid-cols-2 gap-2">
+                            <PremiumDatePicker label="Fecha" value={safeTxDate} onChange={(d) => form.setValue("transactionDate", d)} />
+                            <PremiumTimePicker label="Hora" value={safeTxDate} onChange={(d) => form.setValue("transactionDate", d)} />
+                        </div>
+
+                        <button
+                            type="button"
+                            aria-expanded={moreOpen}
+                            onClick={() => setShowMore((v) => !v)}
+                            className="w-full flex items-center justify-between text-xs font-extrabold text-primary pt-1 cursor-pointer"
+                        >
+                            <span>Más opciones: repetir, notas, etiquetas, adjunto</span>
+                            <ChevronDown className={cn("h-4 w-4 transition-transform", moreOpen && "rotate-180")} />
+                        </button>
+
+                        {moreOpen && (
+                            <div className="space-y-4 border-t border-border/50 pt-4">
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between">
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setModeInfoTab(
-                                                    currentMode === "DEFAULT"
-                                                        ? "SUBSCRIPTION"
-                                                        : currentMode
-                                                )
-                                                setIsModeInfoOpen(true)
-                                            }}
-                                            className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                                        >
-                                            <span>Tipo de transacción</span>
-                                            <Info className="h-3.5 w-3.5 text-primary" />
-                                        </button>
+                                        <p className={label}>Cuándo se cobra</p>
                                         <button
                                             type="button"
                                             onClick={() => router.push("/dashboard/subscriptions")}
-                                            className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
+                                            className="text-[11px] font-extrabold text-primary cursor-pointer"
                                         >
                                             Ver programados →
                                         </button>
                                     </div>
-
                                     <div className="flex flex-wrap gap-2">
                                         {TRANSACTION_MODES.map((m) => {
                                             const active = currentMode === m.id
@@ -1516,60 +1050,176 @@ export function TransactionEditor({
                                         </div>
                                     )}
                                 </div>
+
+                                <FormField
+                                    control={form.control}
+                                    name="notes"
+                                    render={({ field: input }) => (
+                                        <input {...input} type="text" aria-label="Notas" placeholder="Notas opcionales" className={field} />
+                                    )}
+                                />
+
+                                    {/* Etiquetas creables */}
+                                    <div className="bg-muted/40 rounded-2xl p-3.5 space-y-2.5 border border-border/40">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                                                <Tag className="w-3.5 h-3.5 text-primary" />
+                                                Etiquetas
+                                            </span>
+                                            {currentTags.length > 0 && (
+                                                <span className="text-[10px] font-bold text-primary">
+                                                    {currentTags.length} seleccionada(s)
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        {userTags.length > 0 && (
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {userTags.map((tag) => {
+                                                    const selected = currentTags.includes(tag.name)
+                                                    return (
+                                                        <button
+                                                            key={tag.id}
+                                                            type="button"
+                                                            onClick={() => toggleTag(tag.name)}
+                                                            className={cn(
+                                                                "px-2.5 py-1 rounded-full text-xs font-semibold transition-all border flex items-center gap-1.5",
+                                                                selected
+                                                                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                                                                    : "bg-card text-foreground/80 border-border/70 hover:bg-muted"
+                                                            )}
+                                                        >
+                                                            <span
+                                                                className="h-2 w-2 rounded-full"
+                                                                style={{
+                                                                    backgroundColor: selected ? "#fff" : tag.color,
+                                                                }}
+                                                            />
+                                                            {tag.name}
+                                                        </button>
+                                                    )
+                                                })}
+                                            </div>
+                                        )}
+
+                                        <div className="flex items-center gap-2">
+                                            <input
+                                                type="text"
+                                                value={newTagInput}
+                                                onChange={(e) => setNewTagInput(e.target.value)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === "Enter") {
+                                                        e.preventDefault()
+                                                        handleInlineCreateTag()
+                                                    }
+                                                }}
+                                                placeholder="Crear etiqueta rápida..."
+                                                className="flex-1 h-8 rounded-xl bg-card border border-border/60 px-3 text-xs font-medium text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/50"
+                                            />
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="secondary"
+                                                disabled={!newTagInput.trim() || createTag.isPending}
+                                                onClick={handleInlineCreateTag}
+                                                className="h-8 px-3 rounded-xl text-xs font-bold shrink-0"
+                                            >
+                                                <Plus className="h-3.5 w-3.5 mr-1" />
+                                                Agregar
+                                            </Button>
+                                        </div>
+                                    </div>
+
+                                    {/* Attach Receipt */}
+                                    {showAttachmentsButton && (
+                                    <div
+                                        onClick={() => !isUploading && fileInputRef.current?.click()}
+                                        className={cn(
+                                            "bg-muted/60 dark:bg-muted/40 hover:bg-muted/80 rounded-2xl flex items-center gap-3.5 px-4 sm:px-5 h-13 transition-all cursor-pointer",
+                                            isUploading && "opacity-60 pointer-events-none"
+                                        )}
+                                    >
+                                        <input
+                                            type="file"
+                                            ref={fileInputRef}
+                                            onChange={handleFileUpload}
+                                            className="hidden"
+                                            accept="image/*,application/pdf"
+                                        />
+                                        {isUploading ? (
+                                            <Loader2 className="w-5 h-5 text-primary animate-spin shrink-0" />
+                                        ) : attachmentUrl ? (
+                                            <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                                        ) : (
+                                            <Paperclip className="w-5 h-5 text-muted-foreground shrink-0" />
+                                        )}
+                                        <span
+                                            className={cn(
+                                                "flex-1 text-sm font-semibold",
+                                                attachmentUrl ? "text-emerald-600" : "text-muted-foreground"
+                                            )}
+                                        >
+                                            {isUploading
+                                                ? "Subiendo comprobante..."
+                                                : attachmentUrl
+                                                  ? "Comprobante adjunto"
+                                                  : "Adjuntar comprobante"}
+                                        </span>
+                                        {attachmentUrl ? (
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation()
+                                                    form.setValue("attachmentUrl", "")
+                                                }}
+                                                className="text-xs font-bold text-destructive hover:underline"
+                                            >
+                                                Quitar
+                                            </button>
+                                        ) : (
+                                            <Plus className="h-4 w-4 text-muted-foreground" />
+                                        )}
+                                    </div>
+                                    )}
                             </div>
-                        </div>
+                        )}
                     </div>
 
-                    {/* BOTTOM FULL-WIDTH ACTION BAR */}
-                    <div
-                        className={cn(
-                            "w-full border-t border-border/50 backdrop-blur-xl px-4 sm:px-8 py-3.5 pb-safe transition-colors duration-300 shrink-0",
-                            theme.barTint
-                        )}
-                    >
-                        <div className="max-w-3xl mx-auto w-full flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5">
-                            {!initialData && (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled={isSubmitting}
-                                    onClick={form.handleSubmit((values) => onSubmit(values, true), handleFormInvalid)}
-                                    className="h-12 sm:h-14 px-5 rounded-full text-sm font-bold border-border/80 bg-card hover:bg-muted text-foreground shadow-sm transition-all active:scale-[0.98] shrink sm:shrink-0"
-                                >
-                                    <Plus className="w-4 h-4 stroke-[2.5]" />
-                                    <span>Guardar y crear otra</span>
-                                </Button>
-                            )}
-
+                    <div className="sticky bottom-3 z-20 flex gap-2 rounded-full bg-card/95 backdrop-blur-xl border border-border/70 p-2 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.18)]">
+                        {!initialData && (
                             <Button
-                                type="submit"
+                                type="button"
+                                variant="outline"
                                 disabled={isSubmitting}
-                                className={cn(
-                                    "flex-1 min-w-0 h-12 sm:h-14 px-6 rounded-full text-base sm:text-lg font-black shadow-xl transition-all active:scale-[0.98] shrink",
-                                    theme.submitBtn,
-                                    isSubmitting && "opacity-60"
-                                )}
+                                onClick={form.handleSubmit((values) => onSubmit(values, true), handleFormInvalid)}
+                                className="h-12 rounded-full px-4 text-xs font-extrabold"
                             >
-                                {isSubmitting ? (
-                                    <span className="flex items-center justify-center gap-2.5 truncate">
-                                        <Loader2 className="w-5 h-5 animate-spin shrink-0" />
-                                        <span>Procesando...</span>
-                                    </span>
-                                ) : (
-                                    <span className="flex items-center justify-center gap-2.5 truncate">
-                                        <Check className="w-5 h-5 stroke-[3] shrink-0" />
-                                        <span>
-                                            {initialData ? "Actualizar Registro" : "Completar Transacción"}
-                                        </span>
-                                    </span>
-                                )}
+                                <Plus className="h-4 w-4" />
+                                Guardar y otro
                             </Button>
-                        </div>
+                        )}
+                        <Button type="submit" disabled={isSubmitting} className="flex-1 h-12 rounded-full text-sm font-black">
+                            {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                            {isSubmitting ? "Guardando..." : initialData ? "Guardar cambios" : `Guardar ${typeLabel}`}
+                        </Button>
                     </div>
                 </form>
             </Form>
 
-            {/* PREMIUM CATEGORY PICKER */}
+            <ConfirmAlertModal
+                open={isDeleteDialogOpen}
+                onOpenChange={setIsDeleteDialogOpen}
+                variant="danger"
+                title="¿Eliminar movimiento?"
+                description="Esta acción no se puede deshacer. El saldo de tus cuentas se ajustará automáticamente."
+                confirmLabel="Eliminar"
+                onConfirm={async () => {
+                    await deleteTransaction.mutateAsync(initialData.id)
+                    if (onSuccess) onSuccess()
+                    else router.back()
+                }}
+            />
+
             <PremiumCategoryPicker
                 open={isCategoryPickerOpen}
                 onOpenChange={setIsCategoryPickerOpen}
@@ -1585,247 +1235,16 @@ export function TransactionEditor({
                 }}
             />
 
-            {/* PREMIUM CALCULATOR (Sheet on mobile, Dialog on desktop) */}
-            {isMobile ? (
-                <Sheet open={isCalculatorOpen} onOpenChange={setIsCalculatorOpen}>
-                    <SheetContent side="bottom" className="rounded-t-[2rem] p-4 pb-8 border-t-0">
-                        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-muted" />
-                        <SheetHeader className="sr-only">
-                            <SheetTitle>Calculadora de monto</SheetTitle>
-                        </SheetHeader>
-                        <div className="flex justify-center">
-                            <PremiumCalculator
-                                initialValue={currentAmount || "0"}
-                                currencySymbol={currencySymbol}
-                                accentClass={theme.calcAccent}
-                                onConfirm={(val) => form.setValue("amount", val)}
-                                onClose={() => setIsCalculatorOpen(false)}
-                            />
-                        </div>
-                    </SheetContent>
-                </Sheet>
-            ) : (
-                <Dialog open={isCalculatorOpen} onOpenChange={setIsCalculatorOpen}>
-                    <DialogContent className="w-auto p-0 border-0 bg-transparent shadow-none">
-                        <DialogTitle className="sr-only">Calculadora de monto</DialogTitle>
-                        <PremiumCalculator
-                            initialValue={currentAmount || "0"}
-                            currencySymbol={currencySymbol}
-                            accentClass={theme.calcAccent}
-                            onConfirm={(val) => form.setValue("amount", val)}
-                            onClose={() => setIsCalculatorOpen(false)}
-                        />
-                    </DialogContent>
-                </Dialog>
-            )}
-            {/* GUIDED EXPRESS FLOW SHEET (Auto-opens on create mode, Cashew-inspired & enhanced) */}
-            {!initialData && (
-                <ExpressTransactionSheet
-                    captureSlot={<SmartCapture onDraft={applyCapture} className="justify-center" />}
-                    open={isExpressOpen}
-                    onOpenChange={setIsExpressOpen}
-                    initialStep={expressStep}
-                    activeTab={activeTab}
-                    onTabChange={handleTabChange}
-                    description={currentDescription}
-                    onDescriptionChange={(val) => {
-                        form.setValue("description", val)
-                        if (!val.trim()) setHasManualCategory(false)
-                    }}
-                    amount={currentAmount || "0"}
-                    onAmountChange={(val) => form.setValue("amount", val)}
-                    categoryId={currentCategoryId || ""}
-                    subcategoryId={currentSubcategoryId || ""}
-                    onCategorySelect={(catId, subId) => {
-                        form.setValue("categoryId", catId)
-                        form.setValue("subcategoryId", subId || "")
-                        setHasManualCategory(true)
-                    }}
-                    categories={categories}
-                    recentCategoryIds={recentCategoryIds}
-                    accounts={accounts}
-                    accountId={currentAccountId || ""}
-                    onAccountSelect={(id) => form.setValue("accountId", id)}
-                    transferToAccountId={transferToAccountId || ""}
-                    onTransferToSelect={(id) => form.setValue("transferToAccountId", id)}
-                    onSwapTransferAccounts={handleSwapTransferAccounts}
-                    frequent={frequent}
-                    autocompleteMatches={autocompleteMatches}
-                    onApplySuggestion={applySuggestion}
-                    smartSuggestions={(smartCatData?.suggestions as any) || []}
-                    transactionDate={safeTxDate}
-                    onDateChange={(d) => form.setValue("transactionDate", d)}
-                    isSubmitting={isSubmitting}
-                    onSubmit={(createAnother = false) => {
-                        form.handleSubmit((values) => onSubmit(values, createAnother), handleFormInvalid)()
-                    }}
-                />
-            )}
-
-            {/* CASHEW-STYLE "TIPO DE TRANSACCIÓN" INTERACTIVE GUIDE MODAL */}
-            <Dialog open={isModeInfoOpen} onOpenChange={setIsModeInfoOpen}>
-                <DialogContent className="sm:max-w-[500px] rounded-[2rem] p-6 border-border/70 bg-card shadow-2xl space-y-5">
-                    <DialogTitle className="text-xl font-black text-foreground">
-                        Tipo de Transacción
-                    </DialogTitle>
-
-                    {(() => {
-                        const modeDocs: Record<
-                            string,
-                            {
-                                title: string
-                                icon: React.ComponentType<{ className?: string }>
-                                bullets: string[]
-                                previewName: string
-                            }
-                        > = {
-                            UPCOMING: {
-                                title: "Próximamente",
-                                icon: Clock,
-                                bullets: [
-                                    "Transacción futura con fecha de vencimiento única que aparecerá en la página de Programados",
-                                    "No descuenta de tu saldo a menos que la marques como 'Pagado' o 'Depositado'",
-                                    "Te envía una notificación recordatoria según los días de aviso configurados",
-                                ],
-                                previewName: currentDescription || "Pago programado",
-                            },
-                            SUBSCRIPTION: {
-                                title: "Suscripción",
-                                icon: CalendarClock,
-                                bullets: [
-                                    "Transacción recurrente que se mostrará en la página de Suscripciones y Programados",
-                                    "No cuenta para tu saldo total a menos que sea marcada como 'Pagado' o 'Depositado'",
-                                    "La próxima fecha de cobro se genera automáticamente cuando la actual se marca como 'Pagada'",
-                                ],
-                                previewName: currentDescription || "Netflix",
-                            },
-                            RECURRING: {
-                                title: "Repetitivo",
-                                icon: Repeat,
-                                bullets: [
-                                    "Gasto o ingreso periódico (alquiler, sueldo, servicios) que se repite cada N días, semanas, meses o años",
-                                    "Permite configurar duración 'Para siempre', 'Hasta una fecha' o 'Por N cobros'",
-                                    "Genera automáticamente el siguiente ciclo al confirmarse el pago actual",
-                                ],
-                                previewName: currentDescription || "Alquiler mensual",
-                            },
-                            DEFAULT: {
-                                title: "Por defecto",
-                                icon: CheckCircle2,
-                                bullets: [
-                                    "Transacción estándar ya realizada en el momento",
-                                    "Actualiza inmediatamente el saldo disponible de la cuenta seleccionada",
-                                    "Se refleja al instante en tus reportes, presupuestos y estadísticas del mes",
-                                ],
-                                previewName: currentDescription || "Compra del día",
-                            },
-                        }
-                        const info = modeDocs[modeInfoTab] || modeDocs.SUBSCRIPTION
-                        const ActiveIcon = info.icon
-
-                        return (
-                            <div className="space-y-4">
-                                <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 space-y-2.5">
-                                    <div className="flex items-center gap-2.5">
-                                        <span className="h-9 w-9 rounded-xl bg-primary/12 text-primary flex items-center justify-center">
-                                            <ActiveIcon className="h-5 w-5" />
-                                        </span>
-                                        <h4 className="text-lg font-black text-foreground">
-                                            {info.title}
-                                        </h4>
-                                    </div>
-                                    <ul className="space-y-1.5 text-xs text-muted-foreground list-disc pl-5 leading-relaxed">
-                                        {info.bullets.map((b, i) => (
-                                            <li key={i}>{b}</li>
-                                        ))}
-                                    </ul>
-                                </div>
-
-                                <div className="rounded-2xl bg-muted/25 border border-border/60 p-4 space-y-3 text-center">
-                                    <p className="text-xs text-muted-foreground">
-                                        Marca o confirma una transacción especial tocando el botón de acción en la lista de programados:
-                                    </p>
-
-                                    <div className="flex items-center justify-center gap-2">
-                                        {[
-                                            { id: "UPCOMING", icon: Clock, label: "Próximamente" },
-                                            { id: "SUBSCRIPTION", icon: CalendarClock, label: "Suscripción" },
-                                            { id: "RECURRING", icon: Repeat, label: "Repetitivo" },
-                                            { id: "DEFAULT", icon: CheckCircle2, label: "Por defecto" },
-                                        ].map((btn) => {
-                                            const BtnIcon = btn.icon
-                                            const active = modeInfoTab === btn.id
-                                            return (
-                                                <button
-                                                    key={btn.id}
-                                                    type="button"
-                                                    onClick={() => setModeInfoTab(btn.id)}
-                                                    title={btn.label}
-                                                    className={cn(
-                                                        "h-10 w-10 rounded-full flex items-center justify-center transition-all cursor-pointer",
-                                                        active
-                                                            ? "bg-primary text-primary-foreground shadow-md"
-                                                            : "bg-muted text-muted-foreground hover:text-foreground"
-                                                    )}
-                                                >
-                                                    <BtnIcon className="h-4.5 w-4.5" />
-                                                </button>
-                                            )
-                                        })}
-                                    </div>
-
-                                    {/* Visual Preview Card (matching Cashew Screenshot 2) */}
-                                    <div className="rounded-2xl bg-card border border-border/80 p-3 flex items-center justify-between gap-3 text-left shadow-xs">
-                                        <div className="flex items-center gap-2.5 min-w-0">
-                                            <div className="h-10 w-10 rounded-full bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
-                                                <ActiveIcon className="h-5 w-5" />
-                                            </div>
-                                            <div className="min-w-0">
-                                                <p className="text-xs font-extrabold text-foreground truncate">
-                                                    {info.previewName}
-                                                </p>
-                                                <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-md bg-primary/10 text-primary">
-                                                    {currentAccount?.name || "Banco"}
-                                                </span>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-2 shrink-0">
-                                            {modeInfoTab !== "DEFAULT" && (
-                                                <span className="px-2.5 py-1 rounded-xl bg-muted text-[11px] font-bold text-muted-foreground">
-                                                    {activeTab === "INCOME" ? "¿Depositar?" : "¿Pagar?"}
-                                                </span>
-                                            )}
-                                            <span className="text-sm font-black text-foreground tabular-nums">
-                                                {activeTab === "INCOME" ? "+" : "-"}
-                                                {currencySymbol} {currentAmount || "50"}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="flex items-center justify-end gap-2 pt-1">
-                                    <Button
-                                        type="button"
-                                        onClick={() => {
-                                            form.setValue("mode", modeInfoTab)
-                                            if (
-                                                modeInfoTab === "SUBSCRIPTION" ||
-                                                modeInfoTab === "RECURRING"
-                                            ) {
-                                                if (currentRecurrence === "NONE") {
-                                                    form.setValue("recurrence", "MONTHLY")
-                                                }
-                                            }
-                                            setIsModeInfoOpen(false)
-                                        }}
-                                        className="w-full h-11 rounded-2xl font-bold cursor-pointer"
-                                    >
-                                        Usar modo "{info.title}"
-                                    </Button>
-                                </div>
-                            </div>
-                        )
-                    })()}
+            <Dialog open={isCalculatorOpen} onOpenChange={setIsCalculatorOpen}>
+                <DialogContent className="w-auto p-0 border-0 bg-transparent shadow-none">
+                    <DialogTitle className="sr-only">Calculadora de monto</DialogTitle>
+                    <PremiumCalculator
+                        initialValue={currentAmount || "0"}
+                        currencySymbol={currencySymbol}
+                        accentClass="bg-primary hover:bg-primary/90 text-primary-foreground"
+                        onConfirm={(val) => form.setValue("amount", val)}
+                        onClose={() => setIsCalculatorOpen(false)}
+                    />
                 </DialogContent>
             </Dialog>
         </div>

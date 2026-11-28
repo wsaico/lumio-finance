@@ -6,11 +6,6 @@ export type TxListDensity = "comfortable" | "compact"
 export type TxAmountTotalStyle = "colorful" | "neutral"
 export type ProgressBarStyle = "simple" | "segmented" | "gradient"
 export type MotionMode = "full" | "reduced" | "none"
-export type NewTxInitialEntry =
-    | "express_title"
-    | "express_amount"
-    | "express_category"
-    | "full_form"
 export type ManualPayDateMode = "scheduled" | "today"
 export type ConfirmAmountMode = "always" | "if_zero" | "never"
 
@@ -88,8 +83,6 @@ interface SettingsState {
     setShowAttachmentsButton: (enabled: boolean) => void
     autoSuggestTitles: boolean
     setAutoSuggestTitles: (enabled: boolean) => void
-    newTxInitialEntry: NewTxInitialEntry
-    setNewTxInitialEntry: (mode: NewTxInitialEntry) => void
     defaultAutoPayRecurring: boolean
     setDefaultAutoPayRecurring: (enabled: boolean) => void
     manualPayDateMode: ManualPayDateMode
@@ -139,7 +132,6 @@ const USER_DEFAULT_PREFS = {
     },
     showAttachmentsButton: true,
     autoSuggestTitles: true,
-    newTxInitialEntry: "express_title" as NewTxInitialEntry,
     defaultAutoPayRecurring: true,
     manualPayDateMode: "scheduled" as ManualPayDateMode,
     confirmAmountMode: "if_zero" as ConfirmAmountMode,
@@ -190,7 +182,6 @@ export const useSettingsStore = create<SettingsState>()(
 
             setShowAttachmentsButton: (showAttachmentsButton) => set({ showAttachmentsButton }),
             setAutoSuggestTitles: (autoSuggestTitles) => set({ autoSuggestTitles }),
-            setNewTxInitialEntry: (newTxInitialEntry) => set({ newTxInitialEntry }),
             setDefaultAutoPayRecurring: (defaultAutoPayRecurring) =>
                 set({ defaultAutoPayRecurring }),
             setManualPayDateMode: (manualPayDateMode) => set({ manualPayDateMode }),

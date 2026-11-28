@@ -14,6 +14,7 @@ import {
     BellRing,
     Settings,
     Sparkles,
+    Plus,
     Brain,
     ShieldCheck,
     MoreHorizontal,
@@ -152,8 +153,15 @@ export function Sidebar({ className, variant = "default" }: SidebarProps) {
                 </div>
                 <div className="pt-2 border-t border-border/60 space-y-2">
                     <Link
-                        href="/dashboard/lumio-ai"
+                        href="/dashboard/transactions/new"
                         className="flex items-center justify-center gap-2 rounded-2xl bg-primary text-primary-foreground py-2.5 px-4 font-extrabold text-xs shadow-md shadow-primary/20"
+                    >
+                        <Plus className="h-4 w-4" />
+                        <span>Registrar movimiento</span>
+                    </Link>
+                    <Link
+                        href="/dashboard/lumio-ai"
+                        className="flex items-center justify-center gap-2 rounded-2xl border border-primary/30 bg-primary/8 text-primary py-2.5 px-4 font-extrabold text-xs"
                     >
                         <Sparkles className="h-4 w-4" />
                         <span>Hablar con Lumio AI</span>
@@ -279,6 +287,16 @@ export function Sidebar({ className, variant = "default" }: SidebarProps) {
                     </DropdownMenu>
                 </div>
             </div>
+
+            {/* Registrar movimiento */}
+            <Link
+                href="/dashboard/transactions/new"
+                title="Registrar movimiento"
+                aria-label="Registrar movimiento"
+                className="mt-3 h-14 w-14 rounded-full flex items-center justify-center bg-primary text-primary-foreground shadow-lg shadow-primary/30 hover:scale-105 transition-transform shrink-0"
+            >
+                <Plus className="h-6 w-6" />
+            </Link>
 
             {/* Bottom Circular Lumio AI Avatar Button */}
             <Link

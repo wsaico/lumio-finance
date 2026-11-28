@@ -67,30 +67,6 @@ export function ExecutiveDashboard() {
     const [expandedCard, setExpandedCard] = useState<string | null>(null)
     const [aiPrompt, setAiPrompt] = useState("")
     const [aiSending, setAiSending] = useState(false)
-    const [aiListening, setAiListening] = useState(false)
-
-    const startDashboardVoice = () => {
-        if (typeof window === "undefined") return
-        const SpeechRec =
-            (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-        if (!SpeechRec) {
-            router.push("/dashboard/lumio-ai")
-            return
-        }
-        try {
-            const rec = new SpeechRec()
-            rec.lang = "es-PE"
-            rec.onstart = () => setAiListening(true)
-            rec.onend = () => setAiListening(false)
-            rec.onresult = (ev: any) => {
-                const text = ev?.results?.[0]?.[0]?.transcript || ""
-                if (text.trim()) setAiPrompt(text.trim())
-            }
-            rec.start()
-        } catch {
-            setAiListening(false)
-        }
-    }
 
     // Listen for custom event from onboarding to open email import modal
     useEffect(() => {
@@ -527,7 +503,7 @@ export function ExecutiveDashboard() {
                             </Link>
 
                             <Link
-                                href="/dashboard/lumio-ai?q=Quiero%20registrar%20un%20gasto"
+                                href="/dashboard/transactions/new"
                                 className="flex items-center gap-2 px-3 py-2 rounded-full border border-border/80 bg-card hover:border-primary/40 hover:bg-primary/5 text-xs font-bold text-foreground transition-colors"
                             >
                                 <Receipt className="h-3.5 w-3.5 text-primary shrink-0" />
@@ -545,15 +521,13 @@ export function ExecutiveDashboard() {
                             />
                             <button
                                 type={aiPrompt.trim() ? "submit" : "button"}
-                                onClick={!aiPrompt.trim() ? startDashboardVoice : undefined}
+                                onClick={!aiPrompt.trim() ? () => router.push("/dashboard/transactions/new?capture=voice") : undefined}
                                 disabled={aiSending}
                                 className={cn(
                                     "h-11 w-11 rounded-full flex items-center justify-center shrink-0 shadow-md transition-transform cursor-pointer",
-                                    aiListening
-                                        ? "bg-rose-500 text-white animate-pulse shadow-rose-500/35"
-                                        : "bg-primary text-primary-foreground shadow-primary/25 hover:scale-105"
+                                    "bg-primary text-primary-foreground shadow-primary/25 hover:scale-105"
                                 )}
-                                title={aiPrompt.trim() ? "Enviar a Lumio AI" : "Dictar por voz"}
+                                title={aiPrompt.trim() ? "Enviar a Lumio AI" : "Dictar un movimiento"}
                             >
                                 {aiSending ? (
                                     <Loader2 className="h-4 w-4 animate-spin" />

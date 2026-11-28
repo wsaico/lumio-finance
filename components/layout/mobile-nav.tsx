@@ -7,8 +7,7 @@ import {
     Wallet,
     CreditCard,
     ArrowLeftRight,
-    Sparkles,
-} from "lucide-react"
+    Sparkles, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export function MobileNav() {
@@ -35,6 +34,17 @@ export function MobileNav() {
             aria-label="Navegación móvil"
             className="fixed bottom-0 left-0 right-0 z-40 px-3 pb-safe pt-1 pointer-events-none lg:hidden"
         >
+            {(pathname === "/dashboard" || pathname === "/dashboard/transactions") && (
+                <div className="max-w-md mx-auto flex justify-end pb-2.5">
+                    <Link
+                        href="/dashboard/transactions/new"
+                        className="pointer-events-auto inline-flex items-center gap-2 h-12 px-5 rounded-full bg-primary text-primary-foreground text-sm font-black shadow-xl shadow-primary/30 active:scale-95"
+                    >
+                        <Plus className="h-5 w-5" />
+                        Registrar
+                    </Link>
+                </div>
+            )}
             <div className="max-w-md mx-auto flex items-center gap-2.5 pointer-events-auto">
                 {/* 4-Tab Floating White Pill (Clever Mobile App Style) */}
                 <div className="flex-1 flex items-center justify-between rounded-[2rem] bg-card/95 backdrop-blur-xl border border-border/70 p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.14)]">
