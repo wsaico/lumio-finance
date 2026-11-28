@@ -1,5 +1,7 @@
 export const dynamic = "force-dynamic"
 
+import { isAuthorizedCronRequest } from "@/lib/server/cron-auth"
+
 import { NextResponse } from "next/server"
 import { google } from "googleapis"
 import { createClient as createAdminClient } from "@supabase/supabase-js"
@@ -42,11 +44,8 @@ function extractBodyText(payload: any): string {
 }
 
 export async function GET(req: Request) {
-    const authHeader = req.headers.get("authorization")
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-        if (process.env.NODE_ENV === "production") {
-            return new NextResponse("Unauthorized", { status: 401 })
-        }
+    if (!isAuthorizedCronRequest(req)) {
+        return new NextResponse("Unauthorized", { status: 401 })
     }
 
     try {

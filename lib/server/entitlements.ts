@@ -108,17 +108,14 @@ export async function getUserEntitlementsServer(
                 : profile?.role || "USER",
         plan_tier:
             override?.plan_tier ||
-            (meta.plan_tier as string | undefined) ||
             profile?.plan_tier ||
             "FREE",
         trial_started_at:
             profile?.trial_started_at ||
-            (meta.trial_started_at as string | undefined) ||
             user.created_at,
         trial_ends_at:
             override?.trial_ends_at ||
             profile?.trial_ends_at ||
-            (meta.trial_ends_at as string | undefined) ||
             null,
     }
 

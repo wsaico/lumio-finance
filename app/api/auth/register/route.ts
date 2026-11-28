@@ -158,33 +158,29 @@ export async function POST(req: NextRequest) {
                     )
                 }
 
-                // Ensure public.profiles row exists immediately so accounts/budgets FK never fails
-                const isOwner = isPrimaryAdminEmail(user.email)
-                try {
-                    await admin.from("profiles").upsert(
-                        {
-                            id: user.id,
-                            full_name: nextMeta.full_name,
-                            default_currency: currency,
-                            base_currency: currency,
-                            country_code: countryCode,
-                            timezone,
-                            role: isOwner ? "ADMIN" : "USER",
-                            plan_tier: isOwner ? "PREMIUM" : "FREE",
-                            trial_started_at: new Date().toISOString(),
-                        },
+                // Ensure public.profiles row exists immediately so accounts/budgets FK never fails.
+                // Role, plan and trial dates are never overwritten here: this action can be
+                // repeated by an existing user.
+                const baseProfile = {
+                    id: user.id,
+                    full_name: nextMeta.full_name,
+                    default_currency: currency,
+                    base_currency: currency,
+                }
+                const { error: profileErr } = await admin
+                    .from("profiles")
+                    .upsert(
+                        { ...baseProfile, country_code: countryCode, timezone },
                         { onConflict: "id" }
                     )
-                } catch {
-                    await admin.from("profiles").upsert(
-                        {
-                            id: user.id,
-                            full_name: nextMeta.full_name,
-                            default_currency: currency,
-                            base_currency: currency,
-                        },
-                        { onConflict: "id" }
-                    )
+                if (profileErr) {
+                    await admin.from("profiles").upsert(baseProfile, { onConflict: "id" })
+                }
+                if (isPrimaryAdminEmail(user.email)) {
+                    await admin
+                        .from("profiles")
+                        .update({ role: "ADMIN", plan_tier: "PREMIUM" })
+                        .eq("id", user.id)
                 }
             } else {
                 const { error: selfErr } = await supabase.auth.updateUser({

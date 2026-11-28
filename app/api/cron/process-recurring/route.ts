@@ -1,16 +1,15 @@
 export const dynamic = 'force-dynamic'
 
+import { isAuthorizedCronRequest } from '@/lib/server/cron-auth'
+
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { processDueRecurringRules } from '@/lib/server/smart-notifications'
 
 export async function GET(req: Request) {
-    const authHeader = req.headers.get('authorization')
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-        if (process.env.NODE_ENV === 'production') {
-            return new NextResponse('Unauthorized', { status: 401 })
-        }
+    if (!isAuthorizedCronRequest(req)) {
+        return new NextResponse('Unauthorized', { status: 401 })
     }
 
     try {

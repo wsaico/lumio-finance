@@ -71,13 +71,12 @@ async function fetchUserProfile() {
         meta.demo_mode_active ??
         false
     ),
-    plan_tier: profile?.plan_tier || meta.plan_tier || 'FREE',
+    plan_tier: profile?.plan_tier || 'FREE',
     trial_started_at:
-      profile?.trial_started_at || meta.trial_started_at || session.user.created_at,
+      profile?.trial_started_at || session.user.created_at,
     trial_ends_at:
       subscription?.entitlements?.trialEndsAt ||
       profile?.trial_ends_at ||
-      meta.trial_ends_at ||
       null,
   };
 
