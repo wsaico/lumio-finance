@@ -23,6 +23,7 @@
     "@tanstack/react-query": "^5.90.21",
     "date-fns": "^4.1.0",
     "expo": "~58.0.26",
+    "expo-audio": "~58.0.12",
     "expo-auth-session": "~58.0.19",
     "expo-blur": "~58.0.6",
     "expo-constants": "~58.0.16",

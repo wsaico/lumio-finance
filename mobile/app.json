@@ -19,7 +19,8 @@
       "infoPlist": {
         "NSFaceIDUsageDescription": "Desbloquea Lumio Finance de forma rápida y segura con Face ID.",
         "NSCameraUsageDescription": "Escanea boletas y comprobantes con la IA de Lumio.",
-        "NSPhotoLibraryUsageDescription": "Adjunta comprobantes de pago e imagen de perfil."
+        "NSPhotoLibraryUsageDescription": "Adjunta comprobantes de pago e imagen de perfil.",
+        "NSMicrophoneUsageDescription": "Dicta tus gastos e ingresos con la voz."
       }
     },
     "android": {
@@ -56,6 +57,12 @@
         {
           "photosPermission": "Permite seleccionar comprobantes y foto de perfil.",
           "cameraPermission": "Permite fotografiar boletas para escanearlas con IA."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Dicta tus gastos e ingresos con la voz."
         }
       ]
     ],

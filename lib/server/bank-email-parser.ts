@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai"
+import { generateJson } from "@/lib/ai/gemini"
 
 export interface BankSenderDefinition {
     id: string
@@ -414,12 +414,9 @@ export async function parseBankEmailWithGemini(params: {
     bodyText: string
     dateIso: string
 }): Promise<ExtractedBankEmailTx | null> {
-    const apiKey = process.env.GEMINI_API_KEY?.trim()
-    if (!apiKey) return null
+    if (!process.env.GEMINI_API_KEY?.trim()) return null
 
     try {
-        const genAI = new GoogleGenerativeAI(apiKey)
-        const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" })
         const prompt = `Analiza este correo de notificación bancaria de Perú/LATAM. Si NO es un movimiento financiero real (es publicidad, OTP, estado de cuenta o promoción), responde estrictamente {"isTransaction": false}.
 Si SÍ es una transacción real, responde estrictamente este JSON sin texto extra:
 {
@@ -438,10 +435,7 @@ Remitente: ${params.from}
 Asunto: ${params.subject}
 Contenido: ${params.bodyText.slice(0, 1800)}`
 
-        const result = await model.generateContent(prompt)
-        const raw = (await result.response).text()
-        const cleaned = raw.replace(/```json/gi, "").replace(/```/g, "").trim()
-        const parsed = JSON.parse(cleaned)
+        const parsed = (await generateJson([prompt])).data as any
         if (!parsed?.isTransaction || !Number(parsed?.amount) || Number(parsed.amount) <= 0) {
             return null
         }

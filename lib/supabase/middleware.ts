@@ -17,6 +17,7 @@ export async function updateSession(request: NextRequest) {
         pathname === '/sitemap.xml' ||
         pathname === '/robots.txt' ||
         pathname === '/manifest.webmanifest' ||
+        pathname === '/sw.js' ||
         pathname.startsWith('/opengraph-image')
 
     const isPublicAuthRoute =

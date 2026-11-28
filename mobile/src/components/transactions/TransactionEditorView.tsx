@@ -58,6 +58,7 @@ import { useFormat } from '@/hooks/useFormat';
 import { getCurrencySymbol } from '@/lib/currencies';
 import { formatAccountPillName } from '@/lib/format';
 import { apiPost, apiUploadFormData } from '@/lib/api-client';
+import { DictateButton, type DictatedDraft } from '@/components/transactions/DictateButton';
 import { invalidateFinancialGraph } from '@/lib/query-keys';
 import { isExtraIncomeKeyword } from '@/lib/peru-insights';
 import { showAppToast } from '@/stores/toast-store';
@@ -406,6 +407,35 @@ export function TransactionEditorView({
     const prevSrc = accountId;
     setAccountId(transferToAccountId);
     setTransferToAccountId(prevSrc);
+  };
+
+  // El dictado usa la misma revisión que el escáner
+  const handleDictated = async (draft: DictatedDraft, transcript: string) => {
+    let suggested: any = null;
+    try {
+      const res = await apiPost<{ suggestions?: any[] }>('/api/smart-categories/suggest', {
+        description: `${draft.description} ${draft.categoryName}`,
+        type: draft.type,
+      });
+      suggested = res?.suggestions?.[0] || null;
+    } catch {
+      // La sugerencia de categoría es opcional
+    }
+    setScanDraft({
+      amount: String(draft.amount),
+      currency: draft.currency,
+      date: draft.date,
+      time: null,
+      vendor: '',
+      description: draft.description,
+      transactionType: draft.type,
+      walletApp: 'OTRO',
+      operationNumber: '',
+      receiptType: transcript ? `Dictado: ${transcript}` : 'Dictado',
+      suggestedCategoryId: suggested?.categoryId,
+      suggestedSubcategoryId: suggested?.subcategoryId || '',
+      suggestedCategoryName: suggested?.categoryName,
+    });
   };
 
   const handleScanReceipt = async (useCamera = false) => {
@@ -1067,6 +1097,7 @@ export function TransactionEditorView({
             </Text>
 
             <View style={styles.scanRow}>
+              <DictateButton style={styles.scanBtn} onDraft={handleDictated} />
               <Pressable
                 disabled={isScanning}
                 onPress={() => handleScanReceipt(true)}

@@ -1,8 +1,9 @@
 export const dynamic = "force-dynamic";
 
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { generateJson } from "@/lib/ai/gemini";
+import { isRateLimited, MAX_MEDIA_BASE64 } from "@/lib/server/ai-guard";
 
 const RECEIPT_PROMPT = `
 Analiza esta imagen de un comprobante, captura de billetera digital (Yape, Plin, Tunki, Izipay, Niubiz, Agora, Lukita, etc.), boleta o factura de Perú / Latinoamérica.
@@ -105,37 +106,9 @@ async function callMistralVision(dataUrl: string, apiKey: string) {
     throw lastError || new Error("Mistral Vision no pudo procesar el comprobante");
 }
 
-async function callGeminiVision(base64Data: string, mimeType: string, apiKey: string) {
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const models = [
-        "gemini-3.5-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-3.8-flash",
-        "gemini-flash-latest",
-    ];
-    let lastError: Error | null = null;
-
-    for (const modelName of models) {
-        try {
-            const model = genAI.getGenerativeModel({ model: modelName });
-            const result = await model.generateContent([
-                RECEIPT_PROMPT,
-                {
-                    inlineData: {
-                        data: base64Data,
-                        mimeType,
-                    },
-                },
-            ]);
-            const text = (await result.response).text();
-            const parsed = cleanAndParseJson(text);
-            return { data: parsed, provider: `gemini:${modelName}` };
-        } catch (err: any) {
-            lastError = err instanceof Error ? err : new Error(String(err));
-        }
-    }
-
-    throw lastError || new Error("Gemini Vision no pudo procesar el comprobante");
+async function callGeminiVision(base64Data: string, mimeType: string) {
+    const { data, model } = await generateJson([RECEIPT_PROMPT, { inlineData: { data: base64Data, mimeType } }]);
+    return { data: data as any, provider: `gemini:${model}` };
 }
 
 function normalizeScannedPayload(raw: any) {
@@ -198,8 +171,15 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "No autorizado" }, { status: 401 });
         }
 
+        if (isRateLimited(user.id)) {
+            return NextResponse.json({ error: "Demasiadas solicitudes. Espera un minuto." }, { status: 429 });
+        }
+
         const { image } = await req.json();
-        if (!image) {
+        if (typeof image === "string" && image.length > MAX_MEDIA_BASE64) {
+            return NextResponse.json({ error: "La imagen es demasiado grande" }, { status: 413 });
+        }
+        if (typeof image !== "string" || !image) {
             return NextResponse.json(
                 { error: "Se requiere una imagen en base64" },
                 { status: 400 }
@@ -230,12 +210,12 @@ export async function POST(req: Request) {
             } catch (err) {
                 primaryErr = err;
                 if (geminiKey) {
-                    aiOutcome = await callGeminiVision(base64Data, mimeType, geminiKey);
+                    aiOutcome = await callGeminiVision(base64Data, mimeType);
                 }
             }
         } else if (geminiKey) {
             try {
-                aiOutcome = await callGeminiVision(base64Data, mimeType, geminiKey);
+                aiOutcome = await callGeminiVision(base64Data, mimeType);
             } catch (err) {
                 primaryErr = err;
                 if (mistralKey) {
@@ -342,13 +322,8 @@ export async function POST(req: Request) {
         }
 
         console.error("Error processing receipt with AI:", error);
-        const errorMessage = error?.message || String(error);
-
         return NextResponse.json(
-            {
-                error: "Error procesando el comprobante con IA",
-                details: errorMessage,
-            },
+            { error: "Error procesando el comprobante con IA" },
             { status: 500 }
         );
     }

@@ -79,6 +79,8 @@ export interface ExpressTransactionSheetProps {
     onDateChange: (d: Date) => void
     isSubmitting: boolean
     onSubmit: (createAnother?: boolean) => void
+    /** Botones de dictado y escáner */
+    captureSlot?: React.ReactNode
 }
 
 function safeEvaluate(expr: string): string {
@@ -124,6 +126,7 @@ export function ExpressTransactionSheet({
     onDateChange,
     isSubmitting,
     onSubmit,
+    captureSlot,
 }: ExpressTransactionSheetProps) {
     const router = useRouter()
     const isMobile = useMediaQuery("(max-width: 768px)")
@@ -510,6 +513,8 @@ export function ExpressTransactionSheet({
                         <div className="h-1.5 w-11 rounded-full bg-muted-foreground/25" />
                     </div>
                 )}
+
+                {captureSlot && <div className="px-4 pt-2 shrink-0">{captureSlot}</div>}
 
                 {/* TOP BAR: Mode Tabs + Quick Date + Close */}
                 <div className="px-3.5 sm:px-5 pt-2.5 sm:pt-3.5 pb-2.5 flex items-center justify-between gap-1.5 sm:gap-2 border-b border-border/50 shrink-0">

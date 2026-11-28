@@ -230,31 +230,11 @@ export function ExecutiveDashboard() {
         }
     }
 
-    const handleQuickAiSubmit = async (e: React.FormEvent) => {
+    const handleQuickAiSubmit = (e: React.FormEvent) => {
         e.preventDefault()
-        if (!aiPrompt.trim() || aiSending) return
+        if (!aiPrompt.trim()) return
         setAiSending(true)
-        try {
-            const res = await fetch("/api/ai/chat", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ message: aiPrompt }),
-            })
-            const data = await res.json()
-            if (data.actionType === "TX_CREATED" || data.actionType === "RULE_CREATED") {
-                await queryClient.invalidateQueries()
-                toast.success("Lumio AI ejecutó tu instrucción", {
-                    description: data.reply.replace(/\*\*/g, "").slice(0, 140),
-                })
-                setAiPrompt("")
-            } else {
-                router.push(`/dashboard/lumio-ai?q=${encodeURIComponent(aiPrompt.trim())}`)
-            }
-        } catch {
-            router.push(`/dashboard/lumio-ai?q=${encodeURIComponent(aiPrompt.trim())}`)
-        } finally {
-            setAiSending(false)
-        }
+        router.push(`/dashboard/lumio-ai?q=${encodeURIComponent(aiPrompt.trim())}`)
     }
 
     const firstName = profile?.full_name?.split(" ")[0] || "amigo"

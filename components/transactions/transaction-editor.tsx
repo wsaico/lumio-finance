@@ -40,6 +40,7 @@ import { PremiumCategoryPicker } from "@/components/ui/premium-category-picker"
 import { PremiumCalculator } from "@/components/ui/premium-calculator"
 import { ExpressTransactionSheet, ExpressStep } from "./express-transaction-sheet"
 import { useTransactionForm } from "./form/use-transaction-form"
+import { SmartCapture, type CaptureDraft } from "@/components/capture/smart-capture"
 import { useTransactionSuggestions, SuggestedTransaction } from "@/hooks/useTransactionSuggestions"
 import { useSmartCategories } from "@/hooks/useSmartCategories"
 import { useTags } from "@/hooks/useTags"
@@ -182,6 +183,34 @@ export function TransactionEditor({
             form.setValue("subcategoryId", topSmartCategory.subcategoryId || "")
         }
     }, [autoSuggestTitles, topSmartCategory, hasManualCategory, currentDescription, activeTab, form])
+
+    // Dictado o foto: rellena el formulario; el usuario revisa y guarda
+    const applyCapture = (draft: CaptureDraft) => {
+        handleTabChange(draft.type)
+        form.setValue("amount", String(draft.amount))
+        form.setValue("description", draft.description)
+        if (draft.notes) form.setValue("notes", draft.notes)
+        if (draft.date) {
+            const date = new Date(`${draft.date}T12:00:00`)
+            if (date.toDateString() !== new Date().toDateString()) form.setValue("transactionDate", date)
+        }
+        const account = accounts.find((a) => a.id === form.getValues("accountId"))
+        if (account && account.currencyCode !== draft.currency) {
+            const match = accounts.find((a) => a.currencyCode === draft.currency)
+            if (match) form.setValue("accountId", match.id)
+            else toast.warning(`No tienes una cuenta en ${draft.currency}. Revisa el monto.`)
+        }
+        const wanted = draft.categoryName?.toLowerCase()
+        const category = categories.find(
+            (c: any) => c.name?.toLowerCase() === wanted && (!c.type || c.type === draft.type)
+        )
+        if (category) {
+            setHasManualCategory(true)
+            form.setValue("categoryId", category.id)
+            form.setValue("subcategoryId", "")
+        }
+        setIsExpressOpen(false)
+    }
 
     const toggleTag = (tagName: string) => {
         const exists = currentTags.includes(tagName)
@@ -502,6 +531,12 @@ export function TransactionEditor({
                     </>
                 )}
             </header>
+
+            {!initialData && (
+                <div className="px-4 sm:px-8 py-2.5 border-b border-border/50 flex justify-center shrink-0">
+                    <SmartCapture onDraft={applyCapture} />
+                </div>
+            )}
 
             {/* MAIN FORM */}
             <Form {...form}>
@@ -1586,6 +1621,7 @@ export function TransactionEditor({
             {/* GUIDED EXPRESS FLOW SHEET (Auto-opens on create mode, Cashew-inspired & enhanced) */}
             {!initialData && (
                 <ExpressTransactionSheet
+                    captureSlot={<SmartCapture onDraft={applyCapture} className="justify-center" />}
                     open={isExpressOpen}
                     onOpenChange={setIsExpressOpen}
                     initialStep={expressStep}

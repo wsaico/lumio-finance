@@ -17,11 +17,15 @@ import { Input } from "@/components/ui/input"
 import { useUser } from "@/hooks/useUser"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
+import { imageToDataUrl } from "@/lib/capture/media"
+import { useVoiceRecorder } from "@/hooks/useVoiceRecorder"
 
 interface ChatMessage {
     id: string
     role: "user" | "assistant"
     text: string
+    /** Propuesta pendiente de confirmar */
+    confirm?: { kind: "transaction"; draft: any } | { kind: "rule"; rule: any }
 }
 
 const SUGGESTION_PILLS = [
@@ -46,92 +50,78 @@ function LumioAiContent() {
     ])
     const [input, setInput] = useState("")
     const [sending, setSending] = useState(false)
-    const [listening, setListening] = useState(false)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
     const bottomRef = useRef<HTMLDivElement | null>(null)
     const initialQuerySent = useRef(false)
 
-    const startVoiceInput = () => {
-        if (typeof window === "undefined") return
-        const SpeechRec =
-            (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-        if (!SpeechRec) {
-            toast.info("Tu navegador no soporta dictado por voz. Escribe tu mensaje.")
-            return
-        }
+    const addMessage = (message: Omit<ChatMessage, "id">) =>
+        setMessages((prev) => [...prev, { id: crypto.randomUUID(), ...message }])
+
+    const callChat = async (body: Record<string, unknown>) => {
+        const res = await fetch("/api/ai/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        })
+        const data = await res.json()
+        if (!res.ok && !data.reply) throw new Error(data.error || "No se pudo procesar")
+        return data
+    }
+
+    const runChat = async (body: Record<string, unknown>) => {
+        setSending(true)
         try {
-            const recognition = new SpeechRec()
-            recognition.lang = "es-PE"
-            recognition.interimResults = false
-            recognition.maxAlternatives = 1
-            recognition.onstart = () => setListening(true)
-            recognition.onend = () => setListening(false)
-            recognition.onerror = () => {
-                setListening(false)
-                toast.error("No se pudo escuchar el micrófono")
+            const data = await callChat(body)
+            if (data.transcript) addMessage({ role: "user", text: `🎙️ ${data.transcript}` })
+            addMessage({
+                role: "assistant",
+                text: data.reply,
+                confirm:
+                    data.actionType === "CONFIRM_TX"
+                        ? { kind: "transaction", draft: data.draft }
+                        : data.actionType === "CONFIRM_RULE"
+                          ? { kind: "rule", rule: data.rule }
+                          : undefined,
+            })
+            if (data.actionType === "TX_CREATED" || data.actionType === "RULE_CREATED") {
+                await queryClient.invalidateQueries()
             }
-            recognition.onresult = (event: any) => {
-                const transcript = event?.results?.[0]?.[0]?.transcript || ""
-                if (transcript.trim()) {
-                    setInput(transcript.trim())
-                    sendMessage(transcript.trim())
-                }
-            }
-            recognition.start()
+            return true
         } catch {
-            setListening(false)
+            addMessage({
+                role: "assistant",
+                text: "Ocurrió un inconveniente temporal. Inténtalo de nuevo.",
+            })
+            return false
+        } finally {
+            setSending(false)
         }
     }
 
     const sendMessage = async (textToSend: string) => {
         const clean = textToSend.trim()
         if (!clean || sending) return
-
-        const userMsg: ChatMessage = {
-            id: `u_${Date.now()}`,
-            role: "user",
-            text: clean,
-        }
-        setMessages((prev) => [...prev, userMsg])
+        addMessage({ role: "user", text: clean })
         setInput("")
-        setSending(true)
-
-        try {
-            const res = await fetch("/api/ai/chat", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ message: clean }),
-            })
-            const data = await res.json()
-            const replyText =
-                data?.reply ||
-                "Listo, procesé tu solicitud. ¿Te ayudo con algo más de tus finanzas?"
-
-            setMessages((prev) => [
-                ...prev,
-                {
-                    id: `a_${Date.now()}`,
-                    role: "assistant",
-                    text: replyText,
-                },
-            ])
-
-            if (data?.actionType === "TX_CREATED" || data?.actionType === "RULE_CREATED") {
-                await queryClient.invalidateQueries()
-            }
-        } catch {
-            setMessages((prev) => [
-                ...prev,
-                {
-                    id: `err_${Date.now()}`,
-                    role: "assistant",
-                    text: "Ocurrió un inconveniente temporal al consultar tus datos. Inténtalo de nuevo.",
-                },
-            ])
-        } finally {
-            setSending(false)
-        }
+        await runChat({ message: clean })
     }
+
+    const resolveProposal = async (message: ChatMessage, accept: boolean) => {
+        if (!message.confirm || sending) return
+        const clearProposal = () =>
+            setMessages((prev) =>
+                prev.map((m) => (m.id === message.id ? { ...m, confirm: undefined } : m))
+            )
+        if (!accept) {
+            clearProposal()
+            addMessage({ role: "assistant", text: "Descartado. No guardé nada." })
+            return
+        }
+        // Si falla, la propuesta queda para reintentar (el servidor no duplica)
+        if (await runChat({ confirm: message.confirm })) clearProposal()
+    }
+
+    const { recording, toggle: toggleRecording } = useVoiceRecorder((audio) => runChat({ audio }))
 
     useEffect(() => {
         const q = searchParams?.get("q")
@@ -147,44 +137,41 @@ function LumioAiContent() {
 
     const handleReceiptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0]
+        e.target.value = ""
         if (!file) return
         setSending(true)
+        addMessage({ role: "user", text: `📷 Comprobante: ${file.name}` })
         try {
-            const reader = new FileReader()
-            reader.onload = async () => {
-                const base64 = String(reader.result || "")
-                setMessages((prev) => [
-                    ...prev,
-                    {
-                        id: `img_${Date.now()}`,
-                        role: "user",
-                        text: `📷 Comprobante adjunto: ${file.name}`,
+            const res = await fetch("/api/ai/scan-receipt", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ image: await imageToDataUrl(file) }),
+            })
+            const scanned = await res.json()
+            if (!res.ok || !scanned.amount) throw new Error()
+            const description = scanned.vendor || scanned.description || "Comprobante"
+            const warning = scanned.possibleDuplicate
+                ? `\n\n⚠️ Posible duplicado: ${scanned.possibleDuplicate.reason}`
+                : ""
+            addMessage({
+                role: "assistant",
+                text: `Leí tu comprobante:\n\n• **Comercio:** ${description}\n• **Monto:** ${scanned.currency} ${Number(scanned.amount).toFixed(2)}\n• **Fecha:** ${scanned.date || "hoy"}${warning}`,
+                confirm: {
+                    kind: "transaction",
+                    draft: {
+                        id: crypto.randomUUID(),
+                        type: scanned.transactionType === "INCOME" ? "INCOME" : "EXPENSE",
+                        amount: scanned.amount,
+                        currency: scanned.currency || "PEN",
+                        description: String(description).slice(0, 120),
+                        categoryName: "Otros",
+                        date: scanned.date || null,
                     },
-                ])
-                const res = await fetch("/api/ai/scan-receipt", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ image: base64 }),
-                })
-                if (res.ok) {
-                    const scanned = await res.json()
-                    const amt = scanned.amount ? Number(scanned.amount).toFixed(2) : "0.00"
-                    const vendor = scanned.vendor || "Comercio detectado"
-                    setMessages((prev) => [
-                        ...prev,
-                        {
-                            id: `scan_${Date.now()}`,
-                            role: "assistant",
-                            text: `¡Leí tu comprobante! 💜\n\n• **Comercio:** ${vendor}\n• **Monto:** ${scanned.currency || "PEN"} ${amt}\n• **Tipo:** ${scanned.walletApp || "Comprobante"}\n\nPara registrarlo ahora mismo, dime: **"Gasté ${amt} en ${vendor}"**.`,
-                        },
-                    ])
-                } else {
-                    toast.error("No se pudo leer la imagen del comprobante")
-                }
-                setSending(false)
-            }
-            reader.readAsDataURL(file)
+                },
+            })
         } catch {
+            addMessage({ role: "assistant", text: "No pude leer la imagen. Prueba con otra foto." })
+        } finally {
             setSending(false)
         }
     }
@@ -254,6 +241,36 @@ function LumioAiContent() {
                         >
                             {msg.role === "user" ? msg.text : formatRichText(msg.text)}
                         </div>
+                        {msg.confirm && (
+                            <div className="mt-2 w-full max-w-[420px] rounded-2xl border border-border/70 bg-muted/30 p-4 text-xs sm:text-sm">
+                                {msg.confirm.kind === "transaction" && (
+                                    <p className="font-bold mb-3">
+                                        {msg.confirm.draft.type === "INCOME" ? "Ingreso" : "Gasto"} ·{" "}
+                                        {msg.confirm.draft.currency} {Number(msg.confirm.draft.amount).toFixed(2)} ·{" "}
+                                        {msg.confirm.draft.description} · {msg.confirm.draft.categoryName}
+                                        {msg.confirm.draft.date ? ` · ${msg.confirm.draft.date}` : ""}
+                                    </p>
+                                )}
+                                <div className="flex gap-2">
+                                    <button
+                                        type="button"
+                                        disabled={sending}
+                                        onClick={() => resolveProposal(msg, true)}
+                                        className="h-9 px-4 rounded-full bg-primary text-primary-foreground font-extrabold text-xs cursor-pointer disabled:opacity-50"
+                                    >
+                                        {msg.confirm.kind === "rule" ? "Guardar regla" : "Registrar"}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={sending}
+                                        onClick={() => resolveProposal(msg, false)}
+                                        className="h-9 px-4 rounded-full border border-border font-extrabold text-xs cursor-pointer disabled:opacity-50"
+                                    >
+                                        Descartar
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 ))}
 
@@ -307,15 +324,15 @@ function LumioAiContent() {
 
                     <button
                         type={input.trim() ? "submit" : "button"}
-                        onClick={!input.trim() ? startVoiceInput : undefined}
+                        onClick={!input.trim() ? toggleRecording : undefined}
                         disabled={sending}
                         className={cn(
                             "h-12 w-12 rounded-full flex items-center justify-center shrink-0 shadow-lg transition-transform cursor-pointer",
-                            listening
+                            recording
                                 ? "bg-rose-500 text-white animate-pulse shadow-rose-500/35"
                                 : "bg-primary text-primary-foreground shadow-primary/25 hover:scale-105"
                         )}
-                        title={input.trim() ? "Enviar mensaje" : "Dictar por voz"}
+                        title={input.trim() ? "Enviar mensaje" : recording ? "Detener" : "Dictar por voz"}
                     >
                         {sending ? (
                             <Loader2 className="h-4.5 w-4.5 animate-spin" />
