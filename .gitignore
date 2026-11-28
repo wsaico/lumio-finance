@@ -51,3 +51,6 @@ mobile/.expo/
 mobile/dist/
 mobile/.expo-verify-dist/
 mobile/.env
+
+# credenciales de pruebas locales
+.env.test
