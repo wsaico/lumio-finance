@@ -3,11 +3,14 @@ export const dynamic = "force-dynamic"
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import {
-    parseNaturalRuleToStructure,
+    applyMemoryRulesToExtractedTx,
     inferCategoryFromText,
-    type MemoryRuleRecord,
+    parseNaturalRuleToStructure,
 } from "@/lib/server/bank-email-parser"
-import { TransactionService } from "@/lib/services/transaction-service"
+import { loadActiveRules } from "@/lib/server/memory-rules"
+import { ingestTransaction } from "@/lib/services/ingest-service"
+import { parseQuickExpense } from "@/lib/ingest/rules"
+import { getMonthDateRangeInTimezone } from "@/lib/timezone"
 
 export async function POST(req: Request) {
     try {
@@ -47,31 +50,29 @@ export async function POST(req: Request) {
             lower.includes("categorizalo como")
         ) {
             const parsed = parseNaturalRuleToStructure(text)
-            const currentRules: MemoryRuleRecord[] = Array.isArray(
-                user.user_metadata?.memory_rules
-            )
-                ? user.user_metadata.memory_rules
-                : []
-
-            const newRule: MemoryRuleRecord = {
-                id: `rule_${Date.now()}`,
-                naturalPhrase: `Cuando gastes en ${parsed.conditionValue} → ${parsed.targetCategoryName}`,
-                ...parsed,
-                isActive: true,
+            if (!parsed) {
+                return NextResponse.json({
+                    reply: `No entendí bien la regla, ${firstName}. Dímela así: **"siempre que gaste en Uber, ponlo en Auto y movilidad"**.`,
+                    actionType: "RULE_NOT_UNDERSTOOD",
+                })
             }
 
-            const updated = [newRule, ...currentRules].slice(0, 50)
-            await supabase.auth.updateUser({
-                data: {
-                    ...(user.user_metadata || {}),
-                    memory_rules: updated,
-                },
+            const { error: ruleError } = await supabase.from("memory_rules").insert({
+                user_id: user.id,
+                natural_phrase: parsed.naturalPhrase,
+                condition_field: parsed.conditionField,
+                condition_operator: parsed.conditionOperator,
+                condition_value: parsed.conditionValue,
+                target_category_name: parsed.targetCategoryName,
+                target_profile: parsed.targetProfile,
+                auto_apply: parsed.autoApply,
+                is_active: true,
             })
+            if (ruleError) throw ruleError
 
             return NextResponse.json({
-                reply: `¡Listo, ${firstName}! ✨ Guardé esta regla en tu **Memoria**:\n\n• **Cuando:** Comercio contiene **"${parsed.conditionValue}"**\n• **Entonces:** Categorizar en **${parsed.targetCategoryName}** (aplicar automáticamente)\n\nDe ahora en adelante, cada vez que detecte ese gasto en tu correo o lo registres, se ordenará solo.`,
+                reply: `¡Listo, ${firstName}! ✨ Guardé esta regla en tu **Memoria**:\n\n• **Cuando:** ${parsed.conditionField === "VENDOR" ? "el comercio contiene" : "se cumple"} **"${parsed.conditionValue}"**\n• **Entonces:** categorizar en **${parsed.targetCategoryName}**\n\nLa aplicaré a los gastos que detecte en tu correo o registres por chat.`,
                 actionType: "RULE_CREATED",
-                createdRule: newRule,
             })
         }
 
@@ -87,79 +88,99 @@ export async function POST(req: Request) {
             })
         }
 
-        // 4. Parse & Execute Quick Conversational Expense ("Gasté 45 en Uber", "34 soles en Starbucks")
-        const quickTxMatch = text.match(
-            /(?:gast[eé]|pagu[eé]|compr[eé]|anota|registra)?\s*(?:s\/\.?\s*)?(\d+(?:\.\d{1,2})?)\s*(?:soles|pen|usd|d[oó]lares)?\s+(?:en|de|por|a)\s+([a-zA-Z0-9ÁÉÍÓÚÑáéíóúñ\s]{2,40})/i
-        )
-        if (quickTxMatch) {
-            const amount = parseFloat(quickTxMatch[1])
-            const vendor = quickTxMatch[2].trim()
-            const currency = /usd|d[oó]lares|\$/i.test(text) ? "USD" : "PEN"
-            const cat = inferCategoryFromText(vendor, text)
-
-            const [{ data: accs }, { data: expCats }] = await Promise.all([
-                supabase
-                    .from("accounts")
-                    .select("id, name, currency_code")
-                    .eq("user_id", user.id)
-                    .eq("is_active", true)
-                    .limit(1),
-                supabase
-                    .from("expense_categories")
-                    .select("id, name")
-                    .or(`user_id.is.null,user_id.eq.${user.id}`),
-            ])
-
-            let targetAcc = accs?.[0]
-            if (!targetAcc) {
-                const { data: createdAcc } = await supabase
-                    .from("accounts")
-                    .insert({
-                        user_id: user.id,
-                        name: "Efectivo / Principal",
-                        account_type: "CASH",
-                        currency_code: currency,
-                        initial_balance: 0,
-                        current_balance: 0,
-                        icon: "wallet",
-                        color: "#7C3AED",
-                        is_active: true,
-                    })
-                    .select("id, name, currency_code")
-                    .single()
-                targetAcc = createdAcc || undefined
-            }
-
-            if (targetAcc) {
-                const matchedCat = (expCats || []).find((c: any) =>
-                    String(c.name || "")
-                        .toLowerCase()
-                        .includes(cat.name.toLowerCase())
-                )
-                await TransactionService.processTransaction(supabase, {
-                    userId: user.id,
-                    type: "EXPENSE",
-                    accountId: targetAcc.id,
+        // 4. Registro rápido ("Gasté 45 soles en Uber")
+        const quick = parseQuickExpense(text)
+        if (quick) {
+            const { amount, currency, vendor } = quick
+            const preset = inferCategoryFromText(vendor, text)
+            const now = new Date().toISOString()
+            const tx = applyMemoryRulesToExtractedTx(
+                {
+                    id: "chat",
+                    externalEmailId: "",
+                    bankId: "",
+                    bankName: "",
+                    vendor,
+                    description: text,
                     amount,
-                    currency,
-                    transactionDate: new Date().toISOString(),
-                    description: vendor.toUpperCase(),
-                    notes: `Registrado con Lumio AI: "${text}"`,
-                    categoryId: matchedCat?.id || expCats?.[0]?.id,
-                    tags: ["Personal", "Lumio AI"],
-                    metadata: { mode: "AI_CHAT" },
-                })
+                    currencyCode: currency,
+                    transactionType: "EXPENSE",
+                    cardLastFour: null,
+                    sourceLabel: "Lumio AI",
+                    suggestedCategoryName: preset.name,
+                    suggestedCategoryColor: preset.color,
+                    suggestedCategoryIcon: preset.icon,
+                    profileScope: "PERSONAL",
+                    transactionDate: now,
+                },
+                await loadActiveRules(supabase, user.id)
+            )
 
+            const { count } = await supabase
+                .from("accounts")
+                .select("id", { count: "exact", head: true })
+                .eq("user_id", user.id)
+
+            const result = await ingestTransaction(supabase, {
+                userId: user.id,
+                source: "CHAT",
+                type: "EXPENSE",
+                amount,
+                currency,
+                date: now,
+                description: vendor.toUpperCase(),
+                notes: `Registrado con Lumio AI: "${text}"`,
+                category: {
+                    name: tx.suggestedCategoryName,
+                    icon: tx.suggestedCategoryIcon,
+                    color: tx.suggestedCategoryColor,
+                },
+                tags: [tx.profileScope === "BUSINESS" ? "Empresa" : "Personal", "Lumio AI"],
+                profileScope: tx.profileScope,
+                metadata: { mode: "AI_CHAT" },
+                allowAccountFallback: true,
+                // Solo se crea una cuenta si el usuario aún no tiene ninguna
+                createAccount: count
+                    ? undefined
+                    : {
+                          name: "Efectivo / Principal",
+                          account_type: "CASH",
+                          initial_balance: 0,
+                          current_balance: 0,
+                          icon: "wallet",
+                          color: "#7C3AED",
+                          is_active: true,
+                      },
+            })
+
+            if (result.status !== "created") {
                 return NextResponse.json({
-                    reply: `¡Anotado al toque, ${firstName}! ✅\n\n• **Comercio:** ${vendor.toUpperCase()}\n• **Monto:** ${currency === "USD" ? "USD " : "S/ "}${amount.toFixed(2)}\n• **Categoría:** ${cat.name}\n• **Cuenta:** ${targetAcc.name}\n\nYa puedes verlo reflejado en tu inicio y en **Movimientos**.`,
-                    actionType: "TX_CREATED",
+                    reply: result.status === "needs_review"
+                        ? `No lo registré, ${firstName}: ${result.reason.toLowerCase()}. Crea la cuenta en **Dinero** y vuelve a intentarlo.`
+                        : "Ese movimiento ya estaba registrado.",
+                    actionType: "TX_NOT_CREATED",
                 })
             }
+
+            return NextResponse.json({
+                reply: `¡Anotado al toque, ${firstName}! ✅\n\n• **Comercio:** ${vendor.toUpperCase()}\n• **Monto:** ${currency === "USD" ? "USD " : "S/ "}${amount.toFixed(2)}\n• **Categoría:** ${tx.suggestedCategoryName}\n• **Cuenta:** ${result.accountName}\n\nYa puedes verlo en tu inicio y en **Movimientos**.`,
+                actionType: "TX_CREATED",
+            })
         }
 
         // 5. Analyze real spending from database
-        const now = new Date()
-        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
+        // Mes en la zona horaria del usuario
+        const { data: profile } = await supabase
+            .from("profiles")
+            .select("timezone")
+            .eq("id", user.id)
+            .maybeSingle()
+        const timezone = profile?.timezone || "America/Lima"
+        const [year, month] = new Intl.DateTimeFormat("en-CA", { timeZone: timezone })
+            .format(new Date())
+            .split("-")
+            .map(Number)
+        const { startIso: monthStart } = getMonthDateRangeInTimezone(year, month, timezone)
         const { data: monthTxs } = await supabase
             .from("transactions")
             .select("amount, currency_code, transaction_type, description, transaction_date")
@@ -168,13 +189,14 @@ export async function POST(req: Request) {
             .order("transaction_date", { ascending: false })
             .limit(100)
 
-        const expenses = (monthTxs || []).filter((t) => t.transaction_type === "EXPENSE")
+        const expenses = ((monthTxs || []) as any[]).filter((t) => t.transaction_type === "EXPENSE")
         const totalPen = expenses
             .filter((t) => (t.currency_code || "PEN") === "PEN")
             .reduce((s, t) => s + Number(t.amount || 0), 0)
 
         const byVendor = new Map<string, number>()
-        for (const t of expenses) {
+        // Solo soles: no se suman monedas distintas
+        for (const t of expenses.filter((e) => (e.currency_code || "PEN") === "PEN")) {
             const v = (t.description || "Otros").trim()
             byVendor.set(v, (byVendor.get(v) || 0) + Number(t.amount || 0))
         }

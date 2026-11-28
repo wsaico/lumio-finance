@@ -23,6 +23,7 @@ import {
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
 import { toast } from "sonner"
+import { openGoogleAuthPopup } from "@/lib/google-popup"
 import { cn } from "@/lib/utils"
 import type { ExtractedBankEmailTx } from "@/lib/server/bank-email-parser"
 
@@ -70,13 +71,13 @@ export function EmailImportReviewModal({
         }
     }, [initialTransactions, initialSummary])
 
-    const runEmailScan = async (allowDemoFallback = false) => {
+    const runEmailScan = async () => {
         setLoadingScan(true)
         try {
             const res = await fetch("/api/email-sync/scan", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ allowDemoFallback }),
+                body: JSON.stringify({}),
             })
             if (!res.ok) throw new Error("No se pudieron revisar los correos")
             const data = await res.json()
@@ -106,7 +107,7 @@ export function EmailImportReviewModal({
             }
             const { authUrl } = await res.json()
             if (authUrl) {
-                window.open(authUrl, "lumio_gmail_oauth", "width=520,height=640")
+                if (await openGoogleAuthPopup(authUrl)) await runEmailScan()
             }
         } catch {
             toast.error("No se pudo iniciar la conexión con Gmail")
@@ -115,7 +116,7 @@ export function EmailImportReviewModal({
 
     useEffect(() => {
         if (open && items.length === 0 && !loadingScan) {
-            runEmailScan(false)
+            runEmailScan()
         }
     }, [open])
 
@@ -166,9 +167,16 @@ export function EmailImportReviewModal({
             const result = await res.json()
 
             await queryClient.invalidateQueries()
-            toast.success(`${result.imported || chosen.length} transacciones importadas`, {
-                description: "Tus cuentas, categorías y movimientos ya están al día.",
+            toast.success(`${result.imported} transacciones importadas`, {
+                description: result.duplicates
+                    ? `${result.duplicates} ya estaban registradas.`
+                    : "Tus cuentas, categorías y movimientos ya están al día.",
             })
+            if (result.needsReview?.length) {
+                toast.warning(`${result.needsReview.length} quedan por revisar`, {
+                    description: result.needsReview[0].reason,
+                })
+            }
             onOpenChange(false)
         } catch (err: any) {
             toast.error(err?.message || "Error al importar")
@@ -257,14 +265,6 @@ export function EmailImportReviewModal({
                                 className="rounded-full font-extrabold text-xs px-5 h-10 bg-primary text-primary-foreground"
                             >
                                 Conectar con Gmail
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => runEmailScan(true)}
-                                className="rounded-full font-bold text-xs px-5 h-10"
-                            >
-                                Ver simulación de ejemplo (Demo)
                             </Button>
                         </div>
                     </div>

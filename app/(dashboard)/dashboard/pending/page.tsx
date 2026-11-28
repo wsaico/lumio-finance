@@ -97,6 +97,11 @@ export default function PendingTransactionsPage() {
                 }),
             })
             if (!res.ok) throw new Error("No se pudo procesar el gasto")
+            const result = await res.json()
+            if (result.needsReview?.length) {
+                toast.warning(result.needsReview[0].reason)
+                return
+            }
             setIsEditingCard(false)
             setSelectedIdx(0)
             await queryClient.invalidateQueries()

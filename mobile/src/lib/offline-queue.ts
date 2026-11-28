@@ -7,6 +7,8 @@ export interface OfflineTxItem {
   id: string;
   payload: any;
   createdAt: string;
+  /** El servidor lo rechazó: se conserva hasta reintentar o descartar. */
+  error?: string;
 }
 
 const listeners = new Set<() => void>();
@@ -82,6 +84,18 @@ export async function enqueueOfflineTransaction(payload: any): Promise<OfflineTx
   await writeRaw(JSON.stringify([...current, entry]));
   notifyListeners();
   return entry;
+}
+
+export async function markOfflineTransactionFailed(id: string, error: string): Promise<void> {
+  const current = await getOfflineQueue();
+  await writeRaw(JSON.stringify(current.map((item) => (item.id === id ? { ...item, error } : item))));
+  notifyListeners();
+}
+
+export async function discardFailedOfflineTransactions(): Promise<void> {
+  const current = await getOfflineQueue();
+  await writeRaw(JSON.stringify(current.filter((item) => !item.error)));
+  notifyListeners();
 }
 
 export async function removeOfflineTransaction(id: string): Promise<void> {

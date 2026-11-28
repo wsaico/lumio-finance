@@ -23,6 +23,7 @@ export interface ProcessTransactionParams {
     attachmentUrl?: string
     tags?: string[]
     isDemo?: boolean
+    profileScope?: "PERSONAL" | "BUSINESS"
 }
 
 export class TransactionService {
@@ -105,6 +106,7 @@ export class TransactionService {
             recurring_rule_id: this.sanitizeUuid(params.recurringRuleId),
             attachment_url: params.attachmentUrl
         }
+        if (params.profileScope) insertPayload.profile_scope = params.profileScope
 
         const { data: newTransaction, error: txError } = await supabase
             .from('transactions')

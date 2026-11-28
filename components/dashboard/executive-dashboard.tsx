@@ -211,7 +211,7 @@ export function ExecutiveDashboard() {
 
     const toggleHandsFree = async (nextState: boolean) => {
         try {
-            await fetch("/api/memory", {
+            const res = await fetch("/api/memory", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -219,6 +219,7 @@ export function ExecutiveDashboard() {
                     enabled: nextState,
                 }),
             })
+            if (!res.ok) throw new Error("No se pudo actualizar")
             await queryClient.invalidateQueries({ queryKey: ["email-sync-pending"] })
             setHandsFreeModalOpen(false)
             toast.success(

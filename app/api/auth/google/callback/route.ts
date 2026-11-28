@@ -14,15 +14,16 @@ function appendMobileQuery(baseUri: string, query: string) {
 }
 
 export async function GET(req: Request) {
-    let mobileState: GoogleOAuthStatePayload | null = null;
+    let mobileState: (GoogleOAuthStatePayload & { redirectUri: string }) | null = null;
     try {
         const { searchParams } = new URL(req.url);
         const code = searchParams.get('code');
         const stateParam = searchParams.get('state');
         const oauthError = searchParams.get('error');
-        mobileState = stateParam ? verifyGoogleOAuthState(stateParam) : null;
+        const state = stateParam ? verifyGoogleOAuthState(stateParam) : null;
+        mobileState = state?.redirectUri ? { ...state, redirectUri: state.redirectUri } : null;
 
-        if (stateParam && !mobileState) {
+        if (!state) {
             return NextResponse.json(
                 { error: 'La sesión de autorización con Google expiró o es inválida.' },
                 { status: 400 }
@@ -74,7 +75,8 @@ export async function GET(req: Request) {
                 data: { user },
             } = await supabase.auth.getUser();
 
-            if (!user) {
+            // El state debe pertenecer a la misma sesión que completa el flujo
+            if (!user || user.id !== state.userId) {
                 return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
             }
             targetUserId = user.id;
@@ -86,6 +88,7 @@ export async function GET(req: Request) {
             access_token: tokens.access_token,
             expiry_date: expiryIso,
             updated_at: new Date().toISOString(),
+            scope: tokens.scope || null,
         };
 
         if (tokens.refresh_token) {
@@ -113,7 +116,7 @@ export async function GET(req: Request) {
           <body>
             <script>
               if (window.opener) {
-                window.opener.postMessage('GOOGLE_AUTH_SUCCESS', '*');
+                window.opener.postMessage('GOOGLE_AUTH_SUCCESS', window.location.origin);
                 window.close();
               } else {
                  // Fallback if not in popup

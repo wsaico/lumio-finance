@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils"
 import { PERU_BANK_EMAIL_CATALOG } from "@/lib/server/bank-email-parser"
 import { useUser } from "@/hooks/useUser"
 import { toast } from "sonner"
+import { openGoogleAuthPopup } from "@/lib/google-popup"
 
 type CleverOnboardingStep = "BANKS" | "CONNECT_EMAIL" | "WELCOME_DASHBOARD"
 
@@ -116,19 +117,18 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
                 if (res.ok) {
                     const { authUrl } = await res.json()
                     if (authUrl) {
-                        window.open(authUrl, "lumio_gmail_oauth", "width=520,height=640")
+                        await openGoogleAuthPopup(authUrl)
                     }
                 }
             }
 
-            // Trigger initial email scan for selected banks (demo fallback only if user chose demo button)
+            // Primer escaneo de los bancos elegidos
             await fetch("/api/email-sync/scan", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     selectedBanks,
                     customBankEmails: customEmails,
-                    allowDemoFallback: !useOAuthPopup,
                 }),
             })
 
@@ -334,7 +334,7 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
                             </div>
                         </div>
 
-                        {/* Gmail & Instant Demo Scan Buttons */}
+                        {/* Gmail */}
                         <div className="space-y-2.5 pt-1">
                             <button
                                 type="button"
@@ -356,8 +356,7 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
                                 onClick={() => handleConnectGoogleOrScan(false)}
                                 className="w-full h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 flex items-center justify-center gap-2 font-extrabold text-sm shadow-md shadow-primary/20 transition-all cursor-pointer"
                             >
-                                <Sparkles className="h-4 w-4" />
-                                <span>Probar detección automática ahora</span>
+                                <span>Continuar sin conectar</span>
                             </button>
                         </div>
 

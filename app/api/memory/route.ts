@@ -2,25 +2,8 @@ export const dynamic = "force-dynamic"
 
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import {
-    parseNaturalRuleToStructure,
-    type MemoryRuleRecord,
-} from "@/lib/server/bank-email-parser"
-
-function mapDbRule(r: any): MemoryRuleRecord {
-    return {
-        id: r.id,
-        naturalPhrase: r.natural_phrase || "",
-        conditionField: r.condition_field || "VENDOR",
-        conditionOperator: r.condition_operator || "CONTAINS",
-        conditionValue: r.condition_value || "",
-        targetCategoryId: r.target_category_id || null,
-        targetCategoryName: r.target_category_name || "Otros",
-        targetProfile: r.target_profile || "UNDEFINED",
-        autoApply: Boolean(r.auto_apply),
-        isActive: Boolean(r.is_active),
-    }
-}
+import { parseNaturalRuleToStructure } from "@/lib/server/bank-email-parser"
+import { mapDbRule } from "@/lib/server/memory-rules"
 
 export async function GET() {
     try {
@@ -42,18 +25,11 @@ export async function GET() {
             supabase.from("profiles").select("hands_free_mode").eq("id", user.id).maybeSingle(),
         ])
 
-        const rules: MemoryRuleRecord[] =
-            !dbErr && Array.isArray(dbRules)
-                ? dbRules.map(mapDbRule)
-                : Array.isArray(user.user_metadata?.memory_rules)
-                  ? user.user_metadata.memory_rules
-                  : []
+        if (dbErr) throw dbErr
 
         return NextResponse.json({
-            rules,
-            handsFreeMode: Boolean(
-                profileRow?.hands_free_mode ?? user.user_metadata?.hands_free_mode ?? false
-            ),
+            rules: (dbRules || []).map(mapDbRule),
+            handsFreeMode: Boolean(profileRow?.hands_free_mode),
         })
     } catch (error: any) {
         if (
@@ -63,7 +39,8 @@ export async function GET() {
         ) {
             throw error
         }
-        return NextResponse.json({ rules: [], handsFreeMode: false })
+        console.error("[MEMORY_API_ERROR]", error)
+        return NextResponse.json({ error: "No se pudieron cargar las reglas" }, { status: 500 })
     }
 }
 
@@ -94,13 +71,7 @@ export async function POST(req: Request) {
                 .update({ hands_free_mode: enabled })
                 .eq("id", user.id)
 
-            if (profErr) {
-                await supabase.auth
-                    .updateUser({
-                        data: { ...(user.user_metadata || {}), hands_free_mode: enabled },
-                    })
-                    .catch(() => null)
-            }
+            if (profErr) throw profErr
             return NextResponse.json({ handsFreeMode: enabled })
         }
 
@@ -112,21 +83,7 @@ export async function POST(req: Request) {
                 .eq("id", body.id)
                 .eq("user_id", user.id)
 
-            if (dbErr) {
-                const currentRules: MemoryRuleRecord[] = Array.isArray(
-                    user.user_metadata?.memory_rules
-                )
-                    ? user.user_metadata.memory_rules
-                    : []
-                const updated = currentRules.map((r) =>
-                    r.id === body.id ? { ...r, isActive: Boolean(body.isActive) } : r
-                )
-                await supabase.auth
-                    .updateUser({
-                        data: { ...(user.user_metadata || {}), memory_rules: updated },
-                    })
-                    .catch(() => null)
-            }
+            if (dbErr) throw dbErr
             return NextResponse.json({ success: true })
         }
 
@@ -138,19 +95,7 @@ export async function POST(req: Request) {
                 .eq("id", body.id)
                 .eq("user_id", user.id)
 
-            if (dbErr) {
-                const currentRules: MemoryRuleRecord[] = Array.isArray(
-                    user.user_metadata?.memory_rules
-                )
-                    ? user.user_metadata.memory_rules
-                    : []
-                const updated = currentRules.filter((r) => r.id !== body.id)
-                await supabase.auth
-                    .updateUser({
-                        data: { ...(user.user_metadata || {}), memory_rules: updated },
-                    })
-                    .catch(() => null)
-            }
+            if (dbErr) throw dbErr
             return NextResponse.json({ success: true })
         }
 
@@ -163,9 +108,16 @@ export async function POST(req: Request) {
                 : null
 
         const conditionField = body?.conditionField || baseStruct?.conditionField || "VENDOR"
-        const conditionValue = (body?.conditionValue || baseStruct?.conditionValue || "Uber").trim()
-        const targetCategoryName =
-            body?.targetCategoryName || baseStruct?.targetCategoryName || "Auto y movilidad"
+        const conditionValue = String(body?.conditionValue || baseStruct?.conditionValue || "").trim()
+        const targetCategoryName = String(
+            body?.targetCategoryName || baseStruct?.targetCategoryName || ""
+        ).trim()
+        if (!conditionValue || !targetCategoryName) {
+            return NextResponse.json(
+                { error: "Indica la condición y la categoría de la regla" },
+                { status: 400 }
+            )
+        }
         const targetProfile = body?.targetProfile || baseStruct?.targetProfile || "UNDEFINED"
         const autoApply = body?.autoApply !== undefined ? Boolean(body.autoApply) : true
 
@@ -209,36 +161,8 @@ export async function POST(req: Request) {
             .select("*")
             .single()
 
-        if (!insertErr && inserted) {
-            return NextResponse.json({ rule: mapDbRule(inserted) })
-        }
-
-        // Fallback if migration hasn't been applied yet
-        const fallbackRule: MemoryRuleRecord = {
-            id: `rule_${Date.now()}`,
-            naturalPhrase,
-            conditionField,
-            conditionOperator,
-            conditionValue,
-            targetCategoryId: body?.targetCategoryId || null,
-            targetCategoryName,
-            targetProfile,
-            autoApply,
-            isActive: true,
-        }
-        const currentRules: MemoryRuleRecord[] = Array.isArray(user.user_metadata?.memory_rules)
-            ? user.user_metadata.memory_rules
-            : []
-        await supabase.auth
-            .updateUser({
-                data: {
-                    ...(user.user_metadata || {}),
-                    memory_rules: [fallbackRule, ...currentRules].slice(0, 50),
-                },
-            })
-            .catch(() => null)
-
-        return NextResponse.json({ rule: fallbackRule })
+        if (insertErr) throw insertErr
+        return NextResponse.json({ rule: mapDbRule(inserted) })
     } catch (error: any) {
         if (
             error &&

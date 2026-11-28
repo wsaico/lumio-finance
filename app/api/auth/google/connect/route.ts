@@ -27,14 +27,22 @@ export async function GET(request: Request) {
         );
     }
 
+    const supabase = await createClient();
+    const {
+        data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+        return NextResponse.redirect(new URL('/login', request.url));
+    }
+
     const { searchParams } = new URL(request.url);
-    const scopes = resolveRequestedScopes(searchParams.get('scope'));
     const oauth2Client = createOAuth2Client(resolveGoogleRedirectUri(request.url));
     const url = oauth2Client.generateAuthUrl({
         access_type: 'offline',
-        scope: scopes,
+        scope: resolveRequestedScopes(searchParams.get('scope')),
         include_granted_scopes: true,
         prompt: 'consent',
+        state: signGoogleOAuthState({ userId: user.id }),
     });
 
     return NextResponse.redirect(url);
@@ -74,13 +82,14 @@ export async function POST(request: Request) {
         // Optional body
     }
 
-    const scopes = resolveRequestedScopes(scopeParam);
+    const scopes = redirectUri ? DRIVE_SCOPES : resolveRequestedScopes(scopeParam);
     const state = signGoogleOAuthState({ userId: user.id, redirectUri });
     const oauth2Client = createOAuth2Client(resolveGoogleRedirectUri(request.url));
     const authUrl = oauth2Client.generateAuthUrl({
         access_type: 'offline',
         scope: scopes,
-        include_granted_scopes: true,
+        // En móvil no se heredan permisos previos (p. ej. Gmail)
+        include_granted_scopes: !redirectUri,
         prompt: 'consent',
         state,
     });

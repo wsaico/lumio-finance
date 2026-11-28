@@ -234,7 +234,7 @@ export function inferCategoryFromText(vendor: string, rawText: string) {
             return preset
         }
     }
-    return CATEGORY_PRESETS.APOYO
+    return { name: "Otros", color: "#7C3AED", icon: "tag", keywords: [] as string[] }
 }
 
 export function applyMemoryRulesToExtractedTx(
@@ -480,16 +480,15 @@ Contenido: ${params.bodyText.slice(0, 1800)}`
     }
 }
 
-export function parseNaturalRuleToStructure(phrase: string): Omit<
-    MemoryRuleRecord,
-    "id" | "isActive"
-> {
-    const clean = phrase.trim()
+export function parseNaturalRuleToStructure(
+    phrase: string
+): Omit<MemoryRuleRecord, "id" | "isActive"> | null {
+    const clean = phrase.trim().replace(/[.!]+$/, "")
     const lower = clean.toLowerCase()
 
     let conditionField: MemoryRuleRecord["conditionField"] = "VENDOR"
     let conditionOperator: MemoryRuleRecord["conditionOperator"] = "CONTAINS"
-    let conditionValue = "Uber"
+    let conditionValue = ""
 
     const cardDigitsMatch = clean.match(/(?:tarjeta|terminada en|\•\•|\*\*)\s*(\d{4})/i)
     const amountGtMatch = clean.match(/(?:mayor a|más de|supera)\s*(?:s\/\.?\s*)?(\d+(?:\.\d+)?)/i)
@@ -509,40 +508,24 @@ export function parseNaturalRuleToStructure(phrase: string): Omit<
         conditionValue = amountLtMatch[1]
     } else {
         const vendorMatch = clean.match(
-            /(?:gaste en|pague en|pague a|compre en|comercio|en)\s+([a-zA-Z0-9ÁÉÍÓÚÑáéíóúñ\s]{2,30}?)(?:,|\s+ponlo|\s+categor|\s+clasif|\s+va\s+a|\s+→|$)/i
+            /(?:gaste en|gasto en|pague en|pague a|pago en|compre en|comercio)\s+([a-zA-Z0-9ÁÉÍÓÚÑáéíóúñ&.*\s]{2,30}?)(?:,|\s+ponlo|\s+categor|\s+clasif|\s+va\s+a|\s*→|$)/i
         )
-        if (vendorMatch && vendorMatch[1]) {
-            conditionValue = vendorMatch[1].trim()
-        } else {
-            const words = clean.split(/\s+/).filter((w) => w.length > 2)
-            conditionValue = words[0] || "Comercio"
-        }
+        conditionValue = vendorMatch?.[1]?.trim() || ""
     }
+    if (!conditionValue) return null
 
-    let targetCategoryName = "Auto y movilidad"
-    for (const preset of Object.values(CATEGORY_PRESETS)) {
-        if (
-            lower.includes(preset.name.toLowerCase()) ||
-            preset.keywords.some((kw) => lower.includes(kw))
-        ) {
-            targetCategoryName = preset.name
-            break
-        }
-    }
-
-    if (lower.includes("comida") || lower.includes("restaurante") || lower.includes("starbucks")) {
-        targetCategoryName = "Comida y bebidas"
-    } else if (lower.includes("transporte") || lower.includes("movilidad") || lower.includes("uber")) {
-        targetCategoryName = "Auto y movilidad"
-    } else if (lower.includes("entretenimiento") || lower.includes("salida") || lower.includes("cine")) {
-        targetCategoryName = "Salidas y entretenimiento"
-    } else if (lower.includes("delivery") || lower.includes("rappi")) {
-        targetCategoryName = "Delivery"
-    } else if (lower.includes("supermercado")) {
-        targetCategoryName = "Supermercado"
-    } else if (lower.includes("apoyo") || lower.includes("tercero")) {
-        targetCategoryName = "Apoyo a terceros"
-    }
+    // Categoría: la que se nombra tras "ponlo en" y similares, o un nombre conocido
+    const explicit = clean
+        .match(/(?:ponlo en|categorízalo como|categorizalo como|clasifícalo como|clasificalo como|va a|→)\s+(.{2,40})$/i)?.[1]
+        ?.replace(/\s+(?:de |en )?(?:mi )?(?:empresa|perfil personal|perfil empresa)$/i, "")
+        .trim()
+    const presets = Object.values(CATEGORY_PRESETS)
+    const target = (explicit || lower).toLowerCase()
+    const preset =
+        presets.find((p) => target.includes(p.name.toLowerCase())) ||
+        (explicit ? presets.find((p) => p.name.toLowerCase().startsWith(target)) : undefined)
+    const targetCategoryName = preset?.name || explicit
+    if (!targetCategoryName) return null
 
     const targetProfile: "UNDEFINED" | "PERSONAL" | "BUSINESS" = lower.includes("empresa")
         ? "BUSINESS"
@@ -551,7 +534,7 @@ export function parseNaturalRuleToStructure(phrase: string): Omit<
           : "UNDEFINED"
 
     return {
-        naturalPhrase: clean,
+        naturalPhrase: phrase.trim(),
         conditionField,
         conditionOperator,
         conditionValue,

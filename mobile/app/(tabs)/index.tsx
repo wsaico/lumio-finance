@@ -6,6 +6,8 @@ import {
   StyleSheet,
   Text,
   View,
+  Alert,
+  Platform,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
@@ -70,7 +72,7 @@ export default function DashboardScreen() {
   const { items: subscriptions, refetch: refetchSubs } = useSubscriptions();
   const payablesQuery = useAccountsPayable();
   const { convert } = useExchangeRates();
-  const { isOffline, pendingCount, isSyncing, flushQueue } = useOfflineSync(false);
+  const { isOffline, pendingCount, failed, discardFailed, isSyncing, flushQueue } = useOfflineSync(false);
 
   const [heroTab, setHeroTab] = useState<'income' | 'expense'>('income');
   const [chartType, setChartType] = useState<'spline' | 'bars'>('bars');
@@ -302,6 +304,33 @@ export default function DashboardScreen() {
                 </Text>
               ) : null}
             </Pressable>
+          ) : null}
+
+          {failed.count > 0 ? (
+            <View style={[styles.demoBanner, { backgroundColor: theme.warningSoft, borderColor: theme.warning }]}>
+              <Pressable style={{ flex: 1 }} onPress={() => void flushQueue(true)}>
+                <Text style={{ color: theme.text, fontFamily: theme.font('700'), fontSize: 12 }}>
+                  {`${failed.count} movimiento(s) sin registrar: ${failed.reason} · Toca para reintentar`}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  const question = '¿Descartar los movimientos rechazados? No se podrán recuperar.';
+                  if (Platform.OS === 'web') {
+                    if (window.confirm(question)) void discardFailed();
+                    return;
+                  }
+                  Alert.alert('Descartar', question, [
+                    { text: 'Cancelar', style: 'cancel' },
+                    { text: 'Descartar', style: 'destructive', onPress: () => void discardFailed() },
+                  ]);
+                }}
+              >
+                <Text style={{ color: theme.warning, fontFamily: theme.font('800'), fontSize: 11.5 }}>
+                  Descartar
+                </Text>
+              </Pressable>
+            </View>
           ) : null}
 
           {/* Demo Mode Banner */}

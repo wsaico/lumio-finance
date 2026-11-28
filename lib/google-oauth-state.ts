@@ -5,7 +5,8 @@ const STATE_TTL_MS = 15 * 60 * 1000;
 
 export interface GoogleOAuthStatePayload {
   userId: string;
-  redirectUri: string;
+  /** Solo en el flujo móvil (deep link). Sin valor = flujo web. */
+  redirectUri?: string;
   ts: number;
 }
 
@@ -44,7 +45,7 @@ export function sanitizeMobileRedirectUri(candidate?: string | null): string {
 export function signGoogleOAuthState(payload: { userId: string; redirectUri?: string }): string {
   const body: GoogleOAuthStatePayload = {
     userId: payload.userId,
-    redirectUri: sanitizeMobileRedirectUri(payload.redirectUri),
+    redirectUri: payload.redirectUri ? sanitizeMobileRedirectUri(payload.redirectUri) : undefined,
     ts: Date.now(),
   };
   const encoded = Buffer.from(JSON.stringify(body), 'utf8').toString('base64url');
@@ -74,7 +75,7 @@ export function verifyGoogleOAuthState(token?: string | null): GoogleOAuthStateP
     }
     return {
       userId: parsed.userId,
-      redirectUri: sanitizeMobileRedirectUri(parsed.redirectUri),
+      redirectUri: parsed.redirectUri ? sanitizeMobileRedirectUri(parsed.redirectUri) : undefined,
       ts: parsed.ts,
     };
   } catch {
