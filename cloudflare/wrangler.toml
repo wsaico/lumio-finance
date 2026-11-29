@@ -1,0 +1,12 @@
+# Worker de Email Routing de Kolqi: recibe <alias>@in.kolqi.app y lo pasa a /api/email-inbound.
+# Publicar:   npx wrangler deploy --config cloudflare/wrangler.toml
+# Secreto:    npx wrangler secret put INBOUND_EMAIL_SECRET --config cloudflare/wrangler.toml
+#             (el mismo valor que INBOUND_EMAIL_SECRET en Vercel)
+name = "kolqi-email"
+main = "email-worker.js"
+compatibility_date = "2026-11-01"
+account_id = "66f864abcfca2c857bf42119fd98c334"
+workers_dev = false
+
+[vars]
+KOLQI_INBOUND_URL = "https://kolqi.app/api/email-inbound"
