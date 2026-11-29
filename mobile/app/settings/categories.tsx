@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { useState } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -25,13 +26,13 @@ import { triggerHaptic } from '@/lib/haptics';
 import { showAppToast } from '@/stores/toast-store';
 
 const COLORS = [
-  '#5B35D5',
-  '#FF7A33',
+  '#0032A8',
+  '#FF5000',
   '#10B981',
   '#0EA5E9',
   '#EC4899',
   '#F59E0B',
-  '#6366F1',
+  '#2A5BD0',
   '#F43F5E',
 ];
 
@@ -54,13 +55,13 @@ export default function CategoriesAndTagsScreen() {
   const [deleteTarget, setDeleteTarget] = useState<any>(null);
 
   const [name, setName] = useState('');
-  const [color, setColor] = useState('#5B35D5');
+  const [color, setColor] = useState('#0032A8');
   const [icon, setIcon] = useState('tags');
 
   const openCreate = () => {
     setEditingItem(null);
     setName('');
-    setColor(tab === 'INCOME' ? '#10B981' : '#5B35D5');
+    setColor(tab === 'INCOME' ? '#10B981' : '#0032A8');
     setIcon(tab === 'INCOME' ? 'wallet' : 'shopping-bag');
     setModalOpen(true);
   };
@@ -68,7 +69,7 @@ export default function CategoriesAndTagsScreen() {
   const openEdit = (item: any) => {
     setEditingItem(item);
     setName(item.name || '');
-    setColor(item.color || '#5B35D5');
+    setColor(item.color || '#0032A8');
     setIcon(item.icon || 'tags');
     setModalOpen(true);
   };
@@ -81,9 +82,9 @@ export default function CategoriesAndTagsScreen() {
 
     if (tab === 'TAGS') {
       if (editingItem?.id) {
-        await updateTag.mutateAsync({ id: editingItem.id, name: name.trim(), color });
+        if (!(await attempt(updateTag.mutateAsync({ id: editingItem.id, name: name.trim(), color })))) return;
       } else {
-        await createTag.mutateAsync({ name: name.trim(), color });
+        if (!(await attempt(createTag.mutateAsync({ name: name.trim(), color })))) return;
       }
     } else {
       const payload = {
@@ -93,9 +94,9 @@ export default function CategoriesAndTagsScreen() {
         icon,
       };
       if (editingItem?.id) {
-        await updateCategory.mutateAsync({ id: editingItem.id, ...payload });
+        if (!(await attempt(updateCategory.mutateAsync({ id: editingItem.id, ...payload })))) return;
       } else {
-        await createCategory.mutateAsync(payload);
+        if (!(await attempt(createCategory.mutateAsync(payload)))) return;
       }
     }
     setModalOpen(false);
@@ -311,7 +312,7 @@ export default function CategoriesAndTagsScreen() {
         isLoading={deleteCategory.isPending || deleteTag.isPending}
         onConfirm={async () => {
           if (!deleteTarget) return;
-          if (tab === 'TAGS') await deleteTag.mutateAsync((deleteTarget as UserTag).id);
+          if (tab === 'TAGS' && !(await attempt(deleteTag.mutateAsync((deleteTarget as UserTag).id)))) return;
           else await deleteCategory.mutateAsync(deleteTarget.id);
           setDeleteTarget(null);
         }}

@@ -1,4 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import { useExchangeRates } from '@/hooks/useExchangeRates';
+import { rateWarning } from '@/lib/rate-status';
+import { Chip } from '@/components/ui/kit';
+import { ScopeSwitch } from '@/components/business/ScopeSwitch';
+import { useScope } from '@/hooks/useScope';
+import { useMemo, useState } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -10,12 +15,8 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  Banknote,
-  Building2,
   Plus,
   Search,
-  Smartphone,
-  TrendingUp,
   Wallet,
   X,
 } from 'lucide-react-native';
@@ -26,19 +27,11 @@ import { useManualRefresh } from '@/hooks/useManualRefresh';
 import { CurvedHeroHeader } from '@/components/ui/CurvedHeroHeader';
 import { TopAppHeader } from '@/components/navigation/TopAppHeader';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
-import { PremiumCard } from '@/components/ui/PremiumCard';
 import { EmptyStateCard } from '@/components/ui/EmptyStateCard';
-import { CreditCardVisual } from '@/components/accounts/CreditCardVisual';
+import { AccountStack } from '@/components/accounts/AccountStack';
 import { AccountFormModal } from '@/components/accounts/AccountFormModal';
 import { alphaHex } from '@/lib/color-math';
 import { triggerHaptic } from '@/lib/haptics';
-
-const TYPE_ICONS: Record<string, typeof Wallet> = {
-  CASH: Banknote,
-  BANK: Building2,
-  DIGITAL: Smartphone,
-  INVESTMENT: TrendingUp,
-};
 
 const REGULAR_FILTERS = [
   { id: 'ALL', label: 'Todas' },
@@ -52,13 +45,15 @@ export default function AccountsScreen() {
   const theme = useAppTheme();
   const router = useRouter();
   const { formatMaskedMoney, baseCurrency, isBalanceVisible } = useFormat();
+  const { scope } = useScope();
+  const { rates } = useExchangeRates();
   const {
     accounts,
     liquidBalanceConverted,
     totalCreditDebtConverted,
     netWorthConverted,
     refetch,
-  } = useAccounts();
+  } = useAccounts(scope);
 
   const { refreshing, onRefresh } = useManualRefresh(refetch);
 
@@ -69,6 +64,7 @@ export default function AccountsScreen() {
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
 
+  const exchangeWarning = rateWarning({ base: baseCurrency, used: accounts.map((a) => a.currencyCode), records: rates });
   const creditCards = accounts.filter((a) => a.accountType === 'CREDIT_CARD');
   const regularAccounts = accounts.filter((a) => a.accountType !== 'CREDIT_CARD');
 
@@ -147,7 +143,7 @@ export default function AccountsScreen() {
               </View>
               <View style={styles.metricPill}>
                 <Text style={styles.metricLabel}>Deuda Tarjetas</Text>
-                <Text style={[styles.metricVal, { color: '#FFD3B6' }]}>
+                <Text style={[styles.metricVal, { color: '#FFC2A8' }]}>
                   {formatMaskedMoney(totalCreditDebtConverted)}
                 </Text>
               </View>
@@ -156,6 +152,16 @@ export default function AccountsScreen() {
         </CurvedHeroHeader>
 
         <View style={styles.content}>
+          <ScopeSwitch />
+          {exchangeWarning ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/exchange-rates' as any)}
+              style={{ borderRadius: 18, padding: 12, backgroundColor: theme.tints.peach }}
+            >
+              <Text style={{ color: '#7A2E00', fontFamily: theme.font('700'), fontSize: 12.5 }}>{exchangeWarning}</Text>
+            </Pressable>
+          ) : null}
           {/* Search & Quick Add Bar when user has several accounts */}
           {accounts.length > 3 ? (
             <View style={{ gap: 10 }}>
@@ -188,35 +194,9 @@ export default function AccountsScreen() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{ gap: 7 }}
               >
-                {REGULAR_FILTERS.map((f) => {
-                  const active = typeFilter === f.id;
-                  return (
-                    <Pressable
-                      key={f.id}
-                      onPress={() => {
-                        triggerHaptic('selection');
-                        setTypeFilter(f.id);
-                      }}
-                      style={[
-                        styles.filterChip,
-                        {
-                          backgroundColor: active ? theme.brand : theme.card,
-                          borderColor: active ? theme.brand : theme.border,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={{
-                          color: active ? '#FFFFFF' : theme.textSecondary,
-                          fontFamily: theme.font('700'),
-                          fontSize: 12,
-                        }}
-                      >
-                        {f.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+                {REGULAR_FILTERS.map((f) => (
+                  <Chip key={f.id} label={f.label} selected={typeFilter === f.id} onPress={() => setTypeFilter(f.id)} />
+                ))}
               </ScrollView>
             </View>
           ) : null}
@@ -241,43 +221,26 @@ export default function AccountsScreen() {
               </Pressable>
             </View>
 
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 12, paddingRight: 16 }}
-            >
-              {filteredCards.map((card) => (
-                <CreditCardVisual
-                  key={card.id}
-                  account={card}
-                  onPress={() => router.push(`/accounts/${card.id}` as any)}
-                  onPayPress={() =>
-                    router.push(`/transactions/new?type=TRANSFER&toAccountId=${card.id}` as any)
-                  }
-                />
-              ))}
-              {creditCards.length === 0 ? (
-                <Pressable
-                  onPress={() => openCreateModal('CREDIT_CARD')}
-                  style={[
-                    styles.plusTile,
-                    {
-                      width: 260,
-                      flexDirection: 'row',
-                      gap: 10,
-                      backgroundColor: theme.brandSoft,
-                      borderColor: theme.border,
-                      borderStyle: 'dashed',
-                    },
-                  ]}
-                >
-                  <Plus size={22} color={theme.brand} />
-                  <Text style={{ color: theme.brand, fontFamily: theme.font('800'), fontSize: 13.5 }}>
-                    Agregar tarjeta de crédito
-                  </Text>
-                </Pressable>
-              ) : null}
-            </ScrollView>
+            {filteredCards.length > 0 ? (
+              <AccountStack
+                accounts={filteredCards}
+                onOpen={(card) => router.push(`/accounts/${card.id}` as any)}
+                onPay={(card) => router.push(`/transactions/new?type=TRANSFER&toAccountId=${card.id}` as any)}
+              />
+            ) : creditCards.length === 0 ? (
+              <Pressable
+                onPress={() => openCreateModal('CREDIT_CARD')}
+                style={[
+                  styles.plusTile,
+                  { flexDirection: 'row', gap: 10, backgroundColor: theme.brandSoft, borderColor: theme.border, borderStyle: 'dashed' },
+                ]}
+              >
+                <Plus size={22} color={theme.brand} />
+                <Text style={{ color: theme.brand, fontFamily: theme.font('800'), fontSize: 13.5 }}>
+                  Agregar tarjeta de crédito
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
 
           {/* Regular Accounts List */}
@@ -312,50 +275,7 @@ export default function AccountsScreen() {
                 description="Prueba con otro término o limpia el filtro actual."
               />
             ) : (
-              filteredRegular.map((acc) => {
-                const Icon = TYPE_ICONS[acc.accountType] || Wallet;
-                const accColor = acc.color || theme.brand;
-                return (
-                  <Pressable
-                    key={acc.id}
-                    onPress={() => router.push(`/accounts/${acc.id}` as any)}
-                  >
-                    <PremiumCard padding={14}>
-                      <View style={styles.accRow}>
-                        <View
-                          style={[
-                            styles.accIcon,
-                            {
-                              backgroundColor: alphaHex(accColor, theme.isDark ? 0.24 : 0.14),
-                              borderRadius: theme.iconRadius,
-                            },
-                          ]}
-                        >
-                          <Icon size={20} color={accColor} />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={{ color: theme.text, fontFamily: theme.font('800'), fontSize: theme.sp(14.5) }}>
-                            {acc.name}
-                          </Text>
-                          <Text style={{ color: theme.textMuted, fontFamily: theme.font('600'), fontSize: 11.5 }}>
-                            {acc.bankName || acc.accountType} · {acc.currencyCode}
-                          </Text>
-                        </View>
-                        <Text
-                          style={{
-                            color: Number(acc.currentBalance) >= 0 ? theme.text : theme.expense,
-                            fontFamily: theme.font('800'),
-                            fontSize: theme.sp(15.5),
-                            fontVariant: ['tabular-nums'],
-                          }}
-                        >
-                          {formatMaskedMoney(acc.currentBalance, acc.currencyCode)}
-                        </Text>
-                      </View>
-                    </PremiumCard>
-                  </Pressable>
-                );
-              })
+              <AccountStack accounts={filteredRegular} allAccounts={accounts} onOpen={(acc) => router.push(`/accounts/${acc.id}` as any)} />
             )}
           </View>
         </View>
@@ -402,12 +322,6 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   searchInput: { flex: 1, paddingVertical: 2 },
-  filterChip: {
-    paddingHorizontal: 13,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   sectionAddBtn: {
     flexDirection: 'row',
@@ -420,13 +334,10 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   plusTile: {
-    width: 68,
-    height: 174,
+    height: 110,
     borderRadius: 24,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  accRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  accIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic"
 import { NextResponse } from "next/server"
 import * as z from "zod"
 import { createClient } from "@/lib/supabase/server"
+import { actionDraftSchema, buildProposal } from "@/lib/ai/actions"
 import {
     expenseSchema,
     interpret,
@@ -15,11 +16,18 @@ import {
     inferCategoryFromText,
     parseNaturalRuleToStructure,
 } from "@/lib/server/bank-email-parser"
+import { executeAction, findPaymentAccount } from "@/lib/server/chat-actions"
 import { loadActiveRules } from "@/lib/server/memory-rules"
 import { loadAssistantContext } from "@/lib/server/assistant-context"
 import { isRateLimited, parseAudio } from "@/lib/server/ai-guard"
 import { ingestTransaction } from "@/lib/services/ingest-service"
 import { getDayDateRangeInTimezone } from "@/lib/timezone"
+
+const historySchema = z
+    .array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().transform((t) => t.slice(0, 300)) }))
+    .max(20)
+    .transform((items) => items.slice(-4))
+    .catch([])
 
 const confirmSchema = z.discriminatedUnion("kind", [
     z.object({
@@ -27,6 +35,9 @@ const confirmSchema = z.discriminatedUnion("kind", [
         draft: expenseSchema.extend({
             id: z.string().uuid(),
             profileScope: z.enum(["PERSONAL", "BUSINESS"]).default("PERSONAL"),
+            documentKind: z.string().max(20).optional(),
+            documentNumber: z.string().max(80).optional(),
+            supplier: z.string().max(120).optional(),
         }),
     }),
     z.object({
@@ -40,6 +51,9 @@ const confirmSchema = z.discriminatedUnion("kind", [
             targetProfile: z.enum(["UNDEFINED", "PERSONAL", "BUSINESS"]),
         }),
     }),
+    ...(["budget", "goal", "reminder", "account"] as const).map((kind) =>
+        z.object({ kind: z.literal(kind), draft: actionDraftSchema })
+    ),
 ])
 
 type Supabase = Awaited<ReturnType<typeof createClient>>
@@ -52,7 +66,13 @@ function transactionDate(day: string | null, today: string) {
 async function confirmTransaction(
     supabase: Supabase,
     userId: string,
-    draft: ExpenseDraftData & { id: string; profileScope: "PERSONAL" | "BUSINESS" }
+    draft: ExpenseDraftData & {
+        id: string
+        profileScope: "PERSONAL" | "BUSINESS"
+        documentKind?: string
+        documentNumber?: string
+        supplier?: string
+    }
 ) {
     const context = await loadAssistantContext(supabase, userId)
     const { count } = await supabase
@@ -74,7 +94,12 @@ async function confirmTransaction(
         category: { name: draft.categoryName },
         tags: [draft.profileScope === "BUSINESS" ? "Empresa" : "Personal", "Lumio AI"],
         profileScope: draft.profileScope,
-        metadata: { mode: "AI_CHAT" },
+        metadata: {
+            mode: "AI_CHAT",
+            documentKind: draft.documentKind,
+            documentNumber: draft.documentNumber,
+            supplier: draft.supplier,
+        },
         allowAccountFallback: true,
         // Solo se crea una cuenta si el usuario aún no tiene ninguna
         createAccount: count
@@ -85,7 +110,7 @@ async function confirmTransaction(
                   initial_balance: 0,
                   current_balance: 0,
                   icon: "wallet",
-                  color: "#7C3AED",
+                  color: "#0032A8",
                   is_active: true,
               },
     })
@@ -156,6 +181,11 @@ export async function POST(req: Request) {
             if (parsed.data.kind === "transaction") {
                 return NextResponse.json(await confirmTransaction(supabase, user.id, parsed.data.draft))
             }
+            if (parsed.data.kind !== "rule") {
+                const { today } = await loadAssistantContext(supabase, user.id)
+                const draft = { ...(parsed.data as any).draft, kind: parsed.data.kind }
+                return NextResponse.json(await executeAction(supabase, user.id, draft, today))
+            }
             const rule = parsed.data.rule
             const { error } = await supabase.from("memory_rules").insert({
                 user_id: user.id,
@@ -188,6 +218,7 @@ export async function POST(req: Request) {
             audio: audio || undefined,
             today: context.today,
             categories: context.categories,
+            history: historySchema.parse(body?.history ?? []),
         })
         const said = result.transcript || text
         const transcript = audio ? result.transcript : undefined
@@ -231,6 +262,27 @@ export async function POST(req: Request) {
             })
         }
 
+        if (result.intent === "create" && result.create) {
+            const account =
+                result.create.kind === "reminder"
+                    ? await findPaymentAccount(supabase, user.id, result.create.currency)
+                    : null
+            const built = buildProposal(result.create, {
+                today: context.today,
+                accountId: account?.id,
+                accountName: account?.name,
+            })
+            if ("ask" in built) {
+                return NextResponse.json({ actionType: "INFO", transcript, reply: built.ask })
+            }
+            return NextResponse.json({
+                actionType: "CONFIRM_ACTION",
+                transcript,
+                reply: "¿Lo creo así?",
+                proposal: built.proposal,
+            })
+        }
+
         if (result.intent === "rule") {
             const parsed =
                 parseNaturalRuleToStructure(said) ||
@@ -268,7 +320,7 @@ export async function POST(req: Request) {
             transcript,
             reply:
                 result.reply ||
-                "Puedes decirme un gasto, preguntarme cuánto gastaste o crear una regla de categorías.",
+                "Puedes decirme un gasto, preguntarme cuánto gastaste o pedirme crear un presupuesto, meta, recordatorio, cuenta o regla.",
         })
     } catch (error: any) {
         if (error?.digest === "DYNAMIC_SERVER_USAGE" || String(error).includes("Dynamic server usage")) {

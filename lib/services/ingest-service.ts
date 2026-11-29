@@ -55,7 +55,7 @@ async function resolveCategoryId(supabase: SupabaseClient, input: IngestInput) {
             user_id: input.userId,
             name: input.category.name,
             icon: input.category.icon || "tag",
-            color: input.category.color || "#7C3AED",
+            color: input.category.color || "#0032A8",
         })
         .select("id")
         .single()

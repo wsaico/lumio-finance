@@ -70,6 +70,10 @@ interface SettingsState {
   currencyCode: string;
   setCurrencyCode: (c: string) => void;
 
+  // PERSONAL O EMPRESA
+  activeScope: 'PERSONAL' | 'BUSINESS';
+  setActiveScope: (scope: 'PERSONAL' | 'BUSINESS') => void;
+
   // PRESUPUESTOS & OBJETIVOS
   budgetTotalType: 'remaining' | 'spent' | 'percentage';
   setBudgetTotalType: (t: 'remaining' | 'spent' | 'percentage') => void;
@@ -150,9 +154,10 @@ const USER_DEFAULT_PREFS = {
   timezone: 'America/Lima',
   numberFormat: '1,234.56',
   currencyCode: 'PEN',
+  activeScope: 'PERSONAL' as 'PERSONAL' | 'BUSINESS',
   budgetTotalType: 'remaining' as const,
   goalTotalType: 'remaining' as const,
-  accentColor: '#5B35D5',
+  accentColor: '#0032A8',
   hasCustomAccent: false,
   materialYou: false,
   iconStyle: 'rounded' as IconStyle,
@@ -203,6 +208,7 @@ export const useSettingsStore = create<SettingsState>()(
       setTimezone: (timezone) => set({ timezone }),
       setNumberFormat: (numberFormat) => set({ numberFormat }),
       setCurrencyCode: (currencyCode) => set({ currencyCode }),
+      setActiveScope: (activeScope) => set({ activeScope }),
 
       setBudgetTotalType: (budgetTotalType) => set({ budgetTotalType }),
       setGoalTotalType: (goalTotalType) => set({ goalTotalType }),

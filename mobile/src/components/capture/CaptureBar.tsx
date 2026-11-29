@@ -1,4 +1,3 @@
-import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Keyboard, MessageCircle, Mic, ScanLine } from 'lucide-react-native';
@@ -57,7 +56,7 @@ export function CaptureBar() {
             borderRadius: 24,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: theme.brand,
+            backgroundColor: theme.coral,
           }}
         >
           <Mic size={22} color="#FFFFFF" />

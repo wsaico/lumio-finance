@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ArrowLeftRight, Home, Target, Wallet } from "lucide-react"
+import { ArrowLeftRight, Home, LayoutGrid, Wallet } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export function MobileNav() {
@@ -19,7 +19,7 @@ export function MobileNav() {
         { label: "Inicio", icon: Home, href: "/dashboard" },
         { label: "Movimientos", icon: ArrowLeftRight, href: "/dashboard/transactions" },
         { label: "Cuentas", icon: Wallet, href: "/dashboard/accounts" },
-        { label: "Plan", icon: Target, href: "/dashboard/budgets" },
+        { label: "Más", icon: LayoutGrid, href: "/dashboard/more" },
     ]
 
     return (

@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
@@ -237,7 +238,7 @@ export default function SavingsGoalsScreen() {
                         goalType: 'EMERGENCY',
                         targetAmount: suggestedEmergencyTarget,
                         priority: 'HIGH',
-                        color: '#5B35D5',
+                        color: '#0032A8',
                         description: 'Respaldo equivalente a 3 meses de gastos esenciales.',
                       });
                       setFormOpen(true);
@@ -619,7 +620,7 @@ export default function SavingsGoalsScreen() {
         isLoading={deleteGoal.isPending}
         onConfirm={async () => {
           if (deleteGoalTarget) {
-            await deleteGoal.mutateAsync(deleteGoalTarget.id);
+            if (!(await attempt(deleteGoal.mutateAsync(deleteGoalTarget.id)))) return;
             setDeleteGoalTarget(null);
           }
         }}

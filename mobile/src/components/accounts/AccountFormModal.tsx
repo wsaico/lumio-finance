@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import { Chip } from '@/components/ui/kit';
+import { useScope } from '@/hooks/useScope';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { getDefaultEntityForCountry } from '@/lib/banks';
@@ -39,7 +41,7 @@ export function AccountFormModal({
   const [currency, setCurrency] = useState(defaultCurrency);
   const [balance, setBalance] = useState('0');
   const [bankName, setBankName] = useState('');
-  const [color, setColor] = useState('#5B35D5');
+  const [color, setColor] = useState('#0032A8');
   const [hasCustomEntity, setHasCustomEntity] = useState(false);
   const [creditLimit, setCreditLimit] = useState('5000');
   const [usedBalance, setUsedBalance] = useState('0');
@@ -97,6 +99,12 @@ export function AccountFormModal({
     }
   };
 
+  const active = useScope();
+  const [owner, setOwner] = useState<'PERSONAL' | 'BUSINESS'>(initialAccount?.profileScope || active.scope);
+  useEffect(() => {
+    if (open) setOwner(initialAccount?.profileScope || active.scope);
+  }, [open, initialAccount, active.scope]);
+
   const isCard = type === 'CREDIT_CARD';
   const saving = createAccount.isPending || updateAccount.isPending;
 
@@ -110,6 +118,7 @@ export function AccountFormModal({
       type,
       currency,
       color,
+      profileScope: owner,
       icon: isCard ? 'credit-card' : type === 'CASH' ? 'banknote' : 'wallet',
       bankName: type === 'CASH' ? 'Efectivo' : bankName.trim() || 'Cuenta',
     };
@@ -194,6 +203,13 @@ export function AccountFormModal({
           style={[styles.input, { backgroundColor: theme.muted, borderColor: theme.border, color: theme.text, fontFamily: theme.font('700') }]}
         />
       </View>
+
+      {active.business ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Chip label="Personal" selected={owner === 'PERSONAL'} onPress={() => setOwner('PERSONAL')} />
+          <Chip label={active.business.name} selected={owner === 'BUSINESS'} onPress={() => setOwner('BUSINESS')} />
+        </View>
+      ) : null}
 
       {type !== 'CASH' ? (
         <PremiumEntityPicker

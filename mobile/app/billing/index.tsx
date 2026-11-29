@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   Image,
   Linking,
@@ -175,7 +175,7 @@ export default function BillingScreen() {
 
           <View style={styles.heroBanner}>
             <View style={styles.badgePill}>
-              <Crown size={14} color="#FFB085" />
+              <Crown size={14} color="#FF9C73" />
               <Text style={{ color: '#FFFFFF', fontFamily: theme.font('800'), fontSize: 11.5 }}>
                 {isTrial
                   ? `Prueba gratuita · ${trialDaysRemaining} días restantes`
@@ -296,7 +296,7 @@ export default function BillingScreen() {
                       <View key={idx} style={styles.featRow}>
                         <Check
                           size={14}
-                          color={isPopular ? '#FFB085' : theme.income}
+                          color={isPopular ? '#FF9C73' : theme.income}
                           strokeWidth={2.6}
                         />
                         <Text

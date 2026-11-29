@@ -18,7 +18,6 @@ import { useBalanceValidation } from "@/hooks/useBalanceValidation"
 import { getCurrencySymbol } from "@/lib/currencies"
 import { cn, formatAccountPillName } from "@/lib/utils"
 import { DollarSign, Wallet, AlertCircle, Check, Loader2 } from "lucide-react"
-import { toast } from "sonner"
 import { showAppToast } from "@/components/ui/app-alert-toast"
 
 interface PaymentModalProps {
@@ -87,7 +86,6 @@ export function PaymentModal({ open, onClose, onSubmit, loan, isLoading }: Payme
     const filteredAccounts = (accounts as any[]).filter(
         (acc) => acc.currencyCode === loan?.currencyCode
     )
-    const displayAccounts = filteredAccounts.length > 0 ? filteredAccounts : (accounts as any[])
 
     // Initialize ONCE per modal open + loan.id (never resets on parent re-render or isLoading change!)
     useEffect(() => {
@@ -106,9 +104,7 @@ export function PaymentModal({ open, onClose, onSubmit, loan, isLoading }: Payme
         const suggestedAmount = loan.nextInstallment
             ? loan.nextInstallment.amount
             : loan.outstandingBalance
-        const matchingAcc =
-            (accounts as any[]).find((acc) => acc.currencyCode === loan.currencyCode) ||
-            (accounts as any[])[0]
+        const matchingAcc = (accounts as any[]).find((acc) => acc.currencyCode === loan.currencyCode)
 
         setFormData({
             paymentAmount: suggestedAmount,
@@ -126,9 +122,7 @@ export function PaymentModal({ open, onClose, onSubmit, loan, isLoading }: Payme
     // If accounts load slightly after modal opens and no accountId was selected yet
     useEffect(() => {
         if (open && loan && !formData.accountId && (accounts as any[]).length > 0) {
-            const matchingAcc =
-                (accounts as any[]).find((acc) => acc.currencyCode === loan.currencyCode) ||
-                (accounts as any[])[0]
+            const matchingAcc = (accounts as any[]).find((acc) => acc.currencyCode === loan.currencyCode)
             if (matchingAcc) {
                 setFormData((prev) => ({
                     ...prev,
@@ -244,8 +238,8 @@ export function PaymentModal({ open, onClose, onSubmit, loan, isLoading }: Payme
                     className={cn(
                         "p-5 text-white shrink-0 bg-gradient-to-br",
                         isReceivable
-                            ? "from-indigo-600 via-blue-600 to-indigo-700"
-                            : "from-amber-500 via-orange-500 to-rose-500"
+                            ? "from-primary to-primary"
+                            : "from-brand-orange to-highlight"
                     )}
                 >
                     <DialogHeader className="text-left">
@@ -280,7 +274,7 @@ export function PaymentModal({ open, onClose, onSubmit, loan, isLoading }: Payme
                             <span
                                 className={cn(
                                     "absolute left-4 top-1/2 -translate-y-1/2 text-xl font-black pointer-events-none",
-                                    isReceivable ? "text-indigo-600" : "text-amber-500"
+                                    isReceivable ? "text-primary" : "text-brand-orange"
                                 )}
                             >
                                 {symbol}
@@ -355,7 +349,7 @@ export function PaymentModal({ open, onClose, onSubmit, loan, isLoading }: Payme
                             {isReceivable ? "Cuenta donde ingresa" : "Cuenta desde donde pagas"}
                         </Label>
                         <div className="flex flex-wrap gap-1.5">
-                            {displayAccounts.map((acc: any) => {
+                            {filteredAccounts.map((acc: any) => {
                                 const selected = formData.accountId === acc.id
                                 return (
                                     <button
@@ -375,8 +369,8 @@ export function PaymentModal({ open, onClose, onSubmit, loan, isLoading }: Payme
                                             "px-3 py-1.5 rounded-full text-xs font-bold border transition-all active:scale-95",
                                             selected
                                                 ? isReceivable
-                                                    ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
-                                                    : "bg-amber-500 text-white border-amber-500 shadow-sm"
+                                                    ? "bg-primary text-white border-primary shadow-sm"
+                                                    : "bg-brand-orange text-white border-brand-orange shadow-sm"
                                                 : "bg-muted/40 text-foreground border-border/60 hover:border-primary/40"
                                         )}
                                     >
@@ -385,6 +379,16 @@ export function PaymentModal({ open, onClose, onSubmit, loan, isLoading }: Payme
                                 )
                             })}
                         </div>
+
+                        {filteredAccounts.length === 0 && (
+                            <p className="rounded-2xl bg-muted/50 px-3.5 py-2.5 text-xs font-semibold text-muted-foreground">
+                                No tienes cuentas en {loan.currencyCode}.{" "}
+                                <a href="/dashboard/accounts" className="font-extrabold text-primary underline">
+                                    Crea una
+                                </a>{" "}
+                                para registrar este {isReceivable ? "cobro" : "pago"}.
+                            </p>
+                        )}
 
                         {selectedAccount && (
                             <div className="rounded-2xl bg-muted/40 border border-border/60 px-3.5 py-2.5 flex items-center justify-between text-xs">
@@ -482,8 +486,8 @@ export function PaymentModal({ open, onClose, onSubmit, loan, isLoading }: Payme
                             className={cn(
                                 "h-11 rounded-2xl font-black flex-[1.6] text-white shadow-lg gap-1.5",
                                 isReceivable
-                                    ? "bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/25"
-                                    : "bg-amber-500 hover:bg-amber-600 shadow-amber-500/25"
+                                    ? "bg-primary hover:bg-primary shadow-primary/25"
+                                    : "bg-brand-orange hover:bg-highlight shadow-brand-orange/25"
                             )}
                         >
                             {isLoading ? (

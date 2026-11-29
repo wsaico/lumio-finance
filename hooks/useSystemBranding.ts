@@ -1,6 +1,5 @@
 "use client"
 
-import * as React from "react"
 import { useQuery } from "@tanstack/react-query"
 import type { PlanDefinition } from "@/lib/entitlements"
 import type { PaymentConfig } from "@/lib/server/system-settings"
@@ -24,7 +23,7 @@ const DEFAULT_BRANDING: SystemBranding = {
     logoLightUrl: "/icons/icon-light.png",
     logoDarkUrl: "/icons/icon-dark.png",
     logoWhiteUrl: "/icons/icon-white.png",
-    primaryColor: "#7C3AED",
+    primaryColor: "#0032A8",
     defaultCurrency: "PEN",
     trialDays: 15,
     plans: [],

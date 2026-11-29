@@ -1,4 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { ScopeSwitch } from '@/components/business/ScopeSwitch';
+import { useScope } from '@/hooks/useScope';
+import { useMemo, useState } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -20,6 +23,7 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
+import { CurrencySettingsCard } from '@/components/currency/CurrencySettingsCard';
 import { TopAppHeader } from '@/components/navigation/TopAppHeader';
 import { PremiumCard } from '@/components/ui/PremiumCard';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
@@ -73,7 +77,12 @@ export default function BudgetsScreen() {
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Budget | null>(null);
 
-  const { budgets, isLoading, refetch, deleteBudget } = useBudget(year, month, { activeOnly: true });
+  const { budgets: allBudgets, isLoading, refetch, deleteBudget } = useBudget(year, month, { activeOnly: true });
+  const { scope } = useScope();
+  const budgets = useMemo(
+    () => allBudgets.filter((b: any) => (b.profileScope || 'PERSONAL') === scope),
+    [allBudgets, scope]
+  );
   const analysisQuery = useFinancialAnalysis({
     period: '6m',
     type: 'EXPENSE',
@@ -283,12 +292,12 @@ export default function BudgetsScreen() {
             <View style={[styles.divider, { backgroundColor: 'rgba(255,255,255,0.14)' }]} />
 
             <View style={styles.metricRow}>
-              <Text style={[styles.metricLabel, { color: '#FFB085' }]}>Gastado</Text>
+              <Text style={[styles.metricLabel, { color: '#FF9C73' }]}>Gastado</Text>
               <AnimatedNumber
                 value={totals.totalSpent}
                 currencyCode={baseCurrency}
                 hidden={!isBalanceVisible}
-                style={[styles.metricValue, { color: '#FFB085', fontFamily: theme.font('800') }]}
+                style={[styles.metricValue, { color: '#FF9C73', fontFamily: theme.font('800') }]}
               />
             </View>
             <View style={[styles.divider, { backgroundColor: 'rgba(255,255,255,0.14)' }]} />
@@ -330,6 +339,10 @@ export default function BudgetsScreen() {
               </LinearGradient>
             </Pressable>
           </PremiumCard>
+
+          <ScopeSwitch />
+
+          <CurrencySettingsCard />
 
           {/* Filter Control */}
           <SegmentedControl
@@ -505,7 +518,7 @@ export default function BudgetsScreen() {
         isLoading={deleteBudget.isPending}
         onConfirm={async () => {
           if (deleteTarget) {
-            await deleteBudget.mutateAsync(deleteTarget.id);
+            if (!(await attempt(deleteBudget.mutateAsync(deleteTarget.id)))) return;
             setDeleteTarget(null);
           }
         }}

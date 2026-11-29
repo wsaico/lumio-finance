@@ -6,8 +6,6 @@ import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import { useQueryClient } from "@tanstack/react-query"
 import {
-    AlertTriangle,
-    ArrowUpRight,
     Bell,
     Calculator,
     Calendar,
@@ -33,7 +31,6 @@ import {
     LayoutGrid,
     ListFilter,
     Loader2,
-    Lock,
     Moon,
     Monitor as MonitorIcon,
     Palette,
@@ -41,7 +38,6 @@ import {
     PenTool,
     PieChart,
     PiggyBank,
-    Plus,
     RefreshCw,
     RotateCcw,
     ShieldCheck,
@@ -53,7 +49,6 @@ import {
     Trash2,
     Type,
     Upload,
-    User,
     Vibrate,
     Wallet,
     Zap,
@@ -945,10 +940,24 @@ export function LocalizationSettingsSection() {
     const { formatMoney } = useFormat()
     const { mutateProfile } = useUser()
 
+    const [currencyAsk, setCurrencyAsk] = useState<string | null>(null)
+
+    const applyCurrency = async (code: string) => {
+        store.setCurrencyCode(code)
+        await fetch("/api/user/preferences", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ base_currency: code }),
+        }).catch(() => null)
+        await mutateProfile()
+        toast.success(`Tu moneda principal ahora es ${code}`, {
+            description: "Los montos que ya registraste conservan su moneda; no se convierten.",
+        })
+    }
+
     const handleCountryChange = async (code: string) => {
         const region = getRegionByCountry(code)
         store.setCountryCode(region.code)
-        store.setCurrencyCode(region.currencyCode)
         store.setTimezone(region.timezone)
         store.setNumberFormat(region.numberFormat)
 
@@ -957,19 +966,32 @@ export function LocalizationSettingsSection() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 country_code: region.code,
-                base_currency: region.currencyCode,
                 timezone: region.timezone,
             }),
         }).catch(() => null)
         await mutateProfile()
 
         toast.success(`Región actualizada a ${region.name}`, {
-            description: `Moneda ${region.currencyCode} y zona horaria ${region.timezone} sincronizadas.`,
+            description: `Zona horaria ${region.timezone}. Tu moneda sigue siendo ${store.currencyCode}.`,
         })
+        if (region.currencyCode !== store.currencyCode) setCurrencyAsk(region.currencyCode)
     }
 
     return (
         <div className="space-y-6">
+            <ConfirmAlertModal
+                open={Boolean(currencyAsk)}
+                onOpenChange={(open) => !open && setCurrencyAsk(null)}
+                variant="info"
+                title={`¿Usar ${currencyAsk} como moneda principal?`}
+                description={`Hoy es ${store.currencyCode}. Los montos que ya registraste conservan su moneda; no se convierten.`}
+                confirmLabel={`Cambiar a ${currencyAsk}`}
+                onConfirm={async () => {
+                    const code = currencyAsk!
+                    setCurrencyAsk(null)
+                    await applyCurrency(code)
+                }}
+            />
             <SettingsSection title="País, Moneda y Zona Horaria">
                 <SettingsGroupCard>
                     <SettingsRow

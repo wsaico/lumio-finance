@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { useAccounts } from '@/hooks/useAccounts';
@@ -28,11 +29,11 @@ export function AdjustBalanceModal({
 
   const handleSave = async () => {
     if (!account) return;
-    await adjustBalance.mutateAsync({
+    if (!(await attempt(adjustBalance.mutateAsync({
       id: account.id,
       newInitialBalance: parseFloat(val) || 0,
       reason: reason.trim() || 'Ajuste desde móvil',
-    });
+    })))) return;
     onClose();
   };
 

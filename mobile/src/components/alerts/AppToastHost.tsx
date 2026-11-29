@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import {
   Platform,
   Pressable,
@@ -42,9 +42,9 @@ const VARIANT_META: Record<
   }
 > = {
   premium: {
-    bar: ['#FBBF24', '#5B35D5'],
-    badgeGradient: ['#F59E0B', '#5B35D5'],
-    ctaBg: '#FF7A33',
+    bar: ['#FBBF24', '#0032A8'],
+    badgeGradient: ['#F59E0B', '#0032A8'],
+    ctaBg: '#FF5000',
     Icon: Crown,
   },
   error: {
@@ -66,9 +66,9 @@ const VARIANT_META: Record<
     Icon: CheckCircle2,
   },
   info: {
-    bar: ['#38BDF8', '#5B35D5'],
-    badgeGradient: ['#0EA5E9', '#5B35D5'],
-    ctaBg: '#5B35D5',
+    bar: ['#38BDF8', '#0032A8'],
+    badgeGradient: ['#0EA5E9', '#0032A8'],
+    ctaBg: '#0032A8',
     Icon: Info,
   },
 };

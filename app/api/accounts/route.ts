@@ -28,6 +28,7 @@ const accountSchema = z.object({
     cardNetwork: z.string().optional(),
     interestRateAnnual: z.number().optional(),
     minPaymentPercent: z.number().optional(),
+    profileScope: z.enum(['PERSONAL', 'BUSINESS']).optional(),
 })
 
 // Mappers moved to @/lib/mappers
@@ -125,7 +126,8 @@ export async function POST(req: Request) {
             custom_bank_name: parsed.customBankName,
             exclude_from_stats: parsed.excludeFromStats || false,
             archived: parsed.archived || false,
-            is_active: true
+            is_active: true,
+            profile_scope: parsed.profileScope || 'PERSONAL'
         }
 
         // Add credit card fields if type is CREDIT_CARD

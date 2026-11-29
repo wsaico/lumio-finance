@@ -5,6 +5,7 @@ import { useSettingsStore } from "@/hooks/useSettingsStore"
 import { useSystemBranding } from "@/hooks/useSystemBranding"
 import { createClient } from "@/lib/supabase/client"
 import { FONT_STACKS } from "@/lib/appearance"
+import { resolveBrand } from "@/lib/brand"
 import { getRegionByCountry } from "@/lib/regions"
 
 /**
@@ -19,10 +20,8 @@ export function SettingsEffects() {
 
     // Color de marca: prioridad color global de Admin salvo que el usuario personalice el suyo
     useEffect(() => {
-        const color =
-            (store.hasCustomAccent ? store.accentColor : branding.primaryColor) ||
-            store.accentColor ||
-            "#7C3AED"
+        // Sin elección propia manda el color de Admin; los violetas antiguos pasan a azul
+        const color = store.hasCustomAccent ? store.accentColor : resolveBrand(branding.primaryColor)
         document.documentElement.style.setProperty("--brand", color)
     }, [store.hasCustomAccent, store.accentColor, branding.primaryColor])
 

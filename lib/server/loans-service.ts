@@ -71,6 +71,18 @@ async function findOrCreateCategory(
     return created?.id || null
 }
 
+function currencyMismatch(accountName: string, accountCurrency: string, loanCurrency: string) {
+    return {
+        error: {
+            status: 400,
+            body: {
+                error: 'La moneda no coincide',
+                details: `La cuenta "${accountName}" es en ${accountCurrency} y el préstamo en ${loanCurrency}. Elige una cuenta en ${loanCurrency}.`,
+            },
+        },
+    }
+}
+
 function getTableName(kind: LoanKind) {
     return kind === 'RECEIVABLE' ? 'accounts_receivable' : 'accounts_payable'
 }
@@ -130,6 +142,11 @@ export async function createLoanAccount(
         return {
             error: { status: 404, body: { error: 'Cuenta no encontrada' } },
         }
+    }
+
+    // Sin esto, prestar US$ 100 desde una cuenta en soles descontaba S/ 100
+    if (accountData.currency_code !== validated.currencyCode) {
+        return currencyMismatch(accountData.name, accountData.currency_code, validated.currencyCode)
     }
 
     const currentBalance = Number(accountData.current_balance || 0)
@@ -300,13 +317,17 @@ export async function registerLoanPayment(
     // 2. Verify account ownership & balance (for payable outflows)
     const { data: account, error: accError } = await supabase
         .from('accounts')
-        .select('id, current_balance, name')
+        .select('id, current_balance, name, currency_code')
         .eq('id', validated.accountId)
         .eq('user_id', userId)
         .single()
 
     if (accError || !account) {
         return { error: { status: 404, body: { error: 'Cuenta no encontrada' } } }
+    }
+
+    if (account.currency_code !== loan.currency_code) {
+        return currencyMismatch(account.name, account.currency_code, loan.currency_code)
     }
 
     const currentAccBalance = Number(account.current_balance || 0)

@@ -6,7 +6,6 @@ import {
     Calculator,
     CreditCard,
     Settings,
-    PlusCircle,
     BarChart3,
     ArrowRightLeft,
     Search,
@@ -176,7 +175,7 @@ function CommandSearchContent({
                 label: "Transferir / Pagar Tarjeta",
                 subtitle: "Mover saldo entre cuentas o abonar tarjeta",
                 icon: ArrowRightLeft,
-                iconCls: "bg-indigo-500/12 text-indigo-500",
+                iconCls: "bg-primary/12 text-primary",
                 shortcut: "T",
                 keywords: "transferir pagar tarjeta movimiento entre cuentas",
                 onRun: () => router.push("/dashboard/transactions/new?type=TRANSFER"),
@@ -442,7 +441,7 @@ function CommandSearchContent({
                                             isIncome
                                                 ? "bg-emerald-500/12 text-emerald-500"
                                                 : isTransfer
-                                                  ? "bg-indigo-500/12 text-indigo-500"
+                                                  ? "bg-primary/12 text-primary"
                                                   : "bg-rose-500/12 text-rose-500"
                                         )}
                                     >
@@ -469,7 +468,7 @@ function CommandSearchContent({
                                             isIncome
                                                 ? "text-emerald-600 dark:text-emerald-400"
                                                 : isTransfer
-                                                  ? "text-indigo-600 dark:text-indigo-400"
+                                                  ? "text-primary dark:text-primary"
                                                   : "text-rose-500"
                                         )}
                                     >
@@ -509,8 +508,8 @@ function CommandSearchContent({
                                     <div
                                         className="h-9 w-9 rounded-xl flex items-center justify-center mr-3 shrink-0 border border-border/50"
                                         style={{
-                                            backgroundColor: `${acc.color || "#7c3aed"}18`,
-                                            color: acc.color || "#7c3aed",
+                                            backgroundColor: `${acc.color || "#0032A8"}18`,
+                                            color: acc.color || "#0032A8",
                                         }}
                                     >
                                         {isCard ? (

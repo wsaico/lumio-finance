@@ -1,25 +1,19 @@
 "use client"
 
+import { resolveBrand } from "@/lib/brand"
 import React, { useState } from "react"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import {
     ArrowRight,
-    BarChart3,
-    Calculator,
     Check,
     CreditCard,
-    FileSpreadsheet,
     Globe,
     HandCoins,
-    Lock,
     PieChart,
     Plus,
-    Repeat,
-    ShieldCheck,
     Sparkles,
     Target,
-    Wallet,
     ChevronDown,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -108,7 +102,7 @@ export function LandingPage({ settings, plans, isAuthenticated }: LandingPagePro
     const [currency, setCurrency] = useState<"PEN" | "USD">("PEN")
     const [openFaq, setOpenFaq] = useState<number | null>(0)
 
-    const brandColor = settings.primary_color || "#7C3AED"
+    const brandColor = resolveBrand(settings.primary_color)
     const appName = settings.app_name || "Lumio Finance"
     const shortName = appName.split(" ")[0] || "Lumio"
 

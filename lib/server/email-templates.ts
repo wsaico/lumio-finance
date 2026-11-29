@@ -1,3 +1,5 @@
+import { resolveBrand } from "@/lib/brand"
+
 export type EmailTemplateId =
     | "OTP_VERIFICATION"
     | "CONFIRM_SIGNUP"
@@ -224,7 +226,7 @@ function wrapEmailLayout(params: {
         secondaryNote,
         footerNote,
     } = params
-    const color = brand.primaryColor || "#7C3AED"
+    const color = resolveBrand(brand.primaryColor)
     const logoUrl = resolveEmailLogoUrl(brand.logoUrl, brand.siteUrl)
 
     const badgeStyles: Record<
@@ -271,12 +273,12 @@ function wrapEmailLayout(params: {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background-color:#FFFFFF;border-radius:24px;overflow:hidden;border:1px solid #E2E8F0;box-shadow:0 20px 44px -24px rgba(15,23,42,0.18);">
           <!-- Top Accent Bar -->
           <tr>
-            <td style="height:4px;background:linear-gradient(90deg, ${color} 0%, #A855F7 55%, #38BDF8 100%);background-color:${color};font-size:0;line-height:0;">&nbsp;</td>
+            <td style="height:4px;background:linear-gradient(90deg, ${color} 0%, #1A4BC4 55%, #38BDF8 100%);background-color:${color};font-size:0;line-height:0;">&nbsp;</td>
           </tr>
 
           <!-- Luxury Dark Fintech Header -->
           <tr>
-            <td style="background:linear-gradient(135deg, #0B0A1A 0%, #1B1438 60%, #2E1065 100%);background-color:#0F0D24;padding:28px 36px;">
+            <td style="background:linear-gradient(135deg, #0B0A1A 0%, #1B1438 60%, #00164A 100%);background-color:#0F0D24;padding:28px 36px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                 <tr>
                   <td style="vertical-align:middle;">
@@ -285,7 +287,7 @@ function wrapEmailLayout(params: {
                         <td style="vertical-align:middle;padding-right:12px;">
                           <table role="presentation" cellpadding="0" cellspacing="0">
                             <tr>
-                              <td align="center" valign="middle" width="42" height="42" style="width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg, ${color} 0%, #A855F7 100%);background-color:${color};box-shadow:0 6px 16px rgba(124,58,237,0.45);text-align:center;vertical-align:middle;">
+                              <td align="center" valign="middle" width="42" height="42" style="width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg, ${color} 0%, #1A4BC4 100%);background-color:${color};box-shadow:0 6px 16px rgba(124,58,237,0.45);text-align:center;vertical-align:middle;">
                                 <img src="${logoUrl}" alt="${brand.appName}" width="26" height="26" style="display:block;margin:0 auto;width:26px;height:26px;border:0;outline:none;text-decoration:none;" />
                               </td>
                             </tr>
@@ -293,7 +295,7 @@ function wrapEmailLayout(params: {
                         </td>
                         <td style="vertical-align:middle;">
                           <span style="display:block;font-size:18px;font-weight:800;letter-spacing:-0.025em;color:#FFFFFF;line-height:1.15;">${brand.appName}</span>
-                          <span style="display:block;font-size:11px;font-weight:500;color:#C4B5FD;margin-top:2px;">${brand.tagline}</span>
+                          <span style="display:block;font-size:11px;font-weight:500;color:#B8C9F2;margin-top:2px;">${brand.tagline}</span>
                         </td>
                       </tr>
                     </table>
@@ -331,7 +333,7 @@ function wrapEmailLayout(params: {
                   <td align="center">
                     <table role="presentation" cellpadding="0" cellspacing="0">
                       <tr>
-                        <td align="center" style="border-radius:14px;background:linear-gradient(135deg, ${color} 0%, #6D28D9 100%);background-color:${color};box-shadow:0 10px 22px -10px rgba(124,58,237,0.65);">
+                        <td align="center" style="border-radius:14px;background:linear-gradient(135deg, ${color} 0%, #00257E 100%);background-color:${color};box-shadow:0 10px 22px -10px rgba(124,58,237,0.65);">
                           <a href="${ctaUrl}" target="_blank" style="display:inline-block;padding:14px 30px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:14px;letter-spacing:-0.01em;">
                             ${ctaLabel} &rarr;
                           </a>
@@ -408,7 +410,7 @@ export function renderEmailTemplate(
     const brand: EmailBrandContext = {
         appName: brandInput?.appName || "Lumio Finance",
         tagline: brandInput?.tagline || "Claridad financiera para tu día a día",
-        primaryColor: brandInput?.primaryColor || "#7C3AED",
+        primaryColor: brandInput?.primaryColor || "#0032A8",
         siteUrl,
         supportEmail: brandInput?.supportEmail || "willysaico@gmail.com",
         logoUrl: resolveEmailLogoUrl(brandInput?.logoUrl, siteUrl),
@@ -425,9 +427,9 @@ export function renderEmailTemplate(
               <p style="margin:0 0 14px 0;">Hola,</p>
               <p style="margin:0 0 6px 0;">Estás a un paso de activar o acceder a tu cuenta en <strong>${brand.appName}</strong>. Ingresa el siguiente código de verificación en la pantalla donde lo solicitaste:</p>
               ${buildOtpSpotlightBlock(tokenVar, color)}
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F5F3FF;border:1px solid #DDD6FE;border-radius:14px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#EEF3FF;border:1px solid #DDD6FE;border-radius:14px;">
                 <tr>
-                  <td style="padding:14px 16px;font-size:12.5px;line-height:1.55;color:#4C1D95;">
+                  <td style="padding:14px 16px;font-size:12.5px;line-height:1.55;color:#001D63;">
                     <strong>¿Qué incluye tu cuenta?</strong> 15 días de acceso completo a todas las herramientas Premium sin tarjeta de crédito ni cobros automáticos.
                   </td>
                 </tr>
@@ -635,9 +637,9 @@ export function renderEmailTemplate(
             const buildInviteBody = () => `
               <p style="margin:0 0 14px 0;">Has recibido una invitación exclusiva para unirte a <strong>${brand.appName}</strong>.</p>
               <p style="margin:0 0 18px 0;">Organiza tus cuentas, tarjetas, presupuestos, metas y reportes financieros desde un solo panel moderno, privado y sin complicaciones.</p>
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 4px 0;background-color:#F5F3FF;border:1px solid #DDD6FE;border-radius:14px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 4px 0;background-color:#EEF3FF;border:1px solid #DDD6FE;border-radius:14px;">
                 <tr>
-                  <td style="padding:14px 18px;font-size:13px;line-height:1.6;color:#4C1D95;">
+                  <td style="padding:14px 18px;font-size:13px;line-height:1.6;color:#001D63;">
                     Haz clic en el botón inferior para aceptar tu invitación y configurar tu acceso personal.
                   </td>
                 </tr>

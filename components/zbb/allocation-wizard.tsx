@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import { useSWRConfig } from "swr"
-import { Plus, Wallet, Target } from "lucide-react"
+import { Plus, Wallet } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
     Dialog,

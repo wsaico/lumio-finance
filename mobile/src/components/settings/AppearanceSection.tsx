@@ -1,4 +1,3 @@
-import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   Check,
@@ -68,7 +67,8 @@ export function AppearanceSection() {
         <View style={styles.padded}>
           <View style={styles.swatchRow}>
             {ACCENT_COLORS.map((c) => {
-              const active = store.accentColor.toLowerCase() === c.value.toLowerCase();
+              const current = store.hasCustomAccent ? store.accentColor : ACCENT_COLORS[0].value;
+              const active = current.toLowerCase() === c.value.toLowerCase();
               return (
                 <Pressable
                   key={c.value}

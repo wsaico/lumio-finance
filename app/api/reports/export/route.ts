@@ -883,7 +883,7 @@ async function buildExecutivePdf(params: {
                 label: "PATRIMONIO NETO EN CUENTAS",
                 value: fmtMoney(totals.netWorth, baseCurrency),
                 sub: `Liquidez: ${fmtMoney(totals.liquidity, baseCurrency)}`,
-                color: "#4F46E5",
+                color: "#0032A8",
             },
             {
                 label: "INGRESOS DEL PERIODO",
@@ -1013,7 +1013,7 @@ async function buildExecutivePdf(params: {
                 doc.fillColor("#334155")
                     .fontSize(8.5)
                     .text(`${fmtMoney(spent, b.currency_code || baseCurrency)} / ${fmtMoney(limit, b.currency_code || baseCurrency)}`, 320, y + 4)
-                doc.fillColor(pct >= 100 ? "#E11D48" : "#4F46E5")
+                doc.fillColor(pct >= 100 ? "#E11D48" : "#0032A8")
                     .fontSize(8.5)
                     .font("Helvetica-Bold")
                     .text(`${pct}%`, 480, y + 4, { width: 67, align: "right" })
@@ -1118,7 +1118,7 @@ async function buildExecutivePdf(params: {
             if (idx % 2 === 1) doc.rect(40, y, pageW, 16).fill("#F8FAFC")
             const isExp = t.transaction_type === "EXPENSE"
             const isInc = t.transaction_type === "INCOME"
-            const color = isExp ? "#E11D48" : isInc ? "#059669" : "#4F46E5"
+            const color = isExp ? "#E11D48" : isInc ? "#059669" : "#0032A8"
 
             doc.fillColor("#64748B").fontSize(8).font("Helvetica").text(String(t.transaction_date || "").slice(0, 10), 46, y + 4)
             doc.fillColor(color).fontSize(8).font("Helvetica-Bold").text(translateTxType(t.transaction_type), 104, y + 4)

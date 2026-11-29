@@ -69,7 +69,7 @@ test("no mezcla monedas ni inventa datos", () => {
         accounts: [account("BCP", 100), account("Dólares", 50, { currency_code: "USD" })],
     })
     assert.equal(result.spent, 0)
-    assert.deepEqual(result.otherCurrencies, [{ code: "USD", spent: 20 }])
+    assert.deepEqual(result.otherCurrencies, [{ code: "USD", spent: 20, income: 0, inAccounts: 50 }])
     assert.equal(result.totalInAccounts, 100)
     assert.equal(result.perDay, null)
     assert.equal(result.changeVsPrevious, null)

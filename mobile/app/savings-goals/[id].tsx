@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
@@ -263,7 +264,7 @@ export default function SavingsGoalDetailScreen() {
         isLoading={deleteGoal.isPending}
         onConfirm={async () => {
           if (goal) {
-            await deleteGoal.mutateAsync(goal.id);
+            if (!(await attempt(deleteGoal.mutateAsync(goal.id)))) return;
             router.back();
           }
         }}

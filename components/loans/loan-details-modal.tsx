@@ -164,8 +164,8 @@ export function LoanDetailsModal({ open, onClose, loan }: LoanDetailsModalProps)
                         className={cn(
                             "relative px-6 sm:px-8 py-6 shrink-0 text-white",
                             isReceivable
-                                ? "bg-gradient-to-br from-indigo-600 to-blue-600"
-                                : "bg-gradient-to-br from-amber-500 to-orange-600"
+                                ? "bg-gradient-to-br from-primary to-primary"
+                                : "bg-gradient-to-br from-brand-orange to-highlight"
                         )}
                     >
                         <div className="absolute top-4 right-4 opacity-10 pointer-events-none">
@@ -279,7 +279,7 @@ export function LoanDetailsModal({ open, onClose, loan }: LoanDetailsModalProps)
                                                 <Clock
                                                     className={cn(
                                                         "w-10 h-10 absolute top-3 right-3 opacity-15",
-                                                        isOverdue ? "text-rose-500" : "text-indigo-500"
+                                                        isOverdue ? "text-rose-500" : "text-primary"
                                                     )}
                                                 />
                                                 <span className="text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground block mb-1.5">
@@ -290,7 +290,7 @@ export function LoanDetailsModal({ open, onClose, loan }: LoanDetailsModalProps)
                                                         "text-xl sm:text-2xl font-black tabular-nums",
                                                         isOverdue
                                                             ? "text-rose-600 dark:text-rose-400"
-                                                            : "text-indigo-600 dark:text-indigo-400"
+                                                            : "text-primary dark:text-primary"
                                                     )}
                                                 >
                                                     {formatMoney(
@@ -443,8 +443,8 @@ export function LoanDetailsModal({ open, onClose, loan }: LoanDetailsModalProps)
                                                             className={cn(
                                                                 "absolute left-0 top-2 w-6 h-6 rounded-full border-4 border-card shadow-xs z-10",
                                                                 isReceivable
-                                                                    ? "bg-indigo-500"
-                                                                    : "bg-amber-500"
+                                                                    ? "bg-primary"
+                                                                    : "bg-brand-orange"
                                                             )}
                                                         />
                                                         <div className="bg-muted/30 p-4 rounded-xl border border-border/60">
@@ -568,8 +568,8 @@ export function LoanDetailsModal({ open, onClose, loan }: LoanDetailsModalProps)
                                     className={cn(
                                         "rounded-xl shadow-md text-white border-0 font-bold",
                                         isReceivable
-                                            ? "bg-indigo-600 hover:bg-indigo-700"
-                                            : "bg-amber-500 hover:bg-amber-600"
+                                            ? "bg-primary hover:bg-primary"
+                                            : "bg-brand-orange hover:bg-highlight"
                                     )}
                                 >
                                     {isReceivable ? "Registrar Cobro" : "Registrar Pago"}

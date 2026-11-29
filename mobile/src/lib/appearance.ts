@@ -1,15 +1,9 @@
-export const ACCENT_COLORS = [
-  { name: 'Violeta Eléctrico 2027', value: '#5B35D5' },
-  { name: 'Violeta Lumio', value: '#7C3AED' },
-  { name: 'Índigo', value: '#6366F1' },
-  { name: 'Azul cielo', value: '#0EA5E9' },
-  { name: 'Esmeralda', value: '#10B981' },
-  { name: 'Rosa', value: '#F43F5E' },
-  { name: 'Ámbar Coral', value: '#FF7A33' },
-];
+import { BRAND_ORANGE, BRAND_ORANGE_UI } from '@/lib/brand';
+export { ACCENT_COLORS } from '@/lib/brand';
 
-export const CORAL_ACCENT = '#FF7A33';
-export const CORAL_ACCENT_END = '#F26422';
+// Naranja de interfaz y su degradado hacia el naranja de marca
+export const CORAL_ACCENT = BRAND_ORANGE_UI;
+export const CORAL_ACCENT_END = BRAND_ORANGE;
 
 export const FONT_OPTIONS = [
   { name: 'Outfit', description: 'Suave, moderno y redondeado' },

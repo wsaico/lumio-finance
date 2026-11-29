@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { useMemo, useState } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -86,11 +87,11 @@ export default function ExchangeRatesScreen() {
       showAppToast.warning({ title: 'Ingresa un tipo de cambio positivo válido' });
       return;
     }
-    await saveManualRate.mutateAsync({
+    if (!(await attempt(saveManualRate.mutateAsync({
       from_currency: manualPair.from,
       to_currency: manualPair.to,
       rate: val,
-    });
+    })))) return;
     setManualPair(null);
   };
 

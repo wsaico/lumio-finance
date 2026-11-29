@@ -43,7 +43,7 @@ export default function SavingsGoalsPage() {
             {loadingAnalytics ? (
                 <Skeleton className="h-44 sm:h-48 w-full rounded-[1.75rem]" />
             ) : (
-                <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-emerald-600 via-teal-600 to-violet-700 p-5 sm:p-7 text-white shadow-xl shadow-emerald-900/15">
+                <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-emerald-600 via-teal-600 to-primary p-5 sm:p-7 text-white shadow-xl shadow-emerald-900/15">
                     <div className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full bg-white/10 blur-3xl" />
                     <div className="pointer-events-none absolute -bottom-16 left-1/3 h-44 w-44 rounded-full bg-black/15 blur-3xl" />
 

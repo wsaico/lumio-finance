@@ -1,4 +1,3 @@
-import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CheckCircle2, Crown, Mail, Server, ShieldCheck } from 'lucide-react-native';
@@ -19,7 +18,7 @@ export function AboutSection() {
   return (
     <View style={{ gap: 18 }}>
       <PremiumCard variant="hero-violet" padding={20} style={{ gap: 8 }}>
-        <Text style={{ color: '#FFB085', fontFamily: theme.font('800'), fontSize: 12, letterSpacing: 1 }}>
+        <Text style={{ color: '#FF9C73', fontFamily: theme.font('800'), fontSize: 12, letterSpacing: 1 }}>
           2027 MOBILE EDITION
         </Text>
         <Text style={{ color: '#FFFFFF', fontFamily: theme.font('800'), fontSize: theme.sp(22) }}>

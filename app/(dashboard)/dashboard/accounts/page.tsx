@@ -1,6 +1,8 @@
 "use client"
 
-import React, { useState, useMemo, useEffect } from "react"
+import { useScope } from "@/hooks/useScope"
+import { ScopeSwitch } from "@/components/business/scope-switch"
+import { useState, useMemo, useEffect } from "react"
 import Link from "next/link"
 import { useQueryClient } from "@tanstack/react-query"
 import {
@@ -8,82 +10,45 @@ import {
     Pencil,
     Layers,
     Trash2,
-    Smartphone,
-    CreditCard as CreditCardIcon,
     ArrowUpRight,
     ArrowDownLeft,
     Info,
-    HelpCircle,
     Settings,
     ArrowLeft,
-    X,
-    Loader2,
 } from "lucide-react"
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
-import {
-    Dialog,
-    DialogContent,
-    DialogTitle,
-} from "@/components/ui/dialog"
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { CardStack } from "@/components/accounts/card-stack"
+import { AccountFormDialog } from "@/components/accounts/account-form-dialog"
+import { ModuleHelp } from "@/components/layout/module-help"
 import { NotificationsPopover } from "@/components/layout/notifications-popover"
 import { CategoryIcon } from "@/components/icons/category-icon"
 import { useAccounts } from "@/hooks/useAccounts"
 import { useTransactions } from "@/hooks/useTransactions"
+import { flowOf } from "@/lib/finance/overview"
 import { useFormat } from "@/hooks/useFormat"
-import { PERU_BANK_EMAIL_CATALOG } from "@/lib/server/bank-email-parser"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
-
-const CARD_COLOR_SWATCHES = [
-    "#009B3A",
-    "#10B981",
-    "#072146",
-    "#334155",
-    "#0284C7",
-    "#1D4ED8",
-    "#7C3AED",
-    "#C026D3",
-    "#EA580C",
-    "#F59E0B",
-    "#0D9488",
-    "#00A99D",
-    "#E11D48",
-]
 
 export default function CleverCardsAndAccountsPage() {
     const queryClient = useQueryClient()
     const { formatMoney } = useFormat()
-    const { accounts, isLoading } = useAccounts()
-    const { transactions } = useTransactions({})
+    const { accounts: allAccounts, isLoading } = useAccounts()
+    const { scope, inScope } = useScope()
+    // Las cuentas de la empresa no se mezclan con las personales
+    const accounts = useMemo(
+        () => (allAccounts || []).filter((a: any) => (a.profileScope || "PERSONAL") === scope),
+        [allAccounts, scope]
+    )
+    const { transactions } = useTransactions({ limit: 1000 })
 
     const [modeTab, setModeTab] = useState<"DEBIT_AND_ACCOUNTS" | "CREDIT">("DEBIT_AND_ACCOUNTS")
     const [currencyFilter, setCurrencyFilter] = useState<"PEN" | "USD">("PEN")
     const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
 
-    // Add / Edit Card Modal State (Clever Screenshot 11)
-    const [modalOpen, setModalOpen] = useState(false)
-    const [editingId, setEditingId] = useState<string | null>(null)
-    const [cardName, setCardName] = useState("")
-    const [bankId, setBankId] = useState("bcp")
-    const [customBankName, setCustomBankName] = useState("")
-    const [accountType, setAccountType] = useState<"BANK" | "CREDIT_CARD" | "DIGITAL" | "CASH">(
-        "BANK"
-    )
-    const [lastFour, setLastFour] = useState("")
-    const [accountClass, setAccountClass] = useState("Cuenta corriente")
-    const [cardColor, setCardColor] = useState(CARD_COLOR_SWATCHES[0])
-    const [saving, setSaving] = useState(false)
+    // null = cerrado; account null = alta
+    const [form, setForm] = useState<{ account: any | null } | null>(null)
 
     const visibleAccounts = useMemo(() => {
         const list = accounts || []
@@ -119,10 +84,22 @@ export default function CleverCardsAndAccountsPage() {
             statsMap.set(acc.id, { out: 0, in: 0, txCount: 0, recentTxs: [] })
         }
 
-        for (const t of transactions || []) {
+        const month = format(new Date(), "yyyy-MM")
+        for (const t of (transactions || []).filter(inScope)) {
             const cur = (t.currencyCode || t.currency_code || "PEN").toUpperCase()
             const amt = Math.abs(Number(t.amount || 0))
-            const type = t.transactionType || t.transaction_type
+            const flow = flowOf({
+                amount: amt,
+                transaction_type: t.transactionType || t.transaction_type,
+                currency_code: cur,
+                transaction_date: t.transactionDate || t.transaction_date || t.date,
+                loan_id: t.loanId || t.loan_id,
+                savings_goal_id: t.savingsGoalId || t.savings_goal_id,
+                metadata: t.metadata,
+            })
+            const when = new Date(t.transactionDate || t.transaction_date || t.date)
+            const thisMonth = !Number.isNaN(when.getTime()) && format(when, "yyyy-MM") === month
+            const type = thisMonth ? flow : null
             const accId = t.accountId || t.account_id
 
             if (cur === currencyFilter) {
@@ -134,7 +111,7 @@ export default function CleverCardsAndAccountsPage() {
                 const entry = statsMap.get(accId)!
                 if (type === "EXPENSE") entry.out += amt
                 else if (type === "INCOME") entry.in += amt
-                entry.txCount += 1
+                if (thisMonth) entry.txCount += 1
                 if (entry.recentTxs.length < 6) {
                     entry.recentTxs.push(t)
                 }
@@ -146,7 +123,7 @@ export default function CleverCardsAndAccountsPage() {
             globalInflow: totalIn,
             perAccountStats: statsMap,
         }
-    }, [accounts, transactions, currencyFilter])
+    }, [accounts, transactions, currencyFilter, inScope])
 
     const selectedStats = selectedAccount
         ? perAccountStats.get(selectedAccount.id) || {
@@ -157,66 +134,8 @@ export default function CleverCardsAndAccountsPage() {
           }
         : { out: 0, in: 0, txCount: 0, recentTxs: [] }
 
-    const openCreateModal = () => {
-        setEditingId(null)
-        setCardName("")
-        setBankId("bcp")
-        setCustomBankName("")
-        setAccountType(modeTab === "CREDIT" ? "CREDIT_CARD" : "BANK")
-        setLastFour("")
-        setCardColor(CARD_COLOR_SWATCHES[0])
-        setModalOpen(true)
-    }
-
-    const openEditModal = (acc: any) => {
-        setEditingId(acc.id)
-        setCardName(acc.name || "")
-        setCustomBankName(acc.bankName || "")
-        setAccountType(acc.accountType || "BANK")
-        setLastFour(acc.lastFourDigits || "")
-        setCardColor(acc.color || CARD_COLOR_SWATCHES[0])
-        setModalOpen(true)
-    }
-
-    const handleSaveCard = async () => {
-        const bankObj = PERU_BANK_EMAIL_CATALOG.find((b) => b.id === bankId)
-        const finalName =
-            cardName.trim() ||
-            customBankName.trim() ||
-            bankObj?.shortName ||
-            "Mi Tarjeta"
-
-        setSaving(true)
-        try {
-            const url = editingId ? `/api/accounts/${editingId}` : "/api/accounts"
-            const method = editingId ? "PATCH" : "POST"
-            const cleanDigits = lastFour.replace(/\D/g, "").slice(0, 4)
-            const res = await fetch(url, {
-                method,
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    name: finalName,
-                    type: accountType,
-                    accountType,
-                    currency: currencyFilter,
-                    currencyCode: currencyFilter,
-                    balance: 0,
-                    bankName: customBankName.trim() || bankObj?.name || finalName,
-                    ...(cleanDigits ? { lastFourDigits: cleanDigits } : {}),
-                    color: cardColor,
-                    icon: accountType === "DIGITAL" ? "smartphone" : "credit-card",
-                }),
-            })
-            if (!res.ok) throw new Error("No se pudo guardar la tarjeta o cuenta")
-            await queryClient.invalidateQueries({ queryKey: ["accounts"] })
-            toast.success(editingId ? "Cuenta actualizada" : "Tarjeta o cuenta añadida")
-            setModalOpen(false)
-        } catch (err: any) {
-            toast.error(err?.message || "Error al guardar")
-        } finally {
-            setSaving(false)
-        }
-    }
+    const openCreateModal = () => setForm({ account: null })
+    const openEditModal = (account: any) => setForm({ account })
 
     const handleDeleteAccount = async () => {
         if (!selectedAccount) return
@@ -298,7 +217,7 @@ export default function CleverCardsAndAccountsPage() {
         <div className="space-y-5 animate-in fade-in duration-300">
             {/* 1. CLEVER BRAND HERO WITH CARDS CAROUSEL (Clever Screenshot 27 & Mobile 6) */}
             <section className="rounded-[2rem] bg-primary text-primary-foreground p-5 sm:p-7 shadow-lg shadow-primary/15 space-y-5">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                         <Link
                             href="/dashboard"
@@ -320,12 +239,8 @@ export default function CleverCardsAndAccountsPage() {
                             <Plus className="h-4 w-4 text-primary" />
                             <span className="hidden sm:inline">Añadir tarjeta</span>
                         </button>
-                        <Link
-                            href="/dashboard/lumio-ai"
-                            className="h-9 w-9 rounded-full bg-white text-foreground flex items-center justify-center shadow-xs"
-                        >
-                            <HelpCircle className="h-4 w-4" />
-                        </Link>
+                        <ScopeSwitch />
+                        <ModuleHelp hero />
                         <div className="bg-white text-foreground rounded-full h-9 w-9 flex items-center justify-center shadow-xs">
                             <NotificationsPopover />
                         </div>
@@ -338,55 +253,47 @@ export default function CleverCardsAndAccountsPage() {
                     </div>
                 </div>
 
-                {/* Main Hero Content: Summary Left + Horizontal Cards Carousel Right */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                    {/* Left Control & Outflow Summary Box */}
-                    <div className="lg:col-span-4 flex flex-col justify-between gap-3">
-                        {/* Segmented Pill: Crédito | Débito y cuentas */}
+                {/* A la izquierda qué ver y el resumen del mes; a la derecha las tarjetas a todo el ancho */}
+                <div className="flex flex-col lg:flex-row gap-4">
+                    <div className="w-full lg:w-64 shrink-0 flex flex-col gap-3 lg:h-[212px] lg:py-2">
                         <div className="grid grid-cols-2 bg-black/20 p-1 rounded-full">
                             <button
                                 type="button"
+                                aria-pressed={modeTab === "CREDIT"}
                                 onClick={() => setModeTab("CREDIT")}
                                 className={cn(
                                     "py-2 px-3 rounded-full text-xs font-extrabold transition-all cursor-pointer",
-                                    modeTab === "CREDIT"
-                                        ? "bg-white text-foreground shadow-xs"
-                                        : "text-white/80 hover:text-white"
+                                    modeTab === "CREDIT" ? "bg-action-gradient text-white shadow-sm" : "text-white/80 hover:text-white"
                                 )}
                             >
                                 Crédito
                             </button>
                             <button
                                 type="button"
+                                aria-pressed={modeTab === "DEBIT_AND_ACCOUNTS"}
                                 onClick={() => setModeTab("DEBIT_AND_ACCOUNTS")}
                                 className={cn(
                                     "py-2 px-3 rounded-full text-xs font-extrabold transition-all cursor-pointer",
-                                    modeTab === "DEBIT_AND_ACCOUNTS"
-                                        ? "bg-white text-foreground shadow-xs"
-                                        : "text-white/80 hover:text-white"
+                                    modeTab === "DEBIT_AND_ACCOUNTS" ? "bg-action-gradient text-white shadow-sm" : "text-white/80 hover:text-white"
                                 )}
                             >
-                                Débito y cuentas
+                                Débito
                             </button>
                         </div>
 
-                        {/* White Outflow Summary Card */}
-                        <div className="flex-1 rounded-3xl bg-card text-foreground p-5 flex flex-col justify-between shadow-md">
+                        <div className="flex-1 rounded-3xl bg-card text-foreground px-4 py-3 flex flex-col justify-between gap-1 shadow-md">
                             <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs text-muted-foreground font-semibold truncate">
-                                    Salió de tus cuentas en {currentMonthName}
-                                </span>
+                                <span className="text-xs text-muted-foreground font-semibold truncate">Salió en {currentMonthName}</span>
                                 <div className="inline-flex bg-muted p-0.5 rounded-full text-[10px] font-black shrink-0">
                                     {(["PEN", "USD"] as const).map((cur) => (
                                         <button
                                             key={cur}
                                             type="button"
+                                            aria-pressed={currencyFilter === cur}
                                             onClick={() => setCurrencyFilter(cur)}
                                             className={cn(
-                                                "px-2.5 py-1 rounded-full transition-colors cursor-pointer",
-                                                currencyFilter === cur
-                                                    ? "bg-card text-foreground shadow-2xs"
-                                                    : "text-muted-foreground"
+                                                "px-2 py-1 rounded-full transition-colors cursor-pointer",
+                                                currencyFilter === cur ? "bg-brand-gradient text-white" : "text-muted-foreground"
                                             )}
                                         >
                                             {cur}
@@ -394,98 +301,23 @@ export default function CleverCardsAndAccountsPage() {
                                     ))}
                                 </div>
                             </div>
-
-                            <div className="my-2">
-                                <p className="text-3xl font-black tracking-tight tabular-nums text-primary leading-none">
-                                    {currencyFilter === "USD" ? "USD " : "S/ "}
-                                    {outWhole}
-                                    <span className="opacity-45">.{outDec}</span>
-                                </p>
-                            </div>
-
-                            <p className="text-xs font-bold text-foreground">
-                                Entró {formatMoney(globalInflow, currencyFilter)}
+                            <p className="text-3xl font-black tracking-tight tabular-nums text-primary leading-none">
+                                {currencyFilter === "USD" ? "USD " : "S/ "}
+                                {outWhole}
+                                <span className="opacity-45">.{outDec}</span>
                             </p>
+                            <p className="text-xs font-bold">Entró {formatMoney(globalInflow, currencyFilter)}</p>
                         </div>
                     </div>
 
-                    {/* Right Horizontal Visual Cards Carousel */}
-                    <div className="lg:col-span-8 flex items-stretch gap-3.5 overflow-x-auto pb-1 no-scrollbar">
-                        {visibleAccounts.map((acc) => {
-                            const accStats = perAccountStats.get(acc.id) || {
-                                out: 0,
-                                in: 0,
-                                txCount: 0,
-                            }
-                            const isSelected = selectedAccount?.id === acc.id
-                            const isWallet =
-                                acc.accountType === "DIGITAL" ||
-                                /yape|plin/i.test(acc.name || "")
-
-                            return (
-                                <button
-                                    key={acc.id}
-                                    type="button"
-                                    onClick={() => setSelectedAccountId(acc.id)}
-                                    className={cn(
-                                        "min-w-[240px] sm:min-w-[260px] rounded-3xl p-5 text-left text-white flex flex-col justify-between relative overflow-hidden transition-all shrink-0 cursor-pointer",
-                                        isSelected
-                                            ? "ring-4 ring-white shadow-xl scale-[1.01]"
-                                            : "opacity-90 hover:opacity-100"
-                                    )}
-                                    style={{
-                                        background: `linear-gradient(135deg, ${acc.color || "#009B3A"} 0%, color-mix(in oklab, ${acc.color || "#009B3A"} 65%, black) 100%)`,
-                                    }}
-                                >
-                                    <div>
-                                        <p className="text-base font-black text-white truncate">
-                                            {acc.name}
-                                        </p>
-                                        <p className="text-[10px] font-bold uppercase tracking-wider text-white/80">
-                                            {isWallet
-                                                ? "BILLETERA"
-                                                : acc.accountType === "CREDIT_CARD"
-                                                  ? "TARJETA DE CRÉDITO"
-                                                  : "CUENTA BANCARIA"}
-                                        </p>
-                                    </div>
-
-                                    <div className="my-4">
-                                        <p className="text-[10px] font-bold uppercase tracking-wider text-white/80">
-                                            SALIÓ EN {currentMonthName.toUpperCase()}
-                                        </p>
-                                        <p className="text-2xl font-black tabular-nums text-white mt-0.5">
-                                            {formatMoney(accStats.out, acc.currencyCode)}
-                                        </p>
-                                    </div>
-
-                                    <div className="flex items-center justify-between text-xs text-white/90 font-bold">
-                                        <span>
-                                            {acc.lastFourDigits
-                                                ? `•••• ${acc.lastFourDigits}`
-                                                : ""}
-                                        </span>
-                                        {isWallet ? (
-                                            <Smartphone className="h-4 w-4 text-white/80" />
-                                        ) : (
-                                            <CreditCardIcon className="h-4 w-4 text-white/80" />
-                                        )}
-                                    </div>
-                                </button>
-                            )
-                        })}
-
-                        {/* Add New Card Tile */}
-                        <button
-                            type="button"
-                            onClick={openCreateModal}
-                            className="min-w-[200px] rounded-3xl border-2 border-dashed border-white/35 hover:border-white/70 hover:bg-white/10 p-5 flex flex-col items-center justify-center gap-2 text-white transition-all shrink-0 cursor-pointer"
-                        >
-                            <span className="h-11 w-11 rounded-full bg-white/20 flex items-center justify-center">
-                                <Plus className="h-5 w-5" />
-                            </span>
-                            <span className="text-xs font-extrabold">Añadir tarjeta o cuenta</span>
-                        </button>
+                    <div className="flex-1 min-w-0">
+                        <CardStack
+                            accounts={visibleAccounts as any}
+                            allAccounts={(accounts || []) as any}
+                            selectedId={selectedAccount?.id}
+                            onSelect={setSelectedAccountId}
+                            money={(amount, currency) => formatMoney(amount, currency)}
+                        />
                     </div>
                 </div>
             </section>
@@ -502,13 +334,6 @@ export default function CleverCardsAndAccountsPage() {
                                     {selectedAccount.name} · {currentMonthName}
                                 </p>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => openEditModal(selectedAccount)}
-                                className="h-8 w-8 rounded-full bg-muted/60 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
-                            >
-                                <Pencil className="h-3.5 w-3.5" />
-                            </button>
                         </div>
 
                         <div className="grid grid-cols-2 gap-4 pt-1">
@@ -577,7 +402,7 @@ export default function CleverCardsAndAccountsPage() {
                             className="w-full rounded-3xl bg-card border border-border/70 p-4 flex items-center justify-between gap-3 hover:border-primary/40 transition-colors text-left shadow-xs cursor-pointer"
                         >
                             <div className="flex items-center gap-3">
-                                <span className="h-10 w-10 rounded-2xl bg-purple-500/12 text-purple-600 flex items-center justify-center">
+                                <span className="h-10 w-10 rounded-2xl bg-primary/12 text-primary flex items-center justify-center">
                                     <Layers className="h-4.5 w-4.5" />
                                 </span>
                                 <div>
@@ -677,231 +502,14 @@ export default function CleverCardsAndAccountsPage() {
                 </div>
             )}
 
-            {/* MODAL: Añadir tarjeta o cuenta (Clever Screenshot 11) */}
-            <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-                <DialogContent
-                    showCloseButton={false}
-                    className="sm:max-w-[740px] p-0 overflow-hidden rounded-[2rem] border border-border/70 shadow-2xl"
-                >
-                    <div className="grid grid-cols-1 md:grid-cols-12 p-6 gap-6">
-                        {/* Left Column: Live Visual Card Preview + 13 Color Swatches */}
-                        <div className="md:col-span-5 space-y-4">
-                            <div
-                                className="h-44 rounded-3xl p-5 text-white flex flex-col justify-between shadow-lg transition-colors"
-                                style={{
-                                    background: `linear-gradient(135deg, ${cardColor} 0%, color-mix(in oklab, ${cardColor} 65%, black) 100%)`,
-                                }}
-                            >
-                                <div className="flex justify-between items-start">
-                                    <span className="h-7 w-10 rounded-lg bg-white/25" />
-                                </div>
-                                <div>
-                                    <p className="text-sm font-black truncate">
-                                        {cardName.trim() || "Tu tarjeta"}
-                                    </p>
-                                    <div className="flex items-center justify-between text-xs text-white/85 font-bold mt-1">
-                                        <span>
-                                            •••• {lastFour.trim() ? lastFour.trim() : "••••"}
-                                        </span>
-                                        <CreditCardIcon className="h-4 w-4" />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                                    COLOR
-                                </label>
-                                <div className="grid grid-cols-6 gap-2">
-                                    {CARD_COLOR_SWATCHES.map((hex) => (
-                                        <button
-                                            key={hex}
-                                            type="button"
-                                            onClick={() => setCardColor(hex)}
-                                            className={cn(
-                                                "h-8 w-8 rounded-full transition-transform cursor-pointer",
-                                                cardColor === hex &&
-                                                    "ring-2 ring-offset-2 ring-foreground scale-110"
-                                            )}
-                                            style={{ backgroundColor: hex }}
-                                        />
-                                    ))}
-                                </div>
-                                <p className="text-[11px] text-muted-foreground">
-                                    Sin elegir ninguno usamos el color de tu banco.
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Right Column: Card Form Fields */}
-                        <div className="md:col-span-7 space-y-4">
-                            <div className="flex items-start justify-between">
-                                <div>
-                                    <DialogTitle className="text-xl font-black text-foreground">
-                                        {editingId
-                                            ? "Editar tarjeta o cuenta"
-                                            : "Añadir tarjeta o cuenta"}
-                                    </DialogTitle>
-                                    <p className="text-xs text-muted-foreground mt-0.5">
-                                        Clasifica el registro para que tus movimientos queden en el lugar correcto.
-                                    </p>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setModalOpen(false)}
-                                    className="h-8 w-8 rounded-full bg-muted/70 flex items-center justify-center text-muted-foreground cursor-pointer"
-                                >
-                                    <X className="h-4 w-4" />
-                                </button>
-                            </div>
-
-                            <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                                    NOMBRE
-                                </label>
-                                <Input
-                                    value={cardName}
-                                    onChange={(e) => setCardName(e.target.value)}
-                                    placeholder="Ej: Visa de viajes"
-                                    className="h-10 rounded-xl text-xs"
-                                />
-                                <p className="text-[10px] text-muted-foreground">
-                                    Como tú la llamas. Puedes cambiarlo cuando quieras.
-                                </p>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="space-y-1">
-                                    <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                                        BANCO
-                                    </label>
-                                    <Select
-                                        value={bankId}
-                                        onValueChange={(v) => {
-                                            setBankId(v)
-                                            const b = PERU_BANK_EMAIL_CATALOG.find(
-                                                (item) => item.id === v
-                                            )
-                                            if (b) setCardColor(b.color)
-                                        }}
-                                    >
-                                        <SelectTrigger className="h-10 rounded-xl text-xs">
-                                            <SelectValue placeholder="Elige tu banco" />
-                                        </SelectTrigger>
-                                        <SelectContent className="rounded-xl">
-                                            {PERU_BANK_EMAIL_CATALOG.map((b) => (
-                                                <SelectItem key={b.id} value={b.id}>
-                                                    {b.name}
-                                                </SelectItem>
-                                            ))}
-                                            <SelectItem value="other">Otro banco</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div className="space-y-1">
-                                    <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                                        TIPO
-                                    </label>
-                                    <Select
-                                        value={accountType}
-                                        onValueChange={(v: any) => setAccountType(v)}
-                                    >
-                                        <SelectTrigger className="h-10 rounded-xl text-xs">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent className="rounded-xl">
-                                            <SelectItem value="BANK">Cuenta bancaria</SelectItem>
-                                            <SelectItem value="CREDIT_CARD">
-                                                Tarjeta de crédito
-                                            </SelectItem>
-                                            <SelectItem value="DIGITAL">
-                                                Billetera digital
-                                            </SelectItem>
-                                            <SelectItem value="CASH">Efectivo</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </div>
-
-                            <div className="space-y-1">
-                                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                                    NOMBRE DEL BANCO
-                                </label>
-                                <Input
-                                    value={customBankName}
-                                    onChange={(e) => setCustomBankName(e.target.value)}
-                                    placeholder="Banco Ejemplo"
-                                    className="h-10 rounded-xl text-xs"
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="space-y-1">
-                                    <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                                        ÚLTIMOS DÍGITOS
-                                    </label>
-                                    <Input
-                                        maxLength={4}
-                                        value={lastFour}
-                                        onChange={(e) => setLastFour(e.target.value)}
-                                        placeholder="4156"
-                                        className="h-10 rounded-xl text-xs font-mono"
-                                    />
-                                </div>
-
-                                <div className="space-y-1">
-                                    <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                                        CLASE DE CUENTA
-                                    </label>
-                                    <Select
-                                        value={accountClass}
-                                        onValueChange={setAccountClass}
-                                    >
-                                        <SelectTrigger className="h-10 rounded-xl text-xs">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent className="rounded-xl">
-                                            <SelectItem value="Cuenta corriente">
-                                                Cuenta corriente
-                                            </SelectItem>
-                                            <SelectItem value="Cuenta de ahorros">
-                                                Cuenta de ahorros
-                                            </SelectItem>
-                                            <SelectItem value="Cuenta sueldo">
-                                                Cuenta sueldo
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </div>
-
-                            <div className="flex items-center justify-end gap-2.5 pt-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => setModalOpen(false)}
-                                    className="rounded-full font-bold text-xs px-5"
-                                >
-                                    Cancelar
-                                </Button>
-                                <Button
-                                    type="button"
-                                    disabled={saving}
-                                    onClick={handleSaveCard}
-                                    className="rounded-full font-extrabold text-xs px-6 bg-primary text-primary-foreground"
-                                >
-                                    {saving ? (
-                                        <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                        "Guardar"
-                                    )}
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
-                </DialogContent>
-            </Dialog>
+            {form && (
+                <AccountFormDialog
+                    key={form.account?.id || "nueva"}
+                    account={form.account}
+                    defaultType={modeTab === "CREDIT" ? "CREDIT_CARD" : "BANK"}
+                    onClose={() => setForm(null)}
+                />
+            )}
         </div>
     )
 }

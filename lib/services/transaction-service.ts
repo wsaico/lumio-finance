@@ -1,4 +1,5 @@
 
+import { documentColumns } from '@/lib/receipt'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { mapTransaction } from '../mappers'
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from '../constants/default-categories'
@@ -107,6 +108,7 @@ export class TransactionService {
             attachment_url: params.attachmentUrl
         }
         if (params.profileScope) insertPayload.profile_scope = params.profileScope
+        Object.assign(insertPayload, documentColumns(metadata))
 
         const { data: newTransaction, error: txError } = await supabase
             .from('transactions')
@@ -223,9 +225,13 @@ export class TransactionService {
                 credit_card_id: updates.creditCardId !== undefined ? this.sanitizeUuid(updates.creditCardId) : oldTx.credit_card_id,
                 amount: updates.amount !== undefined ? updates.amount : oldTx.amount,
                 currency_code: updates.currency || oldTx.currency_code,
-                expense_category_id: this.sanitizeUuid(expenseCategoryId),
-                income_category_id: this.sanitizeUuid(incomeCategoryId),
-                subcategory_id: this.sanitizeUuid(updates.subcategoryId || oldTx.subcategory_id),
+                expense_category_id: effectiveType === 'TRANSFER' ? null : this.sanitizeUuid(expenseCategoryId),
+                income_category_id: effectiveType === 'TRANSFER' ? null : this.sanitizeUuid(incomeCategoryId),
+                subcategory_id: effectiveType === 'TRANSFER' ? null : this.sanitizeUuid(updates.subcategoryId || oldTx.subcategory_id),
+                ...(updates.metadata?.profileScope
+                    ? { profile_scope: updates.metadata.profileScope === 'BUSINESS' ? 'BUSINESS' : 'PERSONAL' }
+                    : {}),
+                ...documentColumns(updates.metadata),
                 transaction_date: updates.transactionDate || oldTx.transaction_date,
                 description: updates.description !== undefined ? updates.description : oldTx.description,
                 notes: updates.notes !== undefined ? updates.notes : oldTx.notes,

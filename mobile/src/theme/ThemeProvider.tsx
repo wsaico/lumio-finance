@@ -2,6 +2,7 @@ import React, { createContext, useContext, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 import { useSettingsStore, type IconStyle, type MotionMode } from '@/stores/settings-store';
 import { CORAL_ACCENT, CORAL_ACCENT_END, resolveRNFontFamily } from '@/lib/appearance';
+import { BRAND_BLUE, BRAND_ORANGE, BRAND_TINTS } from '@/lib/brand';
 import { alphaHex, darkenHex, lightenHex, mixHex } from '@/lib/color-math';
 
 export interface LumioTheme {
@@ -15,6 +16,10 @@ export interface LumioTheme {
   coralEnd: string;
   coralSoft: string;
   coralGradient: [string, string];
+  /** Pestañas activas: azul y naranja de marca */
+  brandGradient: [string, string];
+  /** Fondos suaves de secciones e insignias */
+  tints: typeof BRAND_TINTS;
   bg: string;
   card: string;
   elevated: string;
@@ -49,6 +54,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const {
     themeMode,
     accentColor,
+    hasCustomAccent,
     materialYou,
     highContrast,
     iconStyle,
@@ -60,7 +66,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const theme = useMemo<LumioTheme>(() => {
     const isDark =
       themeMode === 'dark' || (themeMode === 'system' && systemScheme === 'dark');
-    const brand = accentColor || '#5B35D5';
+    // Solo manda el color guardado si el usuario lo eligió él
+    const chosen = hasCustomAccent ? accentColor : BRAND_BLUE;
+    // El azul de marca es muy oscuro sobre fondo negro: se aclara
+    const brand = isDark ? lightenHex(chosen, 0.35) : chosen;
     const brandLight = lightenHex(brand, 0.22);
     const brandDark = darkenHex(brand, 0.24);
     const brandSoft = alphaHex(brand, isDark ? 0.2 : 0.11);
@@ -137,6 +146,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       coralEnd: CORAL_ACCENT_END,
       coralSoft: alphaHex(CORAL_ACCENT, isDark ? 0.2 : 0.12),
       coralGradient: [CORAL_ACCENT, CORAL_ACCENT_END],
+      brandGradient: [brand, BRAND_ORANGE],
+      tints: BRAND_TINTS,
       bg,
       card,
       elevated,
@@ -149,8 +160,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       incomeSoft: alphaHex('#10B981', isDark ? 0.18 : 0.11),
       expense: '#F43F5E',
       expenseSoft: alphaHex('#F43F5E', isDark ? 0.18 : 0.11),
-      transfer: '#6366F1',
-      transferSoft: alphaHex('#6366F1', isDark ? 0.18 : 0.11),
+      transfer: '#2A5BD0',
+      transferSoft: alphaHex('#2A5BD0', isDark ? 0.18 : 0.11),
       warning: '#F59E0B',
       warningSoft: alphaHex('#F59E0B', isDark ? 0.18 : 0.12),
       iconStyle,
@@ -167,6 +178,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     themeMode,
     systemScheme,
     accentColor,
+    hasCustomAccent,
     materialYou,
     highContrast,
     iconStyle,

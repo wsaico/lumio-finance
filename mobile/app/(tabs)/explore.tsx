@@ -1,4 +1,3 @@
-import React from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -14,10 +13,9 @@ import {
   Repeat,
   Settings,
   Tags,
-  Sparkles,
   Inbox,
   Brain,
-  PlusCircle,
+  Building2,
 } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { CurvedHeroHeader } from '@/components/ui/CurvedHeroHeader';
@@ -49,39 +47,38 @@ export default function ExploreScreen() {
 
   const sections: { title: string; items: HubModule[] }[] = [
     {
-      title: 'Asistente',
+      title: 'Planificar',
       items: [
-        { title: 'Lumio AI', subtitle: 'Chat y dictado', href: '/chat', color: theme.brand, Icon: Sparkles },
-        { title: 'Por aprobar', subtitle: 'Gastos del correo', href: '/pending', color: '#0EA5E9', Icon: Inbox },
-        { title: 'Memoria', subtitle: 'Reglas y manos libres', href: '/memory', color: '#8B5CF6', Icon: Brain },
-        { title: 'Registrar', subtitle: 'Dictar, escanear o escribir', href: '/transactions/new', color: theme.income, Icon: PlusCircle },
+        { title: 'Presupuestos', subtitle: 'Topes del mes', href: '/budgets', color: theme.brand, Icon: PieChart },
+        { title: 'Metas de ahorro', subtitle: 'Fondos y objetivos', href: '/savings-goals', color: theme.brand, Icon: PiggyBank },
+        { title: 'Suscripciones', subtitle: 'Pagos que vienen', href: '/subscriptions', color: theme.coral, Icon: Repeat },
+        { title: 'Préstamos', subtitle: 'Por cobrar y pagar', href: '/loans', color: theme.coral, Icon: HandCoins },
+        { title: 'Planificación ZBB', subtitle: 'Avanzado: base cero', href: '/planning', color: theme.brand, Icon: Layers },
       ],
     },
     {
-      title: 'Inteligencia y Control',
+      title: 'Analizar',
       items: [
-        { title: 'Análisis Experto', subtitle: 'Salud financiera y 50/30/20', href: '/analysis', color: theme.brand, Icon: Activity },
-        { title: 'Presupuestos', subtitle: 'Límites por categoría', href: '/budgets', color: theme.coral, Icon: PieChart },
-        { title: 'Planificación ZBB', subtitle: 'Base Cero mensual', href: '/planning', color: '#6366F1', Icon: Layers },
-        { title: 'Reportes', subtitle: 'Excel, PDF y CSV', href: '/reports', color: theme.income, Icon: FileSpreadsheet },
+        { title: 'Análisis', subtitle: 'Salud y 50/30/20', href: '/analysis', color: theme.brand, Icon: Activity },
+        { title: 'Reportes', subtitle: 'Excel, PDF y CSV', href: '/reports', color: theme.brand, Icon: FileSpreadsheet },
+        { title: 'Divisas', subtitle: 'Tipos de cambio', href: '/exchange-rates', color: theme.coral, Icon: ArrowLeftRight },
       ],
     },
     {
-      title: 'Patrimonio y Compromisos',
+      title: 'Automatizar',
       items: [
-        { title: 'Metas de Ahorro', subtitle: 'Fondos y objetivos', href: '/savings-goals', color: '#0EA5E9', Icon: PiggyBank },
-        { title: 'Suscripciones', subtitle: 'Pagos recurrentes', href: '/subscriptions', color: theme.coral, Icon: Repeat },
-        { title: 'Préstamos', subtitle: 'Por cobrar y pagar', href: '/loans', color: theme.brand, Icon: HandCoins },
-        { title: 'Divisas', subtitle: 'Conversor en vivo', href: '/exchange-rates', color: '#8B5CF6', Icon: ArrowLeftRight },
+        { title: 'Por aprobar', subtitle: 'Gastos del correo', href: '/pending', color: theme.coral, Icon: Inbox },
+        { title: 'Memoria', subtitle: 'Reglas y manos libres', href: '/memory', color: theme.brand, Icon: Brain },
       ],
     },
     {
-      title: 'Sistema y Personalización',
+      title: 'Configurar',
       items: [
-        { title: 'Categorías y Tags', subtitle: 'Organiza tus rubros', href: '/settings/categories', color: theme.coral, Icon: Tags },
-        { title: 'Notificaciones', subtitle: 'Alertas en tiempo real', href: '/notifications', color: theme.brand, Icon: Bell },
-        { title: 'Planes y Pagos', subtitle: 'Suscripción Premium', href: '/billing', color: '#F59E0B', Icon: Crown },
-        { title: 'Ajustes', subtitle: 'Tema, PIN, respaldo', href: '/settings', color: '#64748B', Icon: Settings },
+        { title: 'Empresa', subtitle: 'Finanzas del negocio', href: '/business', color: theme.brand, Icon: Building2 },
+        { title: 'Categorías y etiquetas', subtitle: 'Organiza tus rubros', href: '/settings/categories', color: theme.coral, Icon: Tags },
+        { title: 'Notificaciones', subtitle: 'Alertas', href: '/notifications', color: theme.brand, Icon: Bell },
+        { title: 'Planes y pagos', subtitle: 'Premium', href: '/billing', color: theme.coral, Icon: Crown },
+        { title: 'Ajustes', subtitle: 'Tema, PIN, respaldo', href: '/settings', color: theme.brand, Icon: Settings },
       ],
     },
   ];
@@ -120,11 +117,11 @@ export default function ExploreScreen() {
             onPress={() => router.push('/billing' as any)}
             style={styles.planBanner}
           >
-            <Crown size={16} color="#FFB085" />
+            <Crown size={16} color="#FF9C73" />
             <Text style={{ flex: 1, color: '#FFFFFF', fontFamily: theme.font('700'), fontSize: theme.sp(12.5) }}>
               {planBadge}
             </Text>
-            <Text style={{ color: '#FFB085', fontFamily: theme.font('800'), fontSize: theme.sp(11.5) }}>
+            <Text style={{ color: '#FF9C73', fontFamily: theme.font('800'), fontSize: theme.sp(11.5) }}>
               Gestionar
             </Text>
           </Pressable>

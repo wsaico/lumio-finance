@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -26,7 +26,7 @@ const SECTIONS = [
     title: 'General y Seguridad',
     description: 'Perfil, PIN 4 dígitos, biometría, widgets y modo demostración',
     keywords: 'perfil avatar pin biometria haptica saldo widgets demo sesion',
-    color: '#5B35D5',
+    color: '#0032A8',
     Icon: Settings2,
   },
   {
@@ -34,7 +34,7 @@ const SECTIONS = [
     title: 'Apariencia y Tema',
     description: 'Colores 2027, Material You, tipografía, contraste y animaciones',
     keywords: 'tema oscuro claro material you colores fuente escala animaciones zurdo',
-    color: '#FF7A33',
+    color: '#FF5000',
     Icon: Palette,
   },
   {
@@ -58,7 +58,7 @@ const SECTIONS = [
     title: 'Datos, Backups y Drive',
     description: 'Exportar Excel/CSV, respaldo JSON, Google Drive y reinicio',
     keywords: 'csv excel backup json google drive importar reiniciar datos',
-    color: '#6366F1',
+    color: '#2A5BD0',
     Icon: Database,
   },
   {
@@ -97,7 +97,7 @@ export default function SettingsIndexScreen() {
         <Pressable onPress={() => router.push('/billing' as any)}>
           <PremiumCard variant="hero-violet" padding={18} style={styles.planCard}>
             <View style={styles.planIcon}>
-              <Crown size={20} color="#FFB085" />
+              <Crown size={20} color="#FF9C73" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: '#FFFFFF', fontFamily: theme.font('800'), fontSize: theme.sp(15) }}>

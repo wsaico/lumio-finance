@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowRightLeft, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react-native';
@@ -183,7 +184,7 @@ export default function AccountDetailScreen() {
         description="Se desactivará la cuenta si no tiene bloqueos pendientes."
         confirmLabel="Eliminar"
         onConfirm={async () => {
-          await deleteAccount.mutateAsync(account.id);
+          if (!(await attempt(deleteAccount.mutateAsync(account.id)))) return;
           router.back();
         }}
       />
@@ -194,7 +195,7 @@ export default function AccountDetailScreen() {
         title="¿Eliminar movimiento?"
         confirmLabel="Eliminar"
         onConfirm={async () => {
-          if (txToDelete) await deleteTransaction.mutateAsync(txToDelete.id);
+          if (txToDelete && !(await attempt(deleteTransaction.mutateAsync(txToDelete.id)))) return;
         }}
       />
     </View>

@@ -1,4 +1,13 @@
 export type LoanStatus = 'PENDING' | 'PARTIAL' | 'COLLECTED' | 'PAID' | 'OVERDUE' | 'CANCELLED';
+export interface LoanInstallment {
+  installmentNumber: number;
+  dueDate: string;
+  totalAmount: number;
+  principalAmount: number;
+  interestAmount: number;
+  status: string;
+}
+
 export type PaymentMethod = 'CASH' | 'TRANSFER' | 'CHECK' | 'CARD' | 'OTHER';
 
 export interface LoanPayment {
@@ -35,6 +44,7 @@ export interface AccountReceivable {
   interestType?: 'SIMPLE' | 'COMPOUND';
   paymentFrequency?: 'MONTHLY' | 'WEEKLY' | 'BIWEEKLY' | 'SINGLE';
   totalInstallments?: number;
+  installments?: LoanInstallment[];
   linkedTransactionId?: string;
   metadata?: Record<string, any>;
   createdAt: string;
@@ -63,6 +73,7 @@ export interface AccountPayable {
   interestType?: 'SIMPLE' | 'COMPOUND';
   paymentFrequency?: 'MONTHLY' | 'WEEKLY' | 'BIWEEKLY' | 'SINGLE';
   totalInstallments?: number;
+  installments?: LoanInstallment[];
   linkedTransactionId?: string;
   metadata?: Record<string, any>;
   createdAt: string;

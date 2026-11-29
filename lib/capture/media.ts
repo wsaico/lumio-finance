@@ -12,6 +12,17 @@ export function blobToBase64(blob: Blob): Promise<string> {
     })
 }
 
+/** Tipos que el escáner sabe leer. */
+export const RECEIPT_ACCEPT = "image/*,application/pdf"
+const MAX_PDF_BYTES = 2_900_000
+
+/** Foto o PDF listos para enviar. */
+export async function receiptToDataUrl(file: File): Promise<string> {
+    if (file.type !== "application/pdf") return imageToDataUrl(file)
+    if (file.size > MAX_PDF_BYTES) throw new Error("El PDF pesa demasiado (máximo 3 MB)")
+    return `data:application/pdf;base64,${await blobToBase64(file)}`
+}
+
 /** Reduce la foto antes de enviarla: el servidor limita el tamaño. */
 export async function imageToDataUrl(file: File, maxSide = 1600): Promise<string> {
     const bitmap = await createImageBitmap(file)

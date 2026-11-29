@@ -1,6 +1,8 @@
 "use client"
 
-import React, { useState, useMemo } from "react"
+import { CategoryField } from "@/components/transactions/category-field"
+import { useCategories } from "@/hooks/useCategories"
+import { useState, useMemo } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import {
     Plus,
@@ -9,7 +11,6 @@ import {
     Sparkles,
     ArrowDown,
     Trash2,
-    HelpCircle,
     X,
     Loader2,
 } from "lucide-react"
@@ -45,25 +46,6 @@ const CONDITION_FIELDS: { value: MemoryRuleRecord["conditionField"]; label: stri
     { value: "AMOUNT_LT", label: "Monto menor a" },
 ]
 
-const SYSTEM_CATEGORY_OPTIONS = [
-    "Apoyo a terceros",
-    "Auto y movilidad",
-    "Comida y bebidas",
-    "Compras personales",
-    "Cuidado personal",
-    "Delivery",
-    "Deporte y fitness",
-    "Educación",
-    "Hijos y familia",
-    "Restaurantes",
-    "Ropa",
-    "Salidas y entretenimiento",
-    "Salud",
-    "Servicios y facturas",
-    "Supermercado",
-    "Vivienda",
-    "Ahorro e inversión",
-]
 
 export default function CleverMemoryPage() {
     const queryClient = useQueryClient()
@@ -77,6 +59,7 @@ export default function CleverMemoryPage() {
     const [conditionField, setConditionField] =
         useState<MemoryRuleRecord["conditionField"]>("VENDOR")
     const [conditionValue, setConditionValue] = useState("Uber")
+    const { expense: expenseCategories = [] } = useCategories()
     const [targetCategoryName, setTargetCategoryName] = useState("Salidas y entretenimiento")
     const [targetProfile, setTargetProfile] =
         useState<MemoryRuleRecord["targetProfile"]>("UNDEFINED")
@@ -452,21 +435,15 @@ export default function CleverMemoryPage() {
                                 <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                                     ENTONCES
                                 </label>
-                                <Select
-                                    value={targetCategoryName}
-                                    onValueChange={setTargetCategoryName}
-                                >
-                                    <SelectTrigger className="h-11 rounded-2xl bg-card font-semibold text-xs">
-                                        <SelectValue placeholder="Elegir categoría..." />
-                                    </SelectTrigger>
-                                    <SelectContent className="rounded-2xl max-h-60">
-                                        {SYSTEM_CATEGORY_OPTIONS.map((cat) => (
-                                            <SelectItem key={cat} value={cat}>
-                                                Categoría: {cat}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <CategoryField
+                                    size="compact"
+                                    categories={expenseCategories}
+                                    value={expenseCategories.find((c: any) => c.name === targetCategoryName)?.id}
+                                    placeholder={targetCategoryName || "Elegir categoría"}
+                                    onChange={(id) =>
+                                        setTargetCategoryName(expenseCategories.find((c: any) => c.id === id)?.name || "")
+                                    }
+                                />
 
                                 {/* Profile Segmented Pill: Sin definir | Personal | Empresa */}
                                 <div className="grid grid-cols-3 bg-muted/50 p-1 rounded-full border border-border/60">

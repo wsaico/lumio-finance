@@ -44,7 +44,7 @@ export function GoalCard({ goal, onQuickContribute }: GoalCardProps) {
     const isCompleted = goal.status === "COMPLETED" || progress >= 100
     const isOnTrack = goal.isOnTrack !== false
     const currency = goal.currency || "PEN"
-    const accentColor = goal.color || "#7c3aed"
+    const accentColor = goal.color || "#0032A8"
     const IconComp = GOAL_ICON_MAP[goal.icon] || Target
 
     const hasTargetDate = Boolean(goal.target_date)

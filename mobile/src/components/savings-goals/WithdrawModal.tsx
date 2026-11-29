@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { ArrowUpRight } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { PremiumBottomSheet } from '@/components/ui/PremiumBottomSheet';
@@ -8,7 +9,6 @@ import { PremiumAccountPicker } from '@/components/ui/PremiumAccountPicker';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useWithdrawSavings, type SavingsGoal } from '@/hooks/useSavingsGoals';
 import { useFormat } from '@/hooks/useFormat';
-import { alphaHex } from '@/lib/color-math';
 import { showAppToast } from '@/stores/toast-store';
 
 export function WithdrawModal({
@@ -56,13 +56,13 @@ export function WithdrawModal({
       return;
     }
 
-    await withdrawSavings.mutateAsync({
+    if (!(await attempt(withdrawSavings.mutateAsync({
       goalId: goal.id,
       amount: val,
       fromAccountId: goal.primary_account_id || undefined,
       toAccountId,
       notes: notes.trim() || undefined,
-    });
+    })))) return;
     onOpenChange(false);
   };
 

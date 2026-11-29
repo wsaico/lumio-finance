@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Camera, Loader2, MessageCircle, Mic, Square } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
-import { imageToDataUrl, PENDING_SCAN_KEY } from "@/lib/capture/media"
+import { PENDING_SCAN_KEY, RECEIPT_ACCEPT, receiptToDataUrl } from "@/lib/capture/media"
 import { useVoiceRecorder, type RecordedAudio } from "@/hooks/useVoiceRecorder"
 
 export interface CaptureDraft {
@@ -16,6 +16,8 @@ export interface CaptureDraft {
     categoryName?: string | null
     date?: string | null
     notes?: string
+    /** Datos del comprobante leído */
+    document?: { documentKind?: string; documentNumber?: string; supplier?: string }
 }
 
 /**
@@ -71,7 +73,7 @@ export function SmartCapture({
     const handleImage = (image: () => Promise<string>) =>
         run("scan", async () => {
             const scanned = await send("/api/ai/scan-receipt", { image: await image() })
-            if (!scanned.amount) throw new Error("No encontré el monto en la imagen")
+            if (!scanned.amount) throw new Error("No encontré el monto en el comprobante")
             if (scanned.possibleDuplicate) {
                 toast.warning("Posible duplicado", { description: scanned.possibleDuplicate.reason })
             }
@@ -82,9 +84,11 @@ export function SmartCapture({
                     currency: scanned.currency || "PEN",
                     description: scanned.description || scanned.vendor || "Comprobante",
                     date: scanned.date,
-                    notes: [scanned.receiptType, scanned.operationNumber && `Nro. op: ${scanned.operationNumber}`]
-                        .filter(Boolean)
-                        .join(" · "),
+                    document: {
+                        documentKind: scanned.receiptType || scanned.walletApp,
+                        documentNumber: scanned.receiptNumber || scanned.operationNumber || undefined,
+                        supplier: scanned.vendor || undefined,
+                    },
                 },
                 "Leído de tu comprobante"
             )
@@ -156,18 +160,18 @@ export function SmartCapture({
                     ) : (
                         <Camera className="h-4 w-4 text-primary" />
                     )}
-                    {busy === "scan" ? "Leyendo..." : "Escanear"}
+                    {busy === "scan" ? "Leyendo..." : "Foto o PDF"}
                 </button>
             </div>
             <input
                 ref={fileRef}
                 type="file"
-                accept="image/*"
+                accept={RECEIPT_ACCEPT}
                 className="hidden"
                 onChange={(event) => {
                     const file = event.target.files?.[0]
                     event.target.value = ""
-                    if (file) handleImage(() => imageToDataUrl(file))
+                    if (file) handleImage(() => receiptToDataUrl(file))
                 }}
             />
         </section>

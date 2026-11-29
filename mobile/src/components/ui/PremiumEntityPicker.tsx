@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Building2, Check, ChevronRight, Plus, Search, Smartphone, TrendingUp, X } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';

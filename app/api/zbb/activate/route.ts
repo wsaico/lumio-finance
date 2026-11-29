@@ -81,7 +81,7 @@ export async function POST(request: Request) {
                 include_categories: includeCategories,
                 transaction_filter_mode: isGoal ? 'ADDED_TO_GOAL' : 'DEFAULT',
                 include_goal_transactions: isGoal,
-                color: isGoal ? '#10b981' : alloc.category?.color || '#7C5CFC',
+                color: isGoal ? '#10b981' : alloc.category?.color || '#0032A8',
                 is_zbb_controlled: true,
                 zbb_allocation_id: alloc.id,
                 is_active: true,

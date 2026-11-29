@@ -180,8 +180,8 @@ export default function CleverCategoriesPage() {
                                             <div
                                                 className="h-10 w-10 rounded-full flex items-center justify-center shrink-0"
                                                 style={{
-                                                    backgroundColor: `${cat.color || "#7C3AED"}18`,
-                                                    color: cat.color || "#7C3AED",
+                                                    backgroundColor: `${cat.color || "#0032A8"}18`,
+                                                    color: cat.color || "#0032A8",
                                                 }}
                                             >
                                                 <CategoryIcon
@@ -264,8 +264,8 @@ export default function CleverCategoriesPage() {
                                         <div
                                             className="h-10 w-10 rounded-full flex items-center justify-center shrink-0"
                                             style={{
-                                                backgroundColor: `${cat.color || "#7C3AED"}18`,
-                                                color: cat.color || "#7C3AED",
+                                                backgroundColor: `${cat.color || "#0032A8"}18`,
+                                                color: cat.color || "#0032A8",
                                             }}
                                         >
                                             <CategoryIcon

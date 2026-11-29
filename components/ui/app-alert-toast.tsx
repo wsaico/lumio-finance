@@ -72,7 +72,7 @@ const VARIANT_CONFIG: Record<
             "bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/25",
     },
     info: {
-        topBar: "bg-gradient-to-r from-sky-500 via-primary to-indigo-500",
+        topBar: "bg-gradient-to-r from-sky-500 via-primary to-primary",
         iconBadge:
             "bg-gradient-to-br from-sky-500 to-primary text-white shadow-lg shadow-primary/30 ring-1 ring-sky-300/40",
         defaultIcon: Info,

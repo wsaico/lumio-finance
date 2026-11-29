@@ -157,7 +157,7 @@ export default function ExchangeRatesPage() {
             </div>
 
             {/* LIVE CONVERTER HERO CARD */}
-            <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700 p-5 sm:p-6 text-white shadow-xl shadow-indigo-900/15 space-y-4">
+            <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-primary via-primary to-primary p-5 sm:p-6 text-white shadow-xl shadow-primary/15 space-y-4">
                 <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/10 blur-3xl" />
 
                 <div className="relative flex items-center justify-between gap-2">
@@ -191,7 +191,7 @@ export default function ExchangeRatesPage() {
                                             className={cn(
                                                 "px-2 py-0.5 rounded-full text-[10px] font-extrabold transition-all",
                                                 fromCurr === c
-                                                    ? "bg-white text-indigo-700"
+                                                    ? "bg-white text-primary"
                                                     : "bg-white/10 text-white/80 hover:bg-white/20"
                                             )}
                                         >
@@ -220,7 +220,7 @@ export default function ExchangeRatesPage() {
                         type="button"
                         onClick={handleSwapConverter}
                         aria-label="Invertir monedas"
-                        className="h-10 w-10 mx-auto rounded-full bg-white text-indigo-700 hover:bg-white/95 shadow-lg flex items-center justify-center transition-transform active:scale-90 shrink-0"
+                        className="h-10 w-10 mx-auto rounded-full bg-white text-primary hover:bg-white/95 shadow-lg flex items-center justify-center transition-transform active:scale-90 shrink-0"
                     >
                         <ArrowLeftRight className="h-4 w-4 stroke-[2.5]" />
                     </button>
@@ -243,7 +243,7 @@ export default function ExchangeRatesPage() {
                                             className={cn(
                                                 "px-2 py-0.5 rounded-full text-[10px] font-extrabold transition-all",
                                                 toCurr === c
-                                                    ? "bg-white text-indigo-700"
+                                                    ? "bg-white text-primary"
                                                     : "bg-white/10 text-white/80 hover:bg-white/20"
                                             )}
                                         >

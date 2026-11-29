@@ -14,11 +14,15 @@ export interface OverviewAccount {
   isCredit: boolean;
   isSavings: boolean;
   paymentDueDay: number | null;
+  creditLimit: number;
+  closingDay: number | null;
 }
 
 export interface Overview {
   firstName: string | null;
   currency: string;
+  /** Moneda donde sí hay datos, cuando la principal está vacía */
+  currencyHint: string | null;
   month: string;
   income: number;
   spent: number;
@@ -35,13 +39,13 @@ export interface Overview {
   cushion:
     | { available: false; reason: string }
     | { available: true; saved: number; months: number; targetMonths: number; missing: number };
-  otherCurrencies: { code: string; spent: number }[];
+  otherCurrencies: { code: string; spent: number; income: number; inAccounts: number }[];
 }
 
-export function useOverview() {
+export function useOverview(scope: 'PERSONAL' | 'BUSINESS') {
   return useQuery({
     // Prefijo "transactions": se refresca con cualquier cambio de movimientos
-    queryKey: ['transactions', 'overview'],
-    queryFn: () => apiGet<Overview>('/api/overview'),
+    queryKey: ['transactions', 'overview', scope],
+    queryFn: () => apiGet<Overview>(`/api/overview?scope=${scope}`),
   });
 }

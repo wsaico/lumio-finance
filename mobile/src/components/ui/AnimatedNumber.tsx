@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, type StyleProp, type TextStyle } from 'react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { formatMoneyValue } from '@/lib/format';

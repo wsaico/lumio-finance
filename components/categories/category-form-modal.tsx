@@ -5,7 +5,7 @@ import { useState, useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
-import { Loader2, Plus, Check } from "lucide-react"
+import { Plus, Check } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 

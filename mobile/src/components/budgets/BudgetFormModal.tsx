@@ -1,42 +1,37 @@
-import React, { useEffect, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { Check, ChevronDown, ChevronRight, ChevronUp, Layers, Sparkles, Tag, X } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { CalendarRange, Check, ChevronDown, ChevronUp, Tags, Wallet } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { PremiumBottomSheet } from '@/components/ui/PremiumBottomSheet';
 import { PremiumButton } from '@/components/ui/PremiumButton';
-import { PremiumAccountPicker } from '@/components/ui/PremiumAccountPicker';
-import { PremiumCategoryPicker } from '@/components/ui/PremiumCategoryPicker';
 import { PremiumCurrencyPicker } from '@/components/ui/PremiumCurrencyPicker';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { GradientFill } from '@/components/ui/kit';
 import { useCategories } from '@/hooks/useCategories';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useTags } from '@/hooks/useTags';
 import { useBudget } from '@/hooks/useBudget';
+import { useFormat } from '@/hooks/useFormat';
 import { useSettingsStore } from '@/stores/settings-store';
+import { apiGet } from '@/lib/api-client';
+import { attempt } from '@/lib/attempt';
+import {
+  BUDGET_TARGETS,
+  amountIdeas,
+  dailyAllowance,
+  suggestedName,
+  targetOf,
+  type BudgetTarget,
+  type MonthSpent,
+} from '@/lib/budget-wizard';
 import { alphaHex } from '@/lib/color-math';
 import { triggerHaptic } from '@/lib/haptics';
-import { showAppToast } from '@/stores/toast-store';
-import type { Budget, BudgetScope, BudgetType, TransactionFilterMode } from '@/types/budget';
+import type { Budget, TransactionFilterMode } from '@/types/budget';
 
-const COLOR_SWATCHES = [
-  '#5B35D5',
-  '#FF7A33',
-  '#10B981',
-  '#0EA5E9',
-  '#EC4899',
-  '#F59E0B',
-  '#6366F1',
-  '#F43F5E',
-];
+const COLOR_SWATCHES = ['#0032A8', '#FF5000', '#10B981', '#0EA5E9', '#EC4899', '#F59E0B', '#2A5BD0', '#F43F5E'];
 
 const FILTER_MODES: { id: TransactionFilterMode; label: string }[] = [
   { id: 'DEFAULT', label: 'Estándar' },
@@ -45,6 +40,10 @@ const FILTER_MODES: { id: TransactionFilterMode; label: string }[] = [
   { id: 'BALANCE_CORRECTION', label: 'Ajustes de saldo' },
 ];
 
+const TARGET_ICONS = { ALL: CalendarRange, CATEGORY: Tags, ACCOUNT: Wallet };
+const TITLES = ['¿Qué quieres controlar?', '¿Cuánto como máximo?', 'Revisa y listo'];
+
+/** Asistente de presupuesto: qué controlar, cuánto y revisar. Sirve también para editar. */
 export function BudgetFormModal({
   open,
   onOpenChange,
@@ -59,498 +58,441 @@ export function BudgetFormModal({
   month: number;
 }) {
   const theme = useAppTheme();
+  const { formatMaskedMoney } = useFormat();
   const baseCurrency = useSettingsStore((s) => s.currencyCode) || 'PEN';
+  const scope = useSettingsStore((s) => s.activeScope);
   const { expense: expenseCategories, income: incomeCategories } = useCategories();
   const { accounts } = useAccounts();
   const { tags } = useTags();
-  const { createBudget, updateBudget, budgets } = useBudget(year, month);
+  const { createBudget, updateBudget } = useBudget(year, month);
 
-  const [name, setName] = useState('');
-  const [amount, setAmount] = useState('');
-  const [type, setType] = useState<BudgetType>('EXPENSE');
-  const [color, setColor] = useState('#5B35D5');
-  const [currencyCode, setCurrencyCode] = useState(baseCurrency);
-  const [budgetScope, setBudgetScope] = useState<BudgetScope>('GLOBAL');
+  const [step, setStep] = useState(0);
+  const [target, setTarget] = useState<BudgetTarget>('ALL');
+  const [categoryIds, setCategoryIds] = useState<string[]>([]);
   const [accountIds, setAccountIds] = useState<string[]>([]);
-  const [includeCategories, setIncludeCategories] = useState<string[]>([]);
-  const [excludeCategories, setExcludeCategories] = useState<string[]>([]);
-  const [includeTags, setIncludeTags] = useState<string[]>([]);
+  const [currencyCode, setCurrencyCode] = useState(baseCurrency);
+  const [amount, setAmount] = useState('');
+  const [name, setName] = useState('');
+  const [color, setColor] = useState('#0032A8');
+  const [autoRenew, setAutoRenew] = useState(true);
+  const [dynamic, setDynamic] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [catPickerOpen, setCatPickerOpen] = useState(false);
-  const [transactionFilterMode, setTransactionFilterMode] =
-    useState<TransactionFilterMode>('DEFAULT');
+  const [includeTags, setIncludeTags] = useState<string[]>([]);
+  const [filterMode, setFilterMode] = useState<TransactionFilterMode>('DEFAULT');
   const [includeLoaned, setIncludeLoaned] = useState(false);
-  const [includeGoalTransactions, setIncludeGoalTransactions] = useState(false);
-  const [includeBalanceCorrections, setIncludeBalanceCorrections] = useState(false);
-  const [includeFromOtherBudgets, setIncludeFromOtherBudgets] = useState(true);
+  const [includeGoals, setIncludeGoals] = useState(false);
+  const [includeCorrections, setIncludeCorrections] = useState(false);
 
   useEffect(() => {
     if (!open) return;
-    if (initialBudget) {
-      setName(initialBudget.name || '');
-      setAmount(String(initialBudget.amount || ''));
-      setType(initialBudget.type || 'EXPENSE');
-      setColor(initialBudget.color || '#5B35D5');
-      setCurrencyCode(initialBudget.currencyCode || initialBudget.currency_code || baseCurrency);
-      setBudgetScope(initialBudget.budgetScope || 'GLOBAL');
-      setAccountIds(initialBudget.accountIds || []);
-      setIncludeCategories(
-        initialBudget.includeCategories || initialBudget.include_categories || []
-      );
-      setExcludeCategories(initialBudget.excludeCategories || []);
-      setIncludeTags(initialBudget.includeTags || []);
-      setTransactionFilterMode(initialBudget.transactionFilterMode || 'DEFAULT');
-      setIncludeLoaned(Boolean(initialBudget.includeLoaned));
-      setIncludeGoalTransactions(Boolean(initialBudget.includeGoalTransactions));
-      setIncludeBalanceCorrections(Boolean(initialBudget.includeBalanceCorrections));
-      setIncludeFromOtherBudgets(initialBudget.includeFromOtherBudgets ?? true);
-    } else {
-      setName('');
-      setAmount('');
-      setType('EXPENSE');
-      setColor(theme.brand);
-      setCurrencyCode(baseCurrency);
-      setBudgetScope('GLOBAL');
-      setAccountIds([]);
-      setIncludeCategories([]);
-      setExcludeCategories([]);
-      setIncludeTags([]);
-      setTransactionFilterMode('DEFAULT');
-      setIncludeLoaned(false);
-      setIncludeGoalTransactions(false);
-      setIncludeBalanceCorrections(false);
-      setIncludeFromOtherBudgets(true);
-      setShowAdvanced(false);
-    }
-  }, [open, initialBudget, baseCurrency, theme.brand]);
+    const budget = initialBudget;
+    setTarget(budget ? targetOf(budget) : 'ALL');
+    setCategoryIds(budget?.includeCategories || []);
+    setAccountIds(budget?.accountIds || []);
+    setCurrencyCode(budget?.currencyCode || baseCurrency);
+    setAmount(budget ? String(budget.amount) : '');
+    setName(budget?.name || '');
+    setColor(budget?.color || '#0032A8');
+    setAutoRenew(budget ? budget.autoRenew !== false : true);
+    setDynamic(Boolean(budget?.isDynamic));
+    setIncludeTags(budget?.includeTags || []);
+    setFilterMode(budget?.transactionFilterMode || 'DEFAULT');
+    setIncludeLoaned(Boolean(budget?.includeLoaned));
+    setIncludeGoals(Boolean(budget?.includeGoalTransactions));
+    setIncludeCorrections(Boolean(budget?.includeBalanceCorrections));
+    setShowAdvanced(false);
+    // Al editar se va directo al monto
+    setStep(budget ? 1 : 0);
+  }, [open, initialBudget, baseCurrency]);
 
-  const categoryPool = type === 'EXPENSE' ? expenseCategories : incomeCategories;
+  const type = initialBudget?.type || 'EXPENSE';
+  const categories: any[] = type === 'EXPENSE' ? expenseCategories : incomeCategories;
+  const selectedCategories = target === 'CATEGORY' ? categoryIds : [];
+  const selectedAccounts = target === 'ACCOUNT' ? accountIds : [];
+  const labels: string[] =
+    target === 'CATEGORY'
+      ? categories.filter((c) => categoryIds.includes(c.id)).map((c) => c.name)
+      : accounts.filter((a) => selectedAccounts.includes(a.id)).map((a) => a.name);
+  const finalName = name.trim() || suggestedName(target, labels, currencyCode, scope === 'BUSINESS');
+  const value = Number(amount.replace(/,/g, '.')) || 0;
   const isBusy = createBudget.isPending || updateBudget.isPending;
 
-  const toggleItem = (list: string[], id: string, setter: (next: string[]) => void) => {
+  const history = useQuery({
+    queryKey: ['budgets', 'history', year, month, currencyCode, scope, selectedCategories, selectedAccounts],
+    queryFn: () => {
+      const query = new URLSearchParams({
+        year: String(year),
+        month: String(month),
+        currency: currencyCode,
+        profileScope: scope,
+        categories: selectedCategories.join(','),
+        accounts: selectedAccounts.join(','),
+      });
+      return apiGet<{ current: MonthSpent; previous: MonthSpent[] }>(`/api/budgets/history?${query.toString()}`);
+    },
+    enabled: open && step > 0,
+  });
+  const spent = history.data?.current.spent || 0;
+  const previous = history.data?.previous || [];
+  const ideas = amountIdeas(previous);
+  const bars = history.data ? [...previous].reverse().concat(history.data.current) : [];
+  const highest = Math.max(1, value, ...bars.map((item) => item.spent));
+  const daily = dailyAllowance(value, spent, year, month);
+
+  const canContinue =
+    step === 0
+      ? target === 'ALL' || (target === 'CATEGORY' ? categoryIds.length > 0 : accountIds.length > 0)
+      : value > 0;
+
+  const toggle = (list: string[], id: string, set: (next: string[]) => void) => {
     triggerHaptic('selection');
-    setter(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+    set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   };
 
   const handleSave = async () => {
-    const parsedAmount = Number(amount.replace(/,/g, '.'));
-    if (!name.trim()) {
-      showAppToast.warning({ title: 'Ingresa un nombre para el presupuesto' });
-      return;
-    }
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      showAppToast.warning({ title: 'Ingresa un monto límite válido mayor a cero' });
-      return;
-    }
-    if (budgetScope === 'ACCOUNT' && accountIds.length === 0) {
-      showAppToast.warning({ title: 'Selecciona al menos una cuenta' });
-      return;
-    }
-
     const payload = {
-      name: name.trim(),
-      amount: parsedAmount,
+      name: finalName,
+      amount: value,
       type,
       period: 'MONTHLY' as const,
       color,
       currencyCode,
+      profileScope: scope,
       budgetYear: year,
       budgetMonth: month,
-      budgetScope,
-      accountIds: budgetScope === 'ACCOUNT' ? accountIds : [],
-      includeCategories,
-      excludeCategories,
+      budgetScope: target === 'ACCOUNT' ? 'ACCOUNT' : 'GLOBAL',
+      accountIds: selectedAccounts,
+      includeCategories: selectedCategories,
+      excludeCategories: initialBudget?.excludeCategories || [],
       includeTags,
-      transactionFilterMode,
+      transactionFilterMode: filterMode,
       includeLoaned,
-      includeGoalTransactions,
-      includeBalanceCorrections,
-      includeFromOtherBudgets,
-      excludedBudgetIds: [],
+      includeGoalTransactions: includeGoals,
+      includeBalanceCorrections: includeCorrections,
+      includeFromOtherBudgets: initialBudget?.includeFromOtherBudgets ?? true,
+      excludedBudgetIds: initialBudget?.excludedBudgetIds || [],
+      isDynamic: target === 'ALL' && dynamic,
+      autoRenew,
     };
-
-    if (initialBudget?.id) {
-      await updateBudget.mutateAsync({ id: initialBudget.id, ...payload });
-    } else {
-      await createBudget.mutateAsync(payload);
-    }
+    const request = initialBudget?.id
+      ? updateBudget.mutateAsync({ id: initialBudget.id, ...payload })
+      : createBudget.mutateAsync(payload);
+    if (!(await attempt(request))) return;
     onOpenChange(false);
   };
 
+  const strong = { color: theme.text, fontFamily: theme.font('800'), fontSize: theme.sp(13.5) };
+  const muted = { color: theme.textMuted, fontFamily: theme.font('600'), fontSize: theme.sp(11.5) };
+  const field = [styles.input, { backgroundColor: theme.muted, borderColor: theme.border, color: theme.text, fontFamily: theme.font('700') }];
+
   return (
-    <>
-      <PremiumBottomSheet
+    <PremiumBottomSheet
       open={open}
       onClose={() => onOpenChange(false)}
-      title={initialBudget ? 'Editar presupuesto' : 'Nuevo presupuesto'}
-      subtitle="Controla límites mensuales por categoría o cuenta"
+      title={TITLES[step]}
+      subtitle={`${initialBudget ? 'Editando' : 'Presupuesto'} de ${format(new Date(year, month - 1, 1), 'MMMM yyyy', { locale: es })}${scope === 'BUSINESS' ? ' · Empresa' : ''}`}
       footer={
-        <View style={styles.footerRow}>
+        <View style={styles.footer}>
           <PremiumButton
-            title="Cancelar"
+            title={step === 0 ? 'Cancelar' : 'Atrás'}
             variant="outline"
-            onPress={() => onOpenChange(false)}
+            onPress={() => (step === 0 ? onOpenChange(false) : setStep(step - 1))}
             style={{ flex: 1 }}
           />
           <PremiumButton
-            title={initialBudget ? 'Guardar cambios' : 'Crear presupuesto'}
+            title={step < 2 ? 'Continuar' : initialBudget ? 'Guardar cambios' : 'Crear presupuesto'}
             variant="coral"
             loading={isBusy}
-            onPress={handleSave}
+            disabled={!canContinue}
+            onPress={() => {
+              if (step < 2) {
+                triggerHaptic('selection');
+                setStep(step + 1);
+              } else void handleSave();
+            }}
             style={{ flex: 1.5 }}
           />
         </View>
       }
     >
       <View style={styles.form}>
-        <SegmentedControl
-          value={type}
-          onChange={(v) => {
-            triggerHaptic('selection');
-            setType(v);
-            setIncludeCategories([]);
-          }}
-          options={[
-            { id: 'EXPENSE', label: 'Límite de Gasto' },
-            { id: 'SAVINGS', label: 'Meta de Ahorro' },
-          ]}
-        />
-
-        <View>
-          <Text style={[styles.label, { color: theme.textSecondary, fontFamily: theme.font('700'), fontSize: theme.sp(12) }]}>
-            Nombre del presupuesto
-          </Text>
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            placeholder="Ej. Supermercado y Hogar"
-            placeholderTextColor={theme.textMuted}
-            style={[
-              styles.input,
-              {
-                backgroundColor: theme.muted,
-                borderColor: theme.border,
-                color: theme.text,
-                fontFamily: theme.font('600'),
-                fontSize: theme.sp(14.5),
-              },
-            ]}
-          />
+        <View style={styles.steps}>
+          {TITLES.map((title, index) => (
+            <View key={title} style={[styles.stepBar, { backgroundColor: index <= step ? theme.brand : theme.muted }]} />
+          ))}
         </View>
 
-        <View style={styles.rowGap}>
-          <View style={{ flex: 1.2 }}>
-            <Text style={[styles.label, { color: theme.textSecondary, fontFamily: theme.font('700'), fontSize: theme.sp(12) }]}>
-              Monto límite ({currencyCode})
-            </Text>
-            <TextInput
-              value={amount}
-              onChangeText={setAmount}
-              keyboardType="decimal-pad"
-              placeholder="1500.00"
-              placeholderTextColor={theme.textMuted}
-              style={[
-                styles.input,
-                {
-                  backgroundColor: theme.muted,
-                  borderColor: theme.border,
-                  color: theme.text,
-                  fontFamily: theme.font('800'),
-                  fontSize: theme.sp(17),
-                  fontVariant: ['tabular-nums'],
-                },
-              ]}
-            />
-          </View>
-        </View>
-
-        <PremiumCurrencyPicker
-          label="Moneda"
-          value={currencyCode}
-          onChange={setCurrencyCode}
-        />
-
-        <View>
-          <Text style={[styles.label, { color: theme.textSecondary, fontFamily: theme.font('700'), fontSize: theme.sp(12) }]}>
-            Color distintivo
-          </Text>
-          <View style={styles.swatchRow}>
-            {COLOR_SWATCHES.map((hex) => {
-              const active = color.toLowerCase() === hex.toLowerCase();
+        {step === 0 ? (
+          <>
+            {BUDGET_TARGETS.map((option) => {
+              const Icon = TARGET_ICONS[option.id];
+              const active = target === option.id;
               return (
                 <Pressable
-                  key={hex}
+                  key={option.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
                   onPress={() => {
                     triggerHaptic('selection');
-                    setColor(hex);
+                    setTarget(option.id);
                   }}
-                  style={[
-                    styles.swatch,
-                    {
-                      backgroundColor: hex,
-                      borderColor: active ? theme.text : 'transparent',
-                      transform: [{ scale: active ? 1.1 : 1 }],
-                    },
-                  ]}
+                  style={[styles.option, { borderColor: active ? theme.brand : theme.border, backgroundColor: active ? theme.brandSoft : theme.card }]}
                 >
-                  {active ? <Check size={14} color="#FFFFFF" strokeWidth={3} /> : null}
+                  <View style={[styles.optionIcon, { backgroundColor: active ? theme.brand : theme.muted }]}>
+                    <Icon size={19} color={active ? '#FFFFFF' : theme.textSecondary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={strong}>{option.title}</Text>
+                    <Text style={muted}>{option.detail}</Text>
+                  </View>
+                  {active ? <Check size={18} color={theme.brand} /> : null}
                 </Pressable>
               );
             })}
-          </View>
-        </View>
 
-        <View>
-          <Text style={[styles.label, { color: theme.textSecondary, fontFamily: theme.font('700'), fontSize: theme.sp(12) }]}>
-            Alcance de cuentas
-          </Text>
-          <SegmentedControl
-            value={budgetScope}
-            onChange={(v) => setBudgetScope(v)}
-            options={[
-              { id: 'GLOBAL', label: 'Todas las cuentas' },
-              { id: 'ACCOUNT', label: 'Cuentas específicas' },
-            ]}
-          />
-          {budgetScope === 'ACCOUNT' && (
-            <View style={{ marginTop: 10 }}>
-              <PremiumAccountPicker
-                accounts={accounts}
-                mode="multiple"
-                selectedIds={accountIds}
-                onConfirmMulti={setAccountIds}
-                placeholder="Elegir cuentas específicas"
-              />
-            </View>
-          )}
-        </View>
+            {target === 'CATEGORY' ? (
+              <View style={styles.grid}>
+                {categories.map((category) => {
+                  const active = categoryIds.includes(category.id);
+                  return (
+                    <Pressable
+                      key={category.id}
+                      accessibilityState={{ selected: active }}
+                      onPress={() => toggle(categoryIds, category.id, setCategoryIds)}
+                      style={[styles.tile, { backgroundColor: active ? theme.brandSoft : theme.muted, borderColor: active ? theme.brand : 'transparent' }]}
+                    >
+                      <View style={[styles.tileIcon, { backgroundColor: category.color || theme.brand }]}>
+                        <CategoryIcon name={category.icon} size={17} color="#FFFFFF" />
+                      </View>
+                      <Text numberOfLines={2} style={[muted, { color: theme.text, textAlign: 'center' }]}>
+                        {category.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
 
-        <View style={{ gap: 8 }}>
-          <View style={styles.labelBetween}>
-            <Text style={[styles.label, { color: theme.textSecondary, fontFamily: theme.font('700'), fontSize: theme.sp(12), marginBottom: 0 }]}>
-              Categorías incluidas
-            </Text>
-            <Text style={{ color: theme.textMuted, fontFamily: theme.font('500'), fontSize: theme.sp(11) }}>
-              {includeCategories.length === 0 ? 'Todas incluidas' : `${includeCategories.length} selec.`}
-            </Text>
-          </View>
+            {target === 'ACCOUNT' ? (
+              <View style={{ gap: 8 }}>
+                {accounts.map((account) => {
+                  const active = accountIds.includes(account.id);
+                  return (
+                    <Pressable
+                      key={account.id}
+                      accessibilityState={{ selected: active }}
+                      onPress={() => toggle(accountIds, account.id, setAccountIds)}
+                      style={[styles.option, { borderColor: active ? theme.brand : theme.border, backgroundColor: active ? theme.brandSoft : theme.card }]}
+                    >
+                      <View style={[styles.dot, { backgroundColor: account.color || theme.brand }]} />
+                      <Text numberOfLines={1} style={[strong, { flex: 1 }]}>
+                        {account.name}
+                      </Text>
+                      <Text style={muted}>{account.currencyCode}</Text>
+                      {active ? <Check size={16} color={theme.brand} /> : null}
+                    </Pressable>
+                  );
+                })}
+                {accounts.length === 0 ? <Text style={muted}>Primero agrega una cuenta.</Text> : null}
+              </View>
+            ) : null}
+          </>
+        ) : null}
 
-          <Pressable
-            onPress={() => {
-              triggerHaptic('selection');
-              setCatPickerOpen(true);
-            }}
-            style={[
-              styles.advToggle,
-              { backgroundColor: theme.muted, borderColor: theme.border },
-            ]}
-          >
-            <View style={styles.advLeft}>
-              <Layers size={15} color={theme.brand} />
-              <Text style={{ color: theme.text, fontFamily: theme.font('700'), fontSize: theme.sp(13) }}>
-                {includeCategories.length === 0
-                  ? 'Todas las categorías (toca para filtrar)'
-                  : `Editar selección (${includeCategories.length})`}
-              </Text>
-            </View>
-            <ChevronRight size={17} color={theme.textMuted} />
-          </Pressable>
+        {step === 1 ? (
+          <>
+            <TextInput
+              accessibilityLabel="Límite del mes"
+              value={amount}
+              onChangeText={setAmount}
+              keyboardType="decimal-pad"
+              placeholder="0.00"
+              placeholderTextColor={theme.textMuted}
+              style={[field, styles.amount, { fontFamily: theme.font('800') }]}
+            />
+            <PremiumCurrencyPicker label="Moneda" value={currencyCode} onChange={setCurrencyCode} />
 
-          {includeCategories.length > 0 ? (
-            <View style={styles.chipWrap}>
-              {includeCategories.map((catId) => {
-                const cat = categoryPool.find((c: any) => c.id === catId);
-                if (!cat) return null;
-                const catColor = cat.color || theme.brand;
-                return (
-                  <Pressable
-                    key={cat.id}
-                    onPress={() => toggleItem(includeCategories, cat.id, setIncludeCategories)}
-                    style={[
-                      styles.catChip,
-                      {
-                        backgroundColor: alphaHex(catColor, 0.14),
-                        borderColor: catColor,
-                      },
-                    ]}
-                  >
-                    <View style={[styles.catIconMini, { backgroundColor: catColor }]}>
-                      <CategoryIcon name={cat.icon} size={12} color="#FFFFFF" />
+            {history.isLoading ? <Text style={muted}>Revisando lo que gastaste antes…</Text> : null}
+
+            {ideas.length > 0 ? (
+              <View style={styles.ideas}>
+                {ideas.map((idea) => {
+                  const active = value === idea.amount;
+                  return (
+                    <Pressable
+                      key={idea.label}
+                      onPress={() => {
+                        triggerHaptic('selection');
+                        setAmount(String(idea.amount));
+                      }}
+                      style={[styles.idea, { borderColor: active ? theme.brand : theme.border, backgroundColor: active ? theme.brandSoft : theme.card }]}
+                    >
+                      <Text style={muted}>{idea.label}</Text>
+                      <Text style={strong}>{formatMaskedMoney(idea.amount, currencyCode)}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+
+            {bars.length > 0 ? (
+              <View style={[styles.chart, { backgroundColor: theme.muted }]}>
+                <Text style={strong}>Lo que has gastado aquí</Text>
+                <View style={styles.bars}>
+                  {bars.map((item) => (
+                    <View key={`${item.year}-${item.month}`} style={styles.barColumn}>
+                      <Text style={[muted, { fontSize: theme.sp(10) }]}>{Math.round(item.spent)}</Text>
+                      <View
+                        style={{
+                          width: 30,
+                          height: Math.max(3, (item.spent / highest) * 68),
+                          borderRadius: 9,
+                          backgroundColor: value > 0 && item.spent > value ? theme.coral : theme.brand,
+                        }}
+                      />
+                      <Text style={[muted, { fontSize: theme.sp(10) }]}>
+                        {format(new Date(item.year, item.month - 1, 1), 'MMM', { locale: es })}
+                      </Text>
                     </View>
-                    <Text
-                      style={{
-                        color: theme.text,
-                        fontFamily: theme.font('700'),
-                        fontSize: theme.sp(12),
-                      }}
-                    >
-                      {cat.name}
-                    </Text>
-                    <X size={13} color={theme.textMuted} />
-                  </Pressable>
-                );
-              })}
-            </View>
-          ) : null}
-        </View>
+                  ))}
+                </View>
+                {value > 0 && previous.some((item) => item.spent > value) ? (
+                  <Text style={muted}>En naranja, los meses que habrían pasado este límite.</Text>
+                ) : null}
+              </View>
+            ) : null}
+          </>
+        ) : null}
 
-        {tags.length > 0 && (
-          <View>
-            <Text style={[styles.label, { color: theme.textSecondary, fontFamily: theme.font('700'), fontSize: theme.sp(12) }]}>
-              Etiquetas incluidas (opcional)
-            </Text>
-            <View style={styles.chipWrap}>
-              {tags.map((t) => {
-                const selected = includeTags.includes(t.id);
+        {step === 2 ? (
+          <>
+            <View style={styles.summary}>
+              <GradientFill colors={theme.brandGradient} />
+              <View style={{ zIndex: 1, gap: 3 }}>
+                <Text style={styles.summaryLabel}>Límite del mes</Text>
+                <Text style={[styles.summaryValue, { fontFamily: theme.font('800') }]}>
+                  {formatMaskedMoney(value, currencyCode)}
+                </Text>
+                <Text style={styles.summaryLabel}>
+                  {spent > value
+                    ? `Ya llevas ${formatMaskedMoney(spent, currencyCode)}: está ${formatMaskedMoney(spent - value, currencyCode)} por encima.`
+                    : `Llevas ${formatMaskedMoney(spent, currencyCode)}. Puedes gastar ${formatMaskedMoney(daily.perDay, currencyCode)} al día durante ${daily.days} ${daily.days === 1 ? 'día' : 'días'}.`}
+                </Text>
+              </View>
+            </View>
+
+            <View>
+              <Text style={[muted, styles.label]}>Nombre</Text>
+              <TextInput value={name} onChangeText={setName} placeholder={finalName} placeholderTextColor={theme.textMuted} style={field} />
+            </View>
+
+            <View style={styles.swatches}>
+              {COLOR_SWATCHES.map((hex) => {
+                const active = color.toLowerCase() === hex.toLowerCase();
                 return (
                   <Pressable
-                    key={t.id}
-                    onPress={() => toggleItem(includeTags, t.id, setIncludeTags)}
-                    style={[
-                      styles.pill,
-                      {
-                        backgroundColor: selected ? alphaHex(t.color || theme.coral, 0.16) : theme.muted,
-                        borderColor: selected ? t.color || theme.coral : theme.border,
-                      },
-                    ]}
+                    key={hex}
+                    accessibilityLabel={`Color ${hex}`}
+                    onPress={() => {
+                      triggerHaptic('selection');
+                      setColor(hex);
+                    }}
+                    style={[styles.swatch, { backgroundColor: hex, borderColor: active ? theme.text : 'transparent' }]}
                   >
-                    <Tag size={12} color={selected ? t.color || theme.coral : theme.textMuted} />
-                    <Text
-                      style={{
-                        color: selected ? theme.text : theme.textSecondary,
-                        fontFamily: theme.font('600'),
-                        fontSize: theme.sp(12),
-                      }}
-                    >
-                      {t.name}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        )}
-
-        <Pressable
-          onPress={() => setShowAdvanced((s) => !s)}
-          style={[styles.advToggle, { backgroundColor: theme.muted, borderColor: theme.border }]}
-        >
-          <View style={styles.advLeft}>
-            <Layers size={15} color={theme.brand} />
-            <Text style={{ color: theme.text, fontFamily: theme.font('700'), fontSize: theme.sp(13) }}>
-              Reglas avanzadas de seguimiento
-            </Text>
-          </View>
-          {showAdvanced ? (
-            <ChevronUp size={17} color={theme.textMuted} />
-          ) : (
-            <ChevronDown size={17} color={theme.textMuted} />
-          )}
-        </Pressable>
-
-        {showAdvanced && (
-          <View style={[styles.advCard, { backgroundColor: theme.muted, borderColor: theme.border }]}>
-            <Text style={[styles.label, { color: theme.textSecondary, fontFamily: theme.font('700'), fontSize: theme.sp(11.5) }]}>
-              Modo de filtro de transacciones
-            </Text>
-            <View style={styles.chipWrap}>
-              {FILTER_MODES.map((m) => {
-                const active = transactionFilterMode === m.id;
-                return (
-                  <Pressable
-                    key={m.id}
-                    onPress={() => setTransactionFilterMode(m.id)}
-                    style={[
-                      styles.pill,
-                      {
-                        backgroundColor: active ? theme.brand : theme.card,
-                        borderColor: active ? theme.brand : theme.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        color: active ? '#FFFFFF' : theme.textSecondary,
-                        fontFamily: theme.font('600'),
-                        fontSize: theme.sp(11.5),
-                      }}
-                    >
-                      {m.label}
-                    </Text>
+                    {active ? <Check size={14} color="#FFFFFF" strokeWidth={3} /> : null}
                   </Pressable>
                 );
               })}
             </View>
 
-            <View style={styles.switchList}>
+            <SwitchRow label="Renovar cada mes" detail="Se copia solo al mes siguiente." value={autoRenew} onChange={setAutoRenew} />
+            {target === 'ALL' ? (
               <SwitchRow
-                label="Incluir movimientos prestados"
-                value={includeLoaned}
-                onChange={setIncludeLoaned}
+                label="Presupuesto dinámico"
+                detail="Si tienes topes por categoría o cuenta, el total pasa a ser su suma."
+                value={dynamic}
+                onChange={setDynamic}
               />
-              <SwitchRow
-                label="Incluir abonos a metas de ahorro"
-                value={includeGoalTransactions}
-                onChange={setIncludeGoalTransactions}
-              />
-              <SwitchRow
-                label="Incluir ajustes de saldo"
-                value={includeBalanceCorrections}
-                onChange={setIncludeBalanceCorrections}
-              />
-              {budgets.length > 0 && (
-                <SwitchRow
-                  label="Incluir gastos compartidos con otros presupuestos"
-                  value={includeFromOtherBudgets}
-                  onChange={setIncludeFromOtherBudgets}
-                />
-              )}
-            </View>
-          </View>
-        )}
+            ) : null}
 
-        {initialBudget?.isZbbControlled && (
-          <View style={[styles.zbbNote, { backgroundColor: alphaHex(theme.brand, 0.1), borderColor: alphaHex(theme.brand, 0.25) }]}>
-            <Sparkles size={15} color={theme.brand} />
-            <Text style={{ flex: 1, color: theme.textSecondary, fontFamily: theme.font('500'), fontSize: theme.sp(11.5) }}>
-              Este presupuesto está vinculado a tu ciclo Presupuesto Base Cero (ZBB).
-            </Text>
-          </View>
-        )}
+            <Pressable onPress={() => setShowAdvanced((v) => !v)} style={styles.advancedToggle}>
+              <Text style={[strong, { color: theme.brand }]}>Opciones avanzadas</Text>
+              {showAdvanced ? <ChevronUp size={17} color={theme.brand} /> : <ChevronDown size={17} color={theme.brand} />}
+            </Pressable>
+
+            {showAdvanced ? (
+              <View style={{ gap: 12 }}>
+                <View style={styles.chips}>
+                  {FILTER_MODES.map((mode) => (
+                    <Pill key={mode.id} label={mode.label} active={filterMode === mode.id} onPress={() => setFilterMode(mode.id)} />
+                  ))}
+                </View>
+                {tags.length > 0 ? (
+                  <View>
+                    <Text style={[muted, styles.label]}>Solo con estas etiquetas</Text>
+                    <View style={styles.chips}>
+                      {tags.map((tag) => (
+                        <Pill
+                          key={tag.id}
+                          label={tag.name}
+                          active={includeTags.includes(tag.id)}
+                          onPress={() => toggle(includeTags, tag.id, setIncludeTags)}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
+                <SwitchRow label="Incluir préstamos" value={includeLoaned} onChange={setIncludeLoaned} />
+                <SwitchRow label="Incluir abonos a metas" value={includeGoals} onChange={setIncludeGoals} />
+                <SwitchRow label="Incluir ajustes de saldo" value={includeCorrections} onChange={setIncludeCorrections} />
+              </View>
+            ) : null}
+
+            {initialBudget?.isZbbControlled ? (
+              <Text style={muted}>Este presupuesto está vinculado a tu ciclo Base Cero.</Text>
+            ) : null}
+          </>
+        ) : null}
       </View>
     </PremiumBottomSheet>
+  );
+}
 
-    <PremiumCategoryPicker
-      open={catPickerOpen}
-      onClose={() => setCatPickerOpen(false)}
-      categories={categoryPool}
-      type="ALL"
-      multiSelect
-      selectedCategoryIds={includeCategories}
-      onConfirmMulti={setIncludeCategories}
-      title="Categorías del presupuesto"
-      subtitle="Deja vacío para incluir todas las categorías"
-    />
-    </>
+function Pill({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  const theme = useAppTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityState={{ selected: active }}
+      style={[styles.pill, { backgroundColor: active ? theme.brand : theme.muted }]}
+    >
+      <Text style={{ color: active ? '#FFFFFF' : theme.text, fontFamily: theme.font('700'), fontSize: theme.sp(12) }}>{label}</Text>
+    </Pressable>
   );
 }
 
 function SwitchRow({
   label,
+  detail,
   value,
   onChange,
 }: {
   label: string;
+  detail?: string;
   value: boolean;
   onChange: (val: boolean) => void;
 }) {
   const theme = useAppTheme();
   return (
     <View style={styles.switchRow}>
-      <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font('500'), fontSize: theme.sp(12.5) }}>
-        {label}
-      </Text>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: theme.text, fontFamily: theme.font('700'), fontSize: theme.sp(13) }}>{label}</Text>
+        {detail ? (
+          <Text style={{ color: theme.textMuted, fontFamily: theme.font('500'), fontSize: theme.sp(11) }}>{detail}</Text>
+        ) : null}
+      </View>
       <Switch
+        accessibilityLabel={label}
         value={value}
         onValueChange={(v) => {
           triggerHaptic('selection');
@@ -564,71 +506,31 @@ function SwitchRow({
 }
 
 const styles = StyleSheet.create({
-  form: { gap: 16, paddingBottom: 12 },
-  footerRow: { flexDirection: 'row', gap: 10 },
+  form: { gap: 14, paddingBottom: 12 },
+  footer: { flexDirection: 'row', gap: 10 },
+  steps: { flexDirection: 'row', gap: 6 },
+  stepBar: { flex: 1, height: 6, borderRadius: 999 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 13, borderRadius: 18, borderWidth: 2 },
+  optionIcon: { width: 42, height: 42, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 12, height: 12, borderRadius: 999 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { width: '31%', alignItems: 'center', gap: 6, paddingVertical: 11, paddingHorizontal: 4, borderRadius: 18, borderWidth: 2 },
+  tileIcon: { width: 38, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   label: { marginBottom: 6 },
-  labelBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  input: {
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  rowGap: { flexDirection: 'row', gap: 10 },
-  chipRow: { gap: 8, paddingVertical: 2 },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  swatchRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  swatch: {
-    width: 34,
-    height: 34,
-    borderRadius: 999,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  catChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  catIconMini: {
-    width: 22,
-    height: 22,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  advToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 13,
-    borderRadius: 16,
-    borderWidth: 1,
-  },
-  advLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  advCard: { borderRadius: 18, borderWidth: 1, padding: 14, gap: 12 },
-  switchList: { gap: 10, marginTop: 4 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  zbbNote: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
+  input: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },
+  amount: { fontSize: 34, textAlign: 'center', paddingVertical: 18, borderRadius: 24 },
+  ideas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  idea: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8 },
+  chart: { borderRadius: 22, padding: 14, gap: 10 },
+  bars: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', height: 104 },
+  barColumn: { alignItems: 'center', gap: 4 },
+  summary: { borderRadius: 24, overflow: 'hidden', padding: 18 },
+  summaryLabel: { color: 'rgba(255,255,255,0.9)', fontSize: 12, fontWeight: '600' },
+  summaryValue: { color: '#FFFFFF', fontSize: 30, fontVariant: ['tabular-nums'] },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  swatch: { width: 32, height: 32, borderRadius: 999, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  advancedToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pill: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
 });

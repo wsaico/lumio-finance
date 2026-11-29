@@ -8,14 +8,23 @@ import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
-    ArrowLeft, Plus, Calendar, TrendingUp, TrendingDown,
-    Target, CheckCircle2, Clock, Trophy, Sparkles, Edit, Trash2, RefreshCw
+    ArrowLeft,
+    Plus,
+    Calendar,
+    TrendingUp,
+    TrendingDown,
+    Target,
+    CheckCircle2,
+    Clock,
+    Trophy,
+    Sparkles,
+    Edit,
+    Trash2,
 } from "lucide-react"
 import { useSavingsGoal, useGoalContributions, useDeleteSavingsGoal, useUpdateContribution, useDeleteContribution, useSyncSavingsGoal } from "@/hooks/useSavingsGoals"
 import { ContributeModal } from "@/components/savings-goals/contribute-modal"
 import { EditContributionModal } from "@/components/savings-goals/edit-contribution-modal"
 import { WithdrawModal } from "@/components/savings-goals/withdraw-modal"
-import { cn } from "@/lib/utils"
 // @ts-ignore
 import confetti from "canvas-confetti"
 

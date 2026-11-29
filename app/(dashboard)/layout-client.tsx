@@ -9,6 +9,7 @@ import { PinLockOverlay } from "@/components/security/pin-lock-overlay"
 import { KeyboardShortcutsProvider } from "@/components/providers/keyboard-shortcuts-provider"
 import { PWAInstallBanner } from "@/components/pwa/pwa-provider"
 import { CaptureBar } from "@/components/capture/capture-bar"
+import { ModuleHelp } from "@/components/layout/module-help"
 import { cn } from "@/lib/utils"
 
 export default function DashboardLayoutClient({
@@ -20,7 +21,8 @@ export default function DashboardLayoutClient({
 }) {
     return (
         <KeyboardShortcutsProvider>
-            <div className="min-h-screen bg-[#F6F6F2] dark:bg-[#0E1016] text-foreground overflow-x-hidden selection:bg-primary/20 relative">
+            {/* "clip" recorta igual que "hidden" pero no anula los paneles fijos (sticky) */}
+            <div className="min-h-screen bg-background text-foreground overflow-x-clip selection:bg-primary/20 relative">
                 <PinLockOverlay />
                 <WelcomeWizard shouldShow={shouldShowWizard} />
                 <GuidedTour />
@@ -38,6 +40,7 @@ export default function DashboardLayoutClient({
                     >
                         <DemoModeBanner />
                         <PWAInstallBanner />
+                        <ModuleHelp />
                         {children}
                     </main>
                 </div>

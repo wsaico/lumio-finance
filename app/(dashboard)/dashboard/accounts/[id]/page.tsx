@@ -2,18 +2,18 @@
 
 import { useState, use } from "react"
 import { useRouter } from "next/navigation"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ArrowLeft, TrendingUp, TrendingDown, DollarSign, Activity, Calendar, Search, X } from "lucide-react"
+import { ArrowLeft, TrendingUp, TrendingDown, Search, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { BalanceOverTimeChart } from "@/components/accounts/charts/balance-over-time-chart"
 import { IncomeExpensePieChart } from "@/components/accounts/charts/income-expense-pie-chart"
 import { MonthlyComparisonChart } from "@/components/accounts/charts/monthly-comparison-chart"
 import { AccountTransactionsList } from "@/components/accounts/account-transactions-list"
-import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/fade-in"
+import { FadeIn } from "@/components/ui/fade-in"
 
 interface PageProps {
     params: Promise<{

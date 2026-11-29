@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { ConfirmAlertModal } from '@/components/alerts/ConfirmAlertModal';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowLeftRight, Check, Clock, DollarSign, Globe, Hash } from 'lucide-react-native';
@@ -9,7 +10,7 @@ import { useSettingsStore } from '@/stores/settings-store';
 import { useUser } from '@/hooks/useUser';
 import { apiPatch } from '@/lib/api-client';
 import { COMMON_TIMEZONES, REGIONS, getRegionByCountry } from '@/lib/regions';
-import { CURRENCIES, NUMBER_FORMATS } from '@/lib/currencies';
+import { CURRENCIES } from '@/lib/currencies';
 import { alphaHex } from '@/lib/color-math';
 import { showAppToast } from '@/stores/toast-store';
 
@@ -21,6 +22,7 @@ export function LocalizationSection() {
 
   const [picker, setPicker] = useState<'COUNTRY' | 'CURRENCY' | 'TIMEZONE' | null>(null);
   const currentRegion = getRegionByCountry(store.countryCode);
+  const [currencyAsk, setCurrencyAsk] = useState<string | null>(null);
 
   const syncPrefs = async (payload: Record<string, string>) => {
     try {
@@ -34,6 +36,20 @@ export function LocalizationSection() {
 
   return (
     <View style={{ gap: 18 }}>
+      <ConfirmAlertModal
+        open={Boolean(currencyAsk)}
+        onOpenChange={(open) => !open && setCurrencyAsk(null)}
+        variant="info"
+        title={`¿Usar ${currencyAsk} como moneda principal?`}
+        description={`Hoy es ${store.currencyCode}. Los montos que ya registraste conservan su moneda; no se convierten.`}
+        confirmLabel={`Cambiar a ${currencyAsk}`}
+        onConfirm={async () => {
+          const code = currencyAsk!;
+          setCurrencyAsk(null);
+          store.setCurrencyCode(code);
+          await syncPrefs({ base_currency: code });
+        }}
+      />
       <SettingsGroup title="Región y moneda principal">
         <SettingsRow
           Icon={Globe}
@@ -110,15 +126,14 @@ export function LocalizationSection() {
                   key={r.code}
                   onPress={async () => {
                     store.setCountryCode(r.code);
-                    store.setCurrencyCode(r.currencyCode);
                     store.setTimezone(r.timezone);
                     store.setNumberFormat(r.numberFormat);
                     setPicker(null);
                     await syncPrefs({
                       country_code: r.code,
-                      base_currency: r.currencyCode,
                       timezone: r.timezone,
                     });
+                    if (r.currencyCode !== store.currencyCode) setCurrencyAsk(r.currencyCode);
                   }}
                   style={[
                     styles.pickRow,

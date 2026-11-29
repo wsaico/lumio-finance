@@ -1,23 +1,19 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
 import {
   AlertTriangle,
   ArrowDownLeft,
   ArrowUpRight,
-  Calendar,
-  CheckCircle2,
   HandCoins,
   Plus,
   TrendingDown,
-  User,
 } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { TopAppHeader } from '@/components/navigation/TopAppHeader';
 import { CurvedHeroHeader } from '@/components/ui/CurvedHeroHeader';
 import { PremiumCard } from '@/components/ui/PremiumCard';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
+import { LoanCard, LoanAvatar } from '@/components/loans/LoanCard';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { EmptyStateCard } from '@/components/ui/EmptyStateCard';
 import { ShimmerSkeleton } from '@/components/ui/ShimmerSkeleton';
@@ -32,7 +28,8 @@ import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { useFormat } from '@/hooks/useFormat';
 import { useManualRefresh } from '@/hooks/useManualRefresh';
 import { alphaHex } from '@/lib/color-math';
-import { computeDaysUntilDue } from '@/lib/peru-insights';
+import { dueLabel, isOpen, isSettled, totalsByCurrency, upcomingInstallments } from '@/lib/loan-insights';
+import { rateWarning } from '@/lib/rate-status';
 import { triggerHaptic } from '@/lib/haptics';
 import type { AccountPayable, AccountReceivable } from '@/types/loans';
 
@@ -47,13 +44,13 @@ const STATUS_FILTERS = [
 export default function LoansScreen() {
   const theme = useAppTheme();
   const { formatMaskedMoney, baseCurrency, isBalanceVisible } = useFormat();
-  const { convert } = useExchangeRates();
+  const { convert, rates } = useExchangeRates();
 
   const [tab, setTab] = useState<'RECEIVABLE' | 'PAYABLE'>('RECEIVABLE');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [createOpen, setCreateOpen] = useState(false);
   const [plannerOpen, setPlannerOpen] = useState(false);
-  const [paymentTarget, setPaymentTarget] = useState<AccountReceivable | AccountPayable | null>(null);
+  const [payment, setPayment] = useState<{ loan: AccountReceivable | AccountPayable; mode: 'RECEIVABLE' | 'PAYABLE' } | null>(null);
   const [detailTarget, setDetailTarget] = useState<AccountReceivable | AccountPayable | null>(null);
 
   const recQuery = useAccountsReceivable();
@@ -78,29 +75,37 @@ export default function LoansScreen() {
   }, [payList, accounts]);
 
   const totals = useMemo(() => {
-    const sumOutstanding = (list: (AccountReceivable | AccountPayable)[]) =>
-      list.reduce((acc, item) => {
-        if (item.status === 'COLLECTED' || item.status === 'PAID' || item.status === 'CANCELLED') {
-          return acc;
-        }
-        return acc + convert(Number(item.outstandingBalance) || 0, item.currencyCode || baseCurrency, baseCurrency);
-      }, 0);
+    const converted = (list: (AccountReceivable | AccountPayable)[]) =>
+      list
+        .filter(isOpen)
+        .reduce((sum, loan) => sum + convert(loan.outstandingBalance, loan.currencyCode, baseCurrency), 0);
 
-    const receivable = sumOutstanding(recList);
-    const payable = sumOutstanding(payList);
-    return {
-      receivable,
-      payable,
-      net: receivable - payable,
-    };
+    const receivable = converted(recList);
+    const payable = converted(payList);
+    return { receivable, payable, net: receivable - payable };
   }, [recList, payList, baseCurrency, convert]);
+
+  const rateNotice = rateWarning({
+    base: baseCurrency,
+    used: [...recList, ...payList].filter(isOpen).map((loan) => loan.currencyCode),
+    records: rates || [],
+  });
+
+  // Cobros y pagos mezclados, lo más urgente primero
+  const upcoming = upcomingInstallments([
+    ...recList.map((loan) => ({ ...loan, mode: 'RECEIVABLE' as const })),
+    ...payList.map((loan) => ({ ...loan, mode: 'PAYABLE' as const })),
+  ]);
+
+  const sides = [
+    { label: 'Te deben', Icon: ArrowDownLeft, total: totals.receivable, byCurrency: totalsByCurrency(recList) },
+    { label: 'Debes', Icon: ArrowUpRight, total: totals.payable, byCurrency: totalsByCurrency(payList) },
+  ];
 
   const activeList = useMemo(() => {
     const raw = tab === 'RECEIVABLE' ? recList : payList;
     if (statusFilter === 'ALL') return raw;
-    if (statusFilter === 'SETTLED') {
-      return raw.filter((l) => l.status === 'COLLECTED' || l.status === 'PAID');
-    }
+    if (statusFilter === 'SETTLED') return raw.filter(isSettled);
     return raw.filter((l) => l.status === statusFilter);
   }, [tab, recList, payList, statusFilter]);
 
@@ -124,8 +129,8 @@ export default function LoansScreen() {
       >
         <CurvedHeroHeader>
           <TopAppHeader
-            title="Préstamos y Deudas"
-            subtitle="Control de cobros y obligaciones"
+            title="Préstamos"
+            subtitle="Cobros y deudas"
             showBack
             onHero
             rightSlot={
@@ -143,40 +148,76 @@ export default function LoansScreen() {
 
           <View style={styles.heroCenter}>
             <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: theme.font('600'), fontSize: theme.sp(12) }}>
-              Balance neto de préstamos
+              {totals.net >= 0 ? 'A tu favor en préstamos' : 'Debes más de lo que te deben'}
             </Text>
             <AnimatedNumber
-              value={totals.net}
+              value={Math.abs(totals.net)}
               currencyCode={baseCurrency}
               hidden={!isBalanceVisible}
               style={{ color: '#FFFFFF', fontFamily: theme.font('800'), fontSize: theme.sp(30) }}
             />
 
             <View style={styles.heroDuo}>
-              <View style={styles.heroMiniBox}>
-                <View style={styles.heroMiniHead}>
-                  <ArrowDownLeft size={13} color="#34D399" />
-                  <Text style={styles.heroMiniLbl}>Por Cobrar</Text>
+              {sides.map(({ label, Icon, total, byCurrency }) => (
+                <View key={label} style={styles.heroMiniBox}>
+                  <View style={styles.heroMiniHead}>
+                    <Icon size={13} color="#FFFFFF" />
+                    <Text style={styles.heroMiniLbl}>{label}</Text>
+                  </View>
+                  <Text style={[styles.heroMiniVal, { fontFamily: theme.font('800') }]}>
+                    {formatMaskedMoney(total)}
+                  </Text>
+                  {byCurrency.some((item) => item.code !== baseCurrency) ? (
+                    <Text style={styles.heroMiniDetail}>
+                      {byCurrency.map((item) => formatMaskedMoney(item.amount, item.code)).join(' · ')}
+                    </Text>
+                  ) : null}
                 </View>
-                <Text style={[styles.heroMiniVal, { fontFamily: theme.font('800') }]}>
-                  {formatMaskedMoney(totals.receivable)}
-                </Text>
-              </View>
-              <View style={styles.heroMiniBox}>
-                <View style={styles.heroMiniHead}>
-                  <ArrowUpRight size={13} color="#FFB085" />
-                  <Text style={styles.heroMiniLbl}>Por Pagar</Text>
-                </View>
-                <Text style={[styles.heroMiniVal, { fontFamily: theme.font('800') }]}>
-                  {formatMaskedMoney(totals.payable)}
-                </Text>
-              </View>
+              ))}
             </View>
           </View>
         </CurvedHeroHeader>
 
         <PremiumPreviewGate moduleName="Préstamos y Deudas">
           <View style={styles.body}>
+            {rateNotice ? (
+              <View style={[styles.notice, { backgroundColor: theme.warningSoft }]}>
+                <AlertTriangle size={15} color={theme.warning} />
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font('600'), fontSize: theme.sp(11.5) }}>
+                  {rateNotice}
+                </Text>
+              </View>
+            ) : null}
+
+            {upcoming.length > 0 ? (
+              <View style={{ gap: 8 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font('800'), fontSize: theme.sp(14) }}>Lo que viene</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                  {upcoming.map(({ loan, next }) => (
+                    <Pressable
+                      key={loan.id}
+                      onPress={() => {
+                        triggerHaptic('selection');
+                        setPayment({ loan, mode: loan.mode });
+                      }}
+                      style={[styles.upcoming, { backgroundColor: theme.card, borderColor: theme.border }]}
+                    >
+                      <LoanAvatar name={loan.contactName} color={loan.mode === 'RECEIVABLE' ? theme.brand : theme.coral} size={34} />
+                      <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font('700'), fontSize: theme.sp(12) }}>
+                        {loan.mode === 'RECEIVABLE' ? 'Cobrar a' : 'Pagar a'} {loan.contactName}
+                      </Text>
+                      <Text style={{ color: theme.text, fontFamily: theme.font('800'), fontSize: theme.sp(15), fontVariant: ['tabular-nums'] }}>
+                        {formatMaskedMoney(next.amount, loan.currencyCode)}
+                      </Text>
+                      <Text style={{ color: (next.days ?? 0) < 0 ? theme.expense : theme.textMuted, fontFamily: theme.font('600'), fontSize: theme.sp(11) }}>
+                        {dueLabel(next.days)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
+
             {(tab === 'PAYABLE' || activeDebtsCount > 0) && (
               <Pressable
                 onPress={() => {
@@ -263,135 +304,20 @@ export default function LoansScreen() {
               />
             ) : (
               <View style={{ gap: 12 }}>
-                {activeList.map((loan) => {
-                  const original = Number(loan.originalAmount) || 0;
-                  const outstanding = Number(loan.outstandingBalance) || 0;
-                  const pct = original > 0 ? Math.min(100, Math.round(((original - outstanding) / original) * 100)) : 0;
-                  const isSettled = loan.status === 'COLLECTED' || loan.status === 'PAID' || outstanding <= 0;
-                  const daysLeft = !isSettled ? computeDaysUntilDue(loan.dueDate) : null;
-                  const isOverdue = loan.status === 'OVERDUE' || (daysLeft !== null && daysLeft < 0);
-                  const isDueSoon = daysLeft !== null && daysLeft >= 0 && daysLeft <= 7;
-                  const dueReminderText =
-                    daysLeft === null
-                      ? null
-                      : daysLeft < 0
-                        ? `Vencido hace ${Math.abs(daysLeft)}d`
-                        : daysLeft === 0
-                          ? 'Vence hoy'
-                          : daysLeft === 1
-                            ? 'Vence mañana'
-                            : isDueSoon
-                              ? `Vence en ${daysLeft}d`
-                              : null;
-                  const accent =
-                    isSettled
-                      ? theme.income
-                      : isOverdue
-                        ? theme.expense
-                        : tab === 'RECEIVABLE'
-                          ? theme.brand
-                          : theme.coral;
-
-                  return (
-                    <Pressable key={loan.id} onPress={() => setDetailTarget(loan)}>
-                      <PremiumCard padding={16} style={{ gap: 12 }}>
-                        <View style={styles.loanTop}>
-                          <View style={[styles.avatar, { backgroundColor: alphaHex(accent, 0.14), borderRadius: theme.iconRadius }]}>
-                            <User size={19} color={accent} />
-                          </View>
-
-                          <View style={{ flex: 1 }}>
-                            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font('800'), fontSize: theme.sp(15) }}>
-                              {loan.contactName}
-                            </Text>
-                            <View style={[styles.metaLine, { flexWrap: 'wrap' }]}>
-                              {loan.dueDate ? (
-                                <View style={styles.dueBadge}>
-                                  <Calendar size={11} color={isOverdue ? theme.expense : theme.textMuted} />
-                                  <Text
-                                    style={{
-                                      color: isOverdue ? theme.expense : theme.textMuted,
-                                      fontFamily: theme.font('600'),
-                                      fontSize: theme.sp(11),
-                                    }}
-                                  >
-                                    {format(new Date(loan.dueDate), 'd MMM yyyy', { locale: es })}
-                                  </Text>
-                                </View>
-                              ) : null}
-                              <View style={[styles.statusPill, { backgroundColor: alphaHex(accent, 0.14) }]}>
-                                <Text style={{ color: accent, fontFamily: theme.font('800'), fontSize: 10 }}>
-                                  {isSettled ? 'LIQUIDADO' : isOverdue ? 'VENCIDO' : loan.status === 'PARTIAL' ? 'PARCIAL' : 'PENDIENTE'}
-                                </Text>
-                              </View>
-                              {dueReminderText ? (
-                                <View
-                                  style={[
-                                    styles.dueBadge,
-                                    styles.statusPill,
-                                    {
-                                      backgroundColor: isOverdue
-                                        ? theme.expenseSoft
-                                        : theme.warningSoft,
-                                    },
-                                  ]}
-                                >
-                                  <AlertTriangle
-                                    size={10}
-                                    color={isOverdue ? theme.expense : theme.warning}
-                                  />
-                                  <Text
-                                    style={{
-                                      color: isOverdue ? theme.expense : theme.warning,
-                                      fontFamily: theme.font('800'),
-                                      fontSize: 10,
-                                    }}
-                                  >
-                                    {dueReminderText}
-                                  </Text>
-                                </View>
-                              ) : null}
-                            </View>
-                          </View>
-
-                          <View style={{ alignItems: 'flex-end' }}>
-                            <Text style={{ color: accent, fontFamily: theme.font('800'), fontSize: theme.sp(15.5), fontVariant: ['tabular-nums'] }}>
-                              {formatMaskedMoney(outstanding, loan.currencyCode)}
-                            </Text>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font('500'), fontSize: theme.sp(11), fontVariant: ['tabular-nums'] }}>
-                              de {formatMaskedMoney(original, loan.currencyCode)}
-                            </Text>
-                          </View>
-                        </View>
-
-                        <View style={[styles.track, { backgroundColor: theme.muted }]}>
-                          <View style={{ width: `${pct}%`, height: '100%', backgroundColor: accent, borderRadius: 999 }} />
-                        </View>
-
-                        <View style={styles.loanBottom}>
-                          <Text style={{ color: theme.textSecondary, fontFamily: theme.font('600'), fontSize: theme.sp(11.5) }}>
-                            {pct}% {tab === 'RECEIVABLE' ? 'recuperado' : 'amortizado'}
-                          </Text>
-                          {!isSettled && (
-                            <Pressable
-                              onPress={(e) => {
-                                e.stopPropagation?.();
-                                triggerHaptic('medium');
-                                setPaymentTarget(loan);
-                              }}
-                              style={[styles.payBtn, { backgroundColor: accent }]}
-                            >
-                              <CheckCircle2 size={13} color="#FFFFFF" />
-                              <Text style={{ color: '#FFFFFF', fontFamily: theme.font('800'), fontSize: theme.sp(11.5) }}>
-                                {tab === 'RECEIVABLE' ? 'Registrar cobro' : 'Registrar pago'}
-                              </Text>
-                            </Pressable>
-                          )}
-                        </View>
-                      </PremiumCard>
-                    </Pressable>
-                  );
-                })}
+                {activeList.map((loan) => (
+                  <LoanCard
+                    key={loan.id}
+                    loan={loan}
+                    mode={tab}
+                    baseEquivalent={
+                      loan.currencyCode !== baseCurrency
+                        ? formatMaskedMoney(convert(loan.outstandingBalance, loan.currencyCode, baseCurrency))
+                        : null
+                    }
+                    onPress={() => setDetailTarget(loan)}
+                    onPay={() => setPayment({ loan, mode: tab })}
+                  />
+                ))}
               </View>
             )}
           </View>
@@ -400,10 +326,10 @@ export default function LoansScreen() {
 
       <CreateLoanModal open={createOpen} onOpenChange={setCreateOpen} defaultType={tab} />
       <LoanPaymentModal
-        open={Boolean(paymentTarget)}
-        onOpenChange={(v) => !v && setPaymentTarget(null)}
-        loan={paymentTarget}
-        mode={tab}
+        open={Boolean(payment)}
+        onOpenChange={(v) => !v && setPayment(null)}
+        loan={payment?.loan || null}
+        mode={payment?.mode || tab}
       />
       <LoanDetailModal
         open={Boolean(detailTarget)}
@@ -411,7 +337,7 @@ export default function LoansScreen() {
         loan={detailTarget}
         mode={tab}
         onRegisterPayment={() => {
-          if (detailTarget) setPaymentTarget(detailTarget);
+          if (detailTarget) setPayment({ loan: detailTarget, mode: tab });
         }}
       />
       <DebtPayoffPlannerSheet open={plannerOpen} onOpenChange={setPlannerOpen} />
@@ -436,23 +362,13 @@ const styles = StyleSheet.create({
   },
   heroMiniHead: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   heroMiniLbl: { color: 'rgba(255,255,255,0.78)', fontSize: 11, fontWeight: '600' },
-  heroMiniVal: { color: '#FFFFFF', fontSize: 15, fontVariant: ['tabular-nums'] },
+  heroMiniVal: { color: '#FFFFFF', fontSize: 16, fontVariant: ['tabular-nums'] },
+  heroMiniDetail: { color: 'rgba(255,255,255,0.8)', fontSize: 10.5, fontWeight: '600' },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 16 },
+  upcoming: { width: 156, borderWidth: 1, borderRadius: 20, padding: 12, gap: 5 },
   body: { padding: 16, gap: 14 },
   chipRow: { gap: 8 },
   filterChip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 1 },
-  loanTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
-  metaLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 3 },
-  dueBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   statusPill: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
-  track: { height: 7, borderRadius: 999, overflow: 'hidden' },
-  loanBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  payBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 12,
-  },
 });

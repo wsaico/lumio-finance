@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -40,17 +40,17 @@ function SlideArtwork({ index }: { index: number }) {
             <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.07" />
           </SvgGrad>
         </Defs>
-        <Circle cx="52" cy="48" r="36" fill="#FF7A33" opacity="0.24" />
+        <Circle cx="52" cy="48" r="36" fill="#FF5000" opacity="0.24" />
         <Circle cx="222" cy="154" r="32" fill="#34D399" opacity="0.2" />
         <Rect x="26" y="24" width="218" height="148" rx="28" fill="url(#bg2)" stroke="rgba(255,255,255,0.28)" strokeWidth="1.5" />
         {/* Grouped budget bars */}
-        <Rect x="56" y="102" width="14" height="44" rx="7" fill="#FF7A33" />
+        <Rect x="56" y="102" width="14" height="44" rx="7" fill="#FF5000" />
         <Rect x="74" y="72" width="14" height="74" rx="7" fill="#FFFFFF" opacity="0.9" />
-        <Rect x="108" y="88" width="14" height="58" rx="7" fill="#FF7A33" />
+        <Rect x="108" y="88" width="14" height="58" rx="7" fill="#FF5000" />
         <Rect x="126" y="64" width="14" height="82" rx="7" fill="#FFFFFF" opacity="0.9" />
-        <Rect x="160" y="96" width="14" height="50" rx="7" fill="#FF7A33" />
+        <Rect x="160" y="96" width="14" height="50" rx="7" fill="#FF5000" />
         <Rect x="178" y="56" width="14" height="90" rx="7" fill="#34D399" />
-        <Rect x="198" y="38" width="30" height="10" rx="5" fill="#FF7A33" />
+        <Rect x="198" y="38" width="30" height="10" rx="5" fill="#FF5000" />
       </Svg>
     );
   }
@@ -71,7 +71,7 @@ function SlideArtwork({ index }: { index: number }) {
         <Path
           d="M 94 60 A 38 38 0 1 1 59 113"
           fill="none"
-          stroke="#FF7A33"
+          stroke="#FF5000"
           strokeWidth="11"
           strokeLinecap="round"
         />
@@ -94,7 +94,7 @@ function SlideArtwork({ index }: { index: number }) {
           <Stop offset="100%" stopColor="#34D399" />
         </SvgGrad>
       </Defs>
-      <Circle cx="215" cy="46" r="38" fill="#FF7A33" opacity="0.25" />
+      <Circle cx="215" cy="46" r="38" fill="#FF5000" opacity="0.25" />
       <Circle cx="48" cy="156" r="32" fill="#FFFFFF" opacity="0.12" />
       <Rect x="24" y="24" width="222" height="148" rx="28" fill="url(#cardBg)" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" />
       <Path
@@ -104,10 +104,10 @@ function SlideArtwork({ index }: { index: number }) {
         strokeWidth="5"
         strokeLinecap="round"
       />
-      <Circle cx="224" cy="60" r="7" fill="#FFFFFF" stroke="#FF7A33" strokeWidth="3.5" />
+      <Circle cx="224" cy="60" r="7" fill="#FFFFFF" stroke="#FF5000" strokeWidth="3.5" />
       <Rect x="44" y="44" width="84" height="16" rx="8" fill="rgba(255,255,255,0.32)" />
       <Rect x="44" y="68" width="52" height="10" rx="5" fill="rgba(255,255,255,0.18)" />
-      <Rect x="164" y="128" width="62" height="24" rx="12" fill="#FF7A33" />
+      <Rect x="164" y="128" width="62" height="24" rx="12" fill="#FF5000" />
     </Svg>
   );
 }
@@ -143,7 +143,7 @@ export default function WelcomeScreen() {
           {/* Top Bar: Brand + Skip */}
           <View style={styles.topRow}>
             <View style={styles.brandBadge}>
-              <Sparkles size={14} color="#FF7A33" />
+              <Sparkles size={14} color="#FF5000" />
               <Text style={[styles.brandText, { fontFamily: theme.font('800') }]}>
                 LUMIO FINANCE
               </Text>
@@ -207,7 +207,7 @@ export default function WelcomeScreen() {
                     styles.dot,
                     {
                       width: active ? 28 : 8,
-                      backgroundColor: active ? '#FF7A33' : 'rgba(255,255,255,0.34)',
+                      backgroundColor: active ? '#FF5000' : 'rgba(255,255,255,0.34)',
                     },
                   ]}
                 />
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   eyebrow: {
-    color: '#FFB085',
+    color: '#FF9C73',
     fontSize: 11.5,
     letterSpacing: 1.3,
   },

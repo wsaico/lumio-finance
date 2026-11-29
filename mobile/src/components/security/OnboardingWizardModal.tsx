@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Check, Globe, PieChart, Sparkles, Wallet } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';

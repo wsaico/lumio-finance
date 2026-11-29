@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
-import { format, addMonths, subMonths, startOfYear, eachMonthOfInterval, endOfYear } from "date-fns"
+import { format, startOfYear, eachMonthOfInterval, endOfYear } from "date-fns"
 import { es } from "date-fns/locale"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"

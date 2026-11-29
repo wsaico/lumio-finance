@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic"
 
 import { createClient } from "@/lib/supabase/server"
 import { NextResponse } from "next/server"
+import { CURRENCIES } from "@/lib/currencies"
 import { getRegionByCountry } from "@/lib/regions"
 import { resolveTimezone } from "@/lib/timezone"
 
@@ -24,7 +25,25 @@ export async function PATCH(req: Request) {
             timezone,
             onboarding_completed,
             full_name,
+            enabled_currencies,
         } = body
+
+        if (enabled_currencies !== undefined) {
+            const known = new Set(CURRENCIES.map((c) => c.code))
+            const codes = Array.isArray(enabled_currencies)
+                ? Array.from(new Set(enabled_currencies.filter((c: unknown) => typeof c === "string" && known.has(c))))
+                : []
+            if (codes.length < 1 || codes.length > 10) {
+                return NextResponse.json({ error: "Elige entre 1 y 10 monedas" }, { status: 400 })
+            }
+            // Se guarda aparte: si falla, el usuario debe saberlo
+            const { error: currencyError } = await supabase
+                .from("profiles")
+                .update({ enabled_currencies: codes, updated_at: new Date().toISOString() })
+                .eq("id", user.id)
+            if (currencyError) throw currencyError
+            if (Object.keys(body).length === 1) return NextResponse.json({ enabled_currencies: codes })
+        }
 
         const profileUpdate: Record<string, any> = {
             updated_at: new Date().toISOString(),
@@ -42,11 +61,6 @@ export async function PATCH(req: Request) {
             const region = getRegionByCountry(country_code)
             profileUpdate.country_code = region.code
             metaUpdate.country_code = region.code
-            if (!base_currency) {
-                profileUpdate.base_currency = region.currencyCode
-                profileUpdate.default_currency = region.currencyCode
-                metaUpdate.currency = region.currencyCode
-            }
             if (!timezone) {
                 profileUpdate.timezone = region.timezone
                 metaUpdate.timezone = region.timezone

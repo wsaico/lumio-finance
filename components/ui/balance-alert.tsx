@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertCircle, AlertTriangle, ArrowRight } from "lucide-react"
+import { AlertCircle, AlertTriangle } from "lucide-react"
 import { BalanceValidationResult } from "@/hooks/useBalanceValidation"
 import { useFormat } from "@/hooks/useFormat"
 

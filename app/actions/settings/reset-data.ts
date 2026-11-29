@@ -3,7 +3,6 @@
 import { createClient as createServerSupabaseClient } from "@/lib/supabase/server"
 import { createClient } from "@supabase/supabase-js"
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 
 export async function resetUserData() {
     // Initialize Admin Client to bypass RLS policies

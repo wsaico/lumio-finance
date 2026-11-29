@@ -100,7 +100,7 @@ export async function POST(request: Request) {
                     transaction_filter_mode: goalId ? 'ADDED_TO_GOAL' : 'DEFAULT',
                     include_goal_transactions: Boolean(goalId),
                     include_categories: subcategoryId ? [subcategoryId] : categoryId ? [categoryId] : [],
-                    color: goalId ? '#10b981' : allocation.category?.color || '#7C5CFC',
+                    color: goalId ? '#10b981' : allocation.category?.color || '#0032A8',
                     is_active: true,
                 })
             }

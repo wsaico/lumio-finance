@@ -1,18 +1,14 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Check, Globe, Search, X } from 'lucide-react-native';
+import { Plus, Search, X } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { useSettingsStore } from '@/stores/settings-store';
-import {
-  getAllCurrenciesOrdered,
-  getQuickCurrenciesForUser,
-  type CurrencyInfo,
-} from '@/lib/currencies';
-import { getRegionByCountry } from '@/lib/regions';
+import { CURRENCIES, getAllCurrenciesOrdered, type CurrencyInfo } from '@/lib/currencies';
+import { useEnabledCurrencies } from '@/hooks/useEnabledCurrencies';
 import { PremiumBottomSheet } from './PremiumBottomSheet';
-import { alphaHex } from '@/lib/color-math';
 import { triggerHaptic } from '@/lib/haptics';
 
+/** Ofrece las monedas activadas; para usar otra hay que habilitarla aquí mismo. */
 export function PremiumCurrencyPicker({
   value,
   onChange,
@@ -25,15 +21,15 @@ export function PremiumCurrencyPicker({
   const theme = useAppTheme();
   const countryCode = useSettingsStore((s) => s.countryCode) || 'PE';
   const baseCurrency = useSettingsStore((s) => s.currencyCode) || 'PEN';
-  const region = getRegionByCountry(countryCode);
+  const { enabled, ready, save } = useEnabledCurrencies();
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [search, setSearch] = useState('');
 
-  const quickList = useMemo(
-    () => getQuickCurrenciesForUser(countryCode, baseCurrency, value),
-    [countryCode, baseCurrency, value]
-  );
+  const quickList = useMemo(() => {
+    const codes = Array.from(new Set([...(enabled.length ? enabled : [baseCurrency]), value]));
+    return codes.flatMap((code) => CURRENCIES.find((c) => c.code === code) ?? []);
+  }, [enabled, baseCurrency, value]);
 
   const orderedAll = useMemo(
     () => getAllCurrenciesOrdered(countryCode, baseCurrency),
@@ -42,18 +38,21 @@ export function PremiumCurrencyPicker({
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return orderedAll;
-    return orderedAll.filter(
+    const inactive = orderedAll.filter((c) => !enabled.includes(c.code));
+    if (!q) return inactive;
+    return inactive.filter(
       (c) =>
         c.code.toLowerCase().includes(q) ||
         c.name.toLowerCase().includes(q) ||
         c.region.toLowerCase().includes(q) ||
         c.symbol.toLowerCase().includes(q)
     );
-  }, [orderedAll, search]);
+  }, [orderedAll, search, enabled]);
 
   const handleSelect = (item: CurrencyInfo) => {
     triggerHaptic('selection');
+    // El servidor admite hasta 10 monedas activas
+    if (ready && enabled.length < 10) save.mutate([...enabled, item.code]);
     onChange(item.code);
     setSheetOpen(false);
     setSearch('');
@@ -61,26 +60,16 @@ export function PremiumCurrencyPicker({
 
   return (
     <View>
-      <View style={styles.labelRow}>
-        <Text
-          style={{
-            color: theme.textSecondary,
-            fontFamily: theme.font('700'),
-            fontSize: theme.sp(12),
-          }}
-        >
-          {label}
-        </Text>
-        <Text
-          style={{
-            color: theme.textMuted,
-            fontFamily: theme.font('500'),
-            fontSize: theme.sp(10.5),
-          }}
-        >
-          Sugeridas para {region.name}
-        </Text>
-      </View>
+      <Text
+        style={{
+          color: theme.textSecondary,
+          fontFamily: theme.font('700'),
+          fontSize: theme.sp(12),
+          marginBottom: 6,
+        }}
+      >
+        {label}
+      </Text>
 
       <ScrollView
         horizontal
@@ -131,7 +120,7 @@ export function PremiumCurrencyPicker({
             },
           ]}
         >
-          <Globe size={13} color={theme.brand} />
+          <Plus size={13} color={theme.brand} />
           <Text
             style={{
               color: theme.brand,
@@ -139,7 +128,7 @@ export function PremiumCurrencyPicker({
               fontSize: theme.sp(12),
             }}
           >
-            Otra...
+            Habilitar otra
           </Text>
         </Pressable>
       </ScrollView>
@@ -150,8 +139,8 @@ export function PremiumCurrencyPicker({
           setSheetOpen(false);
           setSearch('');
         }}
-        title="Elegir moneda"
-        subtitle={`Monedas principales de ${region.name} primero`}
+        title="Habilitar moneda"
+        subtitle="Quedará disponible en toda la app"
       >
         <View style={{ gap: 12, paddingBottom: 14 }}>
           <View
@@ -179,60 +168,28 @@ export function PremiumCurrencyPicker({
           </View>
 
           <View style={{ gap: 8 }}>
-            {filtered.map((c) => {
-              const active = value === c.code;
-              return (
+            {filtered.map((c) => (
                 <Pressable
                   key={c.code}
                   onPress={() => handleSelect(c)}
-                  style={[
-                    styles.pickRow,
-                    {
-                      backgroundColor: active ? alphaHex(theme.brand, 0.12) : theme.muted,
-                      borderColor: active ? theme.brand : theme.border,
-                    },
-                  ]}
+                  style={[styles.pickRow, { backgroundColor: theme.muted, borderColor: theme.border }]}
                 >
-                  <View
-                    style={[
-                      styles.symBadge,
-                      { backgroundColor: active ? theme.brand : theme.card },
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        color: active ? '#FFFFFF' : theme.brand,
-                        fontFamily: theme.font('800'),
-                        fontSize: 12,
-                      }}
-                    >
+                  <View style={[styles.symBadge, { backgroundColor: theme.card }]}>
+                    <Text style={{ color: theme.brand, fontFamily: theme.font('800'), fontSize: 12 }}>
                       {c.symbol}
                     </Text>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text
-                      style={{
-                        color: theme.text,
-                        fontFamily: theme.font('700'),
-                        fontSize: theme.sp(13.5),
-                      }}
-                    >
+                    <Text style={{ color: theme.text, fontFamily: theme.font('700'), fontSize: theme.sp(13.5) }}>
                       {c.code} · {c.name}
                     </Text>
-                    <Text
-                      style={{
-                        color: theme.textMuted,
-                        fontFamily: theme.font('500'),
-                        fontSize: theme.sp(11),
-                      }}
-                    >
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font('500'), fontSize: theme.sp(11) }}>
                       {c.region}
                     </Text>
                   </View>
-                  {active ? <Check size={17} color={theme.brand} /> : null}
+                  <Plus size={17} color={theme.brand} />
                 </Pressable>
-              );
-            })}
+            ))}
           </View>
         </View>
       </PremiumBottomSheet>
@@ -241,12 +198,6 @@ export function PremiumCurrencyPicker({
 }
 
 const styles = StyleSheet.create({
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
   chipRow: {
     gap: 8,
     paddingVertical: 2,

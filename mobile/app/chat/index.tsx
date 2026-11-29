@@ -12,7 +12,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
-import { Brain, Camera, Mic, Send, Square } from 'lucide-react-native';
+import { Brain, Camera, FileText, Mic, Send, Square } from 'lucide-react-native';
 import { Chip, IconButton, PillButton, ScreenHeader } from '@/components/ui/kit';
 import { useDictation } from '@/hooks/useDictation';
 import { useReceiptScan } from '@/hooks/useReceiptScan';
@@ -22,16 +22,35 @@ import { invalidateFinancialGraph } from '@/lib/query-keys';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
-type Proposal = { kind: 'transaction'; draft: any } | { kind: 'rule'; rule: any };
+type Proposal =
+  | { kind: 'transaction'; draft: any }
+  | { kind: 'rule'; rule: any }
+  | { kind: 'budget' | 'goal' | 'reminder' | 'account'; draft: any; title: string; lines: string[]; button: string };
+
+const CREATED_LINKS: Record<string, { href: string; label: string }> = {
+  budget: { href: '/budgets', label: 'Ver presupuestos' },
+  goal: { href: '/savings-goals', label: 'Ver metas' },
+  reminder: { href: '/subscriptions', label: 'Ver recordatorios' },
+  account: { href: '/(tabs)/accounts', label: 'Ver cuentas' },
+};
 
 interface Message {
   id: string;
   role: 'user' | 'assistant';
   text: string;
   confirm?: Proposal;
+  /** Dónde ver lo que se acaba de crear */
+  link?: { href: string; label: string };
 }
 
-const SUGGESTIONS = ['¿Cuánto gasté este mes?', 'Gasté 25 soles en Uber', 'Siempre que gaste en Rappi, ponlo en Delivery'];
+const SUGGESTIONS = [
+  '¿Cuánto gasté este mes?',
+  'Gasté 25 soles en Uber',
+  'Crea un presupuesto',
+  'Crea una meta de ahorro',
+  'Crea un recordatorio de pago',
+  'Crea una cuenta',
+];
 
 /** El servidor exige un UUID para no duplicar al confirmar dos veces. */
 const uuid = () =>
@@ -51,7 +70,7 @@ export default function ChatScreen() {
     {
       id: 'welcome',
       role: 'assistant',
-      text: 'Cuéntame un gasto, pregúntame cuánto gastaste o crea una regla. Antes de guardar siempre te pido confirmar.',
+      text: 'Cuéntame un gasto o pídeme crear un presupuesto, una meta, un recordatorio, una cuenta o una regla. Antes de guardar siempre te pido confirmar.',
     },
   ]);
   const [input, setInput] = useState('');
@@ -63,7 +82,11 @@ export default function ChatScreen() {
   const run = async (body: Record<string, unknown>) => {
     setSending(true);
     try {
-      const data = await apiPost<any>('/api/ai/chat', body);
+      const history = messages
+        .filter((m) => m.id !== 'welcome')
+        .slice(-4)
+        .map((m) => ({ role: m.role, text: m.text }));
+      const data = await apiPost<any>('/api/ai/chat', { ...body, history });
       if (data.transcript) add({ role: 'user', text: `🎙️ ${data.transcript}` });
       add({
         role: 'assistant',
@@ -73,9 +96,17 @@ export default function ChatScreen() {
             ? { kind: 'transaction', draft: data.draft }
             : data.actionType === 'CONFIRM_RULE'
               ? { kind: 'rule', rule: data.rule }
-              : undefined,
+              : data.actionType === 'CONFIRM_ACTION'
+                ? data.proposal
+                : undefined,
+        link:
+          data.actionType === 'ACTION_CREATED'
+            ? CREATED_LINKS[(body.confirm as { kind: string }).kind]
+            : undefined,
       });
       if (data.actionType === 'TX_CREATED') invalidateFinancialGraph(queryClient);
+      // Presupuestos, metas, recordatorios y cuentas alimentan varias pantallas
+      if (data.actionType === 'ACTION_CREATED') queryClient.invalidateQueries();
       if (data.actionType === 'RULE_CREATED') queryClient.invalidateQueries({ queryKey: ['memory'] });
       return true;
     } catch (err: any) {
@@ -104,7 +135,7 @@ export default function ChatScreen() {
     await run({ audio });
   });
 
-  const { scanning, scan } = useReceiptScan((receipt) => {
+  const { scanning, scan, scanPdf } = useReceiptScan((receipt) => {
     add({ role: 'user', text: '📷 Comprobante' });
     add({
       role: 'assistant',
@@ -119,6 +150,9 @@ export default function ChatScreen() {
           description: receipt.description.slice(0, 120),
           categoryName: 'Otros',
           date: receipt.date,
+          documentKind: receipt.receiptType || receipt.walletApp,
+          documentNumber: receipt.receiptNumber || receipt.operationNumber,
+          supplier: receipt.supplier,
         },
       },
     });
@@ -185,6 +219,10 @@ export default function ChatScreen() {
               </Text>
             </View>
 
+            {m.link ? (
+              <PillButton label={m.link.label} variant="outline" onPress={() => router.push(m.link!.href as any)} />
+            ) : null}
+
             {m.confirm ? (
               <View
                 style={{
@@ -205,9 +243,19 @@ export default function ChatScreen() {
                     {m.confirm.draft.date ? ` · ${m.confirm.draft.date}` : ''}
                   </Text>
                 ) : null}
+                {'lines' in m.confirm ? (
+                  <View style={{ gap: 2 }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font('800'), fontSize: 14 }}>{m.confirm.title}</Text>
+                    {m.confirm.lines.map((line) => (
+                      <Text key={line} style={{ color: theme.textMuted, fontFamily: theme.font('600'), fontSize: 13 }}>
+                        {line}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <PillButton
-                    label={m.confirm.kind === 'rule' ? 'Guardar regla' : 'Registrar'}
+                    label={'button' in m.confirm ? m.confirm.button : m.confirm.kind === 'rule' ? 'Guardar regla' : 'Registrar'}
                     style={{ flex: 1 }}
                     disabled={busy}
                     onPress={() => void resolve(m, true)}
@@ -246,6 +294,11 @@ export default function ChatScreen() {
         {scanEnabled ? (
           <IconButton label="Escanear comprobante" onPress={() => void scan(false)}>
             <Camera size={18} color={theme.brand} />
+          </IconButton>
+        ) : null}
+        {scanEnabled ? (
+          <IconButton label="Subir boleta o factura en PDF" onPress={() => void scanPdf()}>
+            <FileText size={18} color={theme.brand} />
           </IconButton>
         ) : null}
         <TextInput

@@ -83,7 +83,7 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemBrandingSettings = {
     logo_light_url: "/icons/icon-light.png",
     logo_dark_url: "/icons/icon-dark.png",
     logo_white_url: "/icons/icon-white.png",
-    primary_color: "#7C3AED",
+    primary_color: "#0032A8",
     default_currency: "PEN",
     trial_days: DEFAULT_TRIAL_DAYS,
     payment_config: {

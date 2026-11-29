@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Check, Flag, Plane, Shield, ShoppingBag, Sparkles, TrendingUp } from 'lucide-react-native';
 import { addMonths } from 'date-fns';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -29,7 +30,7 @@ const PRIORITIES = [
   { id: 'LOW', label: 'Baja', color: '#10B981' },
 ] as const;
 
-const COLORS = ['#5B35D5', '#FF7A33', '#10B981', '#0EA5E9', '#EC4899', '#F59E0B'];
+const COLORS = ['#0032A8', '#FF5000', '#10B981', '#0EA5E9', '#EC4899', '#F59E0B'];
 
 export interface GoalFormPreset {
   name?: string;
@@ -65,7 +66,7 @@ export function GoalFormModal({
   const [currency, setCurrency] = useState(baseCurrency);
   const [primaryAccountId, setPrimaryAccountId] = useState<string>('');
   const [targetDate, setTargetDate] = useState<Date>(() => addMonths(new Date(), 6));
-  const [color, setColor] = useState('#5B35D5');
+  const [color, setColor] = useState('#0032A8');
 
   useEffect(() => {
     if (!open) return;
@@ -80,7 +81,7 @@ export function GoalFormModal({
       setTargetDate(
         initialGoal.target_date ? new Date(initialGoal.target_date) : addMonths(new Date(), 6)
       );
-      setColor(initialGoal.color || '#5B35D5');
+      setColor(initialGoal.color || '#0032A8');
     } else {
       setName(preset?.name || '');
       setDescription(preset?.description || '');
@@ -137,9 +138,9 @@ export function GoalFormModal({
     };
 
     if (initialGoal?.id) {
-      await updateGoal.mutateAsync({ id: initialGoal.id, ...payload });
+      if (!(await attempt(updateGoal.mutateAsync({ id: initialGoal.id, ...payload })))) return;
     } else {
-      await createGoal.mutateAsync(payload);
+      if (!(await attempt(createGoal.mutateAsync(payload)))) return;
     }
     onOpenChange(false);
   };

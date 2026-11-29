@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import { useState, useEffect } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import {
     Dialog,
@@ -292,12 +292,12 @@ export function EmailImportReviewModal({
                                 </p>
                             </div>
 
-                            <div className="rounded-2xl bg-purple-500/10 border border-purple-500/20 p-3">
-                                <p className="text-[11px] font-bold text-purple-700 dark:text-purple-300 flex items-center gap-1">
+                            <div className="rounded-2xl bg-primary/10 border border-primary/20 p-3">
+                                <p className="text-[11px] font-bold text-primary dark:text-primary flex items-center gap-1">
                                     <Tag className="h-3 w-3" />
                                     Categorías
                                 </p>
-                                <p className="text-xl font-black text-purple-700 dark:text-purple-300 mt-1 tabular-nums">
+                                <p className="text-xl font-black text-primary dark:text-primary mt-1 tabular-nums">
                                     {summary.categoriesCount}
                                 </p>
                             </div>

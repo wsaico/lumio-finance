@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Image,
   Platform,
@@ -40,7 +40,6 @@ import { useSettingsStore } from '@/stores/settings-store';
 import { apiDelete, apiPatch, apiPost, apiUploadFormData } from '@/lib/api-client';
 import { invalidateFinancialGraph } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase';
-import { alphaHex } from '@/lib/color-math';
 import { triggerHaptic } from '@/lib/haptics';
 import { showAppToast } from '@/stores/toast-store';
 

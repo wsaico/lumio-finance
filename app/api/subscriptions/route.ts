@@ -4,7 +4,6 @@ import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { getServiceRoleClient } from "@/lib/server/system-settings"
 import { TransactionService } from "@/lib/services/transaction-service"
-import { getUserEntitlementsServer } from "@/lib/server/entitlements"
 
 export interface ParsedRuleExecution {
     mode: "SUBSCRIPTION" | "RECURRING" | "UPCOMING"
@@ -155,11 +154,11 @@ export async function GET() {
                 lastExecutedAt: r.last_executed_at || null,
                 accountId: r.account_id,
                 accountName: acc?.name || "Cuenta",
-                accountColor: acc?.color || "#7C3AED",
+                accountColor: acc?.color || "#0032A8",
                 categoryId: r.expense_category_id || r.income_category_id || null,
                 categoryName: cat?.name || "Suscripciones",
                 categoryIcon: cat?.icon || "sparkles",
-                categoryColor: cat?.color || "#7C3AED",
+                categoryColor: cat?.color || "#0032A8",
             })
         }
 
@@ -192,7 +191,7 @@ export async function GET() {
                 lastExecutedAt: null,
                 accountId: tx.account_id,
                 accountName: acc?.name || "Cuenta",
-                accountColor: acc?.color || "#7C3AED",
+                accountColor: acc?.color || "#0032A8",
                 categoryId: tx.expense_category_id || tx.income_category_id || null,
                 categoryName: cat?.name || "Programado",
                 categoryIcon: cat?.icon || "calendar",

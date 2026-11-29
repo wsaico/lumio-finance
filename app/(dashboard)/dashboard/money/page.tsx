@@ -1,6 +1,8 @@
 "use client"
 
-import React, { useState, useMemo } from "react"
+import { useScope } from "@/hooks/useScope"
+import { useEnabledCurrencies } from "@/hooks/useEnabledCurrencies"
+import { useState, useMemo } from "react"
 import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
 import {
@@ -12,14 +14,13 @@ import {
     Wallet,
     Eye,
 } from "lucide-react"
-import { addDays, format, isSameDay } from "date-fns"
+import { addDays, format } from "date-fns"
 import { es } from "date-fns/locale"
 import { ResponsiveContainer, PieChart, Pie, Cell } from "recharts"
 import {
     CleverBrandBanner,
     getDefaultPeriodRange,
     type PeriodRangeState,
-    type ProfileScopeFilter,
 } from "@/components/layout/clever-brand-banner"
 import { CategoryIcon } from "@/components/icons/category-icon"
 import { Button } from "@/components/ui/button"
@@ -43,7 +44,7 @@ export default function CleverMoneyPage() {
     )
     const { accounts } = useAccounts()
 
-    const [profileScope, setProfileScope] = useState<ProfileScopeFilter>("ALL")
+    const { inScope, scope } = useScope()
     const [period, setPeriod] = useState<PeriodRangeState>(getDefaultPeriodRange)
     const [flowMode, setFlowMode] = useState<"EXPENSE" | "INCOME">("EXPENSE")
     const [merchantTab, setMerchantTab] = useState<"TOP_AMOUNT" | "MOST_FREQUENT">("TOP_AMOUNT")
@@ -76,29 +77,21 @@ export default function CleverMoneyPage() {
             const inDate = d >= period.from && d <= new Date(period.to.getTime() + 86399999)
             if (!inDate) return false
 
-            if (profileScope !== "ALL") {
-                const tags: string[] = Array.isArray(t.tags) ? t.tags : []
-                const metaScope = t.metadata?.profileScope
-                if (profileScope === "BUSINESS") {
-                    return metaScope === "BUSINESS" || tags.includes("Empresa")
-                }
-                if (profileScope === "PERSONAL") {
-                    return metaScope !== "BUSINESS" && !tags.includes("Empresa")
-                }
-            }
+            if (!inScope(t)) return false
             return true
         })
-    }, [transactions, flowMode, period, profileScope])
+    }, [transactions, flowMode, period, inScope])
+
+    const { base } = useEnabledCurrencies()
 
     const {
+        amounts,
         penTotal,
-        usdTotal,
         dailyAvgPen,
         categoriesBreakdown,
         merchantsRanking,
     } = useMemo(() => {
-        let pen = 0
-        let usd = 0
+        const totals: Record<string, number> = {}
         const catMap = new Map<
             string,
             { name: string; color: string; icon: string; amount: number; count: number }
@@ -110,12 +103,10 @@ export default function CleverMoneyPage() {
 
         for (const t of filteredTxs) {
             const amt = Math.abs(Number(t.amount || 0))
-            const cur = (t.currencyCode || t.currency_code || "PEN").toUpperCase()
-            if (cur === "USD") {
-                usd += amt
-            } else {
-                pen += amt
-            }
+            const cur = (t.currencyCode || t.currency_code || base).toUpperCase()
+            totals[cur] = (totals[cur] || 0) + amt
+            // Categorías y comercios solo en la moneda principal, para no mezclar
+            if (cur !== base) continue
 
             const cat = t.category || {}
             const catName = cat.name || "Sin categoría"
@@ -146,7 +137,8 @@ export default function CleverMoneyPage() {
             vendorMap.set(vendorName, prevVendor)
         }
 
-        const totalForPct = Math.max(1, pen + usd)
+        const pen = totals[base] || 0
+        const totalForPct = Math.max(1, pen)
         const cats = Array.from(catMap.values())
             .sort((a, b) => b.amount - a.amount)
             .map((c) => ({
@@ -169,17 +161,20 @@ export default function CleverMoneyPage() {
         )
 
         return {
+            amounts: totals,
             penTotal: pen,
-            usdTotal: usd,
             dailyAvgPen: pen / daysDiff,
             categoriesBreakdown: cats,
             merchantsRanking: vendors,
         }
-    }, [filteredTxs, period, merchantTab])
+    }, [filteredTxs, period, merchantTab, base])
 
     const totalBudgetLimit = useMemo(
-        () => budgets.reduce((sum: number, b: any) => sum + Number(b.amount || 0), 0),
-        [budgets]
+        () =>
+            budgets
+                .filter((b: any) => (b.currencyCode || base) === base && b.profileScope === scope)
+                .reduce((sum: number, b: any) => sum + Number(b.amount || 0), 0),
+        [budgets, base, scope]
     )
 
     const next7Days = useMemo(() => {
@@ -214,15 +209,12 @@ export default function CleverMoneyPage() {
             <CleverBrandBanner
                 title="Mi dinero"
                 backHref="/dashboard"
-                profileScope={profileScope}
-                onProfileScopeChange={setProfileScope}
                 period={period}
                 onPeriodChange={setPeriod}
                 flowMode={flowMode}
                 onFlowModeChange={setFlowMode}
-                penAmount={penTotal}
-                usdAmount={usdTotal}
-                dailyAvgPen={dailyAvgPen}
+                amounts={amounts}
+                dailyAverage={dailyAvgPen}
             />
 
             {/* 3-COLUMN ANALYTICS GRID (Clever Screenshots 10, 28 & Mobile 4, 5) */}
@@ -256,7 +248,7 @@ export default function CleverMoneyPage() {
                                             Gastaste
                                         </p>
                                         <p className="text-lg font-black text-foreground tabular-nums mt-0.5">
-                                            {formatMoney(penTotal, "PEN")}
+                                            {formatMoney(penTotal, base)}
                                         </p>
                                     </div>
                                     <div
@@ -271,7 +263,7 @@ export default function CleverMoneyPage() {
                                             {budgetExceeded ? "Te pasaste por" : "Te queda"}
                                         </p>
                                         <p className="text-lg font-black tabular-nums mt-0.5">
-                                            {formatMoney(budgetDiff, "PEN")}
+                                            {formatMoney(budgetDiff, base)}
                                         </p>
                                     </div>
                                 </div>
@@ -287,7 +279,7 @@ export default function CleverMoneyPage() {
                                         />
                                     </div>
                                     <p className="text-xs text-muted-foreground font-semibold tabular-nums">
-                                        {budgetPct}% de {formatMoney(totalBudgetLimit, "PEN")}
+                                        {budgetPct}% de {formatMoney(totalBudgetLimit, base)}
                                     </p>
                                 </div>
 
@@ -507,7 +499,7 @@ export default function CleverMoneyPage() {
                                     <div>
                                         <p className="text-xs text-muted-foreground">Total</p>
                                         <p className="text-xl font-black tabular-nums text-foreground">
-                                            {formatMoney(penTotal, "PEN")}
+                                            {formatMoney(penTotal, base)}
                                         </p>
                                     </div>
                                     <div className="space-y-1">
@@ -552,7 +544,7 @@ export default function CleverMoneyPage() {
                                                     <Eye className="h-3.5 w-3.5 text-muted-foreground/60" />
                                                 </span>
                                                 <span className="text-sm font-black tabular-nums text-foreground shrink-0">
-                                                    {formatMoney(cat.amount, "PEN")}
+                                                    {formatMoney(cat.amount, base)}
                                                 </span>
                                             </div>
                                             <div className="flex items-center gap-3">
@@ -648,7 +640,7 @@ export default function CleverMoneyPage() {
                                                     {top3Merchants[1].name}
                                                 </p>
                                                 <p className="text-xs font-black tabular-nums">
-                                                    {formatMoney(top3Merchants[1].amount, "PEN")}
+                                                    {formatMoney(top3Merchants[1].amount, base)}
                                                 </p>
                                                 <p className="text-[10px] text-muted-foreground">
                                                     {top3Merchants[1].count}{" "}
@@ -687,7 +679,7 @@ export default function CleverMoneyPage() {
                                                     {top3Merchants[0].name}
                                                 </p>
                                                 <p className="text-xs font-black tabular-nums">
-                                                    {formatMoney(top3Merchants[0].amount, "PEN")}
+                                                    {formatMoney(top3Merchants[0].amount, base)}
                                                 </p>
                                                 <p className="text-[10px] text-muted-foreground">
                                                     {top3Merchants[0].count}{" "}
@@ -723,7 +715,7 @@ export default function CleverMoneyPage() {
                                                     {top3Merchants[2].name}
                                                 </p>
                                                 <p className="text-xs font-black tabular-nums">
-                                                    {formatMoney(top3Merchants[2].amount, "PEN")}
+                                                    {formatMoney(top3Merchants[2].amount, base)}
                                                 </p>
                                                 <p className="text-[10px] text-muted-foreground">
                                                     {top3Merchants[2].count}{" "}
@@ -778,7 +770,7 @@ export default function CleverMoneyPage() {
                                                 </div>
                                                 <div className="text-right shrink-0">
                                                     <p className="text-xs font-black tabular-nums text-foreground">
-                                                        {formatMoney(m.amount, "PEN")}
+                                                        {formatMoney(m.amount, base)}
                                                     </p>
                                                     <p className="text-[10px] text-muted-foreground">
                                                         {m.pct}% del total
@@ -840,7 +832,7 @@ export default function CleverMoneyPage() {
                                         <div className="flex items-center gap-2.5 min-w-0">
                                             <span
                                                 className="h-3 w-3 rounded-full shrink-0"
-                                                style={{ backgroundColor: acc.color || "#7C3AED" }}
+                                                style={{ backgroundColor: acc.color || "#0032A8" }}
                                             />
                                             <span className="text-xs font-extrabold text-foreground truncate">
                                                 {acc.name}

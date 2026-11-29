@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   ArrowRightLeft,
@@ -35,7 +36,7 @@ import { triggerHaptic } from '@/lib/haptics';
 const PRIORITY_BADGE: Record<number, { label: string; color: string }> = {
   1: { label: 'Esencial', color: '#F43F5E' },
   2: { label: 'Importante', color: '#F59E0B' },
-  3: { label: 'Deseable', color: '#5B35D5' },
+  3: { label: 'Deseable', color: '#0032A8' },
   4: { label: 'Opcional', color: '#64748B' },
 };
 
@@ -146,7 +147,7 @@ export default function PlanningScreen() {
                   {isZeroBased ? (
                     <CheckCircle2 size={13} color="#34D399" />
                   ) : (
-                    <Sparkles size={13} color="#FFB085" />
+                    <Sparkles size={13} color="#FF9C73" />
                   )}
                   <Text style={{ color: '#FFFFFF', fontFamily: theme.font('800'), fontSize: 11 }}>
                     {isZeroBased ? 'Base Cero Lograda' : 'Pendiente asignar'}
@@ -432,7 +433,7 @@ export default function PlanningScreen() {
         isLoading={deleteAllocation.isPending}
         onConfirm={async () => {
           if (deleteAlloc) {
-            await deleteAllocation.mutateAsync(deleteAlloc.id);
+            if (!(await attempt(deleteAllocation.mutateAsync(deleteAlloc.id)))) return;
             setDeleteAlloc(null);
           }
         }}

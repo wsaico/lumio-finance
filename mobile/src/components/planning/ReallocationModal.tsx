@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ArrowRightLeft } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -57,7 +58,7 @@ export function ReallocationModal({
       return;
     }
 
-    await reallocate.mutateAsync({ cycleId, fromId, toId, amount: val });
+    if (!(await attempt(reallocate.mutateAsync({ cycleId, fromId, toId, amount: val })))) return;
     onOpenChange(false);
   };
 

@@ -116,6 +116,9 @@ export async function PUT(
             updatePayload.budget_month = Number(body.budgetMonth)
         }
 
+        if (typeof body.isDynamic === 'boolean') updatePayload.is_dynamic = body.isDynamic
+        if (typeof body.autoRenew === 'boolean') updatePayload.auto_renew = body.autoRenew
+
         // Preserve ZBB unlink behavior when manually edited
         if (body.isZbbControlled === false || body.is_zbb_controlled === false) {
             updatePayload.is_zbb_controlled = false

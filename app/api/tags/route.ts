@@ -6,7 +6,7 @@ import * as z from "zod"
 
 const tagSchema = z.object({
     name: z.string().trim().min(1, "El nombre es obligatorio").max(40),
-    color: z.string().min(4).max(20).default("#7C3AED"),
+    color: z.string().min(4).max(20).default("#0032A8"),
 })
 
 export interface UserTagItem {
@@ -28,7 +28,7 @@ async function readFallbackTags(supabase: any, user: any): Promise<UserTagItem[]
             map.set(t.name.toLowerCase(), {
                 id: t.id || `tag_${t.name.toLowerCase()}`,
                 name: t.name,
-                color: t.color || "#7C3AED",
+                color: t.color || "#0032A8",
                 is_demo: Boolean(t.is_demo),
                 created_at: t.created_at,
             })
@@ -50,7 +50,7 @@ async function readFallbackTags(supabase: any, user: any): Promise<UserTagItem[]
                         map.set(clean.toLowerCase(), {
                             id: `txtag_${clean.toLowerCase()}`,
                             name: clean,
-                            color: "#7C3AED",
+                            color: "#0032A8",
                         })
                     }
                 }

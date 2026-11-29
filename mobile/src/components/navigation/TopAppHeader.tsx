@@ -2,7 +2,8 @@ import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Bell, Eye, EyeOff, Settings } from 'lucide-react-native';
+import { ArrowLeft, Bell, Eye, EyeOff } from 'lucide-react-native';
+import { ModuleHelp } from '@/components/ui/ModuleHelp';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { useUser } from '@/hooks/useUser';
 import { useSettingsStore } from '@/stores/settings-store';
@@ -108,6 +109,7 @@ export function TopAppHeader({
 
       <View style={styles.right}>
         {rightSlot}
+        <ModuleHelp color={iconColor} background={btnBg} />
         {!hideDefaultActions ? (
           <>
             <Pressable
@@ -141,18 +143,6 @@ export function TopAppHeader({
               ) : null}
             </Pressable>
 
-            {!showBack ? (
-              <Pressable
-                onPress={() => {
-                  triggerHaptic('light');
-                  router.push('/settings' as any);
-                }}
-                style={[styles.iconBtn, { backgroundColor: btnBg }]}
-                accessibilityLabel="Ajustes"
-              >
-                <Settings size={18} color={iconColor} />
-              </Pressable>
-            ) : null}
           </>
         ) : null}
       </View>

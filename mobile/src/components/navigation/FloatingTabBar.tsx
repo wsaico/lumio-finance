@@ -1,8 +1,8 @@
-import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowRightLeft, Home, Target, Wallet } from 'lucide-react-native';
+import { ArrowRightLeft, Home, LayoutGrid, Wallet } from 'lucide-react-native';
+import { GradientFill } from '@/components/ui/kit';
 import { CaptureBar } from '@/components/capture/CaptureBar';
 import { triggerHaptic } from '@/lib/haptics';
 import { useSettingsStore } from '@/stores/settings-store';
@@ -12,7 +12,7 @@ const TABS = [
   { label: 'Inicio', href: '/(tabs)', match: '/', Icon: Home },
   { label: 'Movimientos', href: '/(tabs)/transactions', match: '/transactions', Icon: ArrowRightLeft },
   { label: 'Cuentas', href: '/(tabs)/accounts', match: '/accounts', Icon: Wallet },
-  { label: 'Plan', href: '/(tabs)/explore', match: '/explore', Icon: Target },
+  { label: 'Más', href: '/(tabs)/explore', match: '/explore', Icon: LayoutGrid },
 ] as const;
 
 /**
@@ -60,10 +60,13 @@ export function FloatingTabBar() {
                   borderRadius: 999,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: active ? theme.brandSoft : 'transparent',
+                  overflow: 'hidden',
                 }}
               >
-                <Icon size={21} color={active ? theme.brand : theme.textMuted} strokeWidth={active ? 2.5 : 1.9} />
+                {active ? <GradientFill colors={theme.brandGradient} /> : null}
+                <View style={{ zIndex: 1 }}>
+                  <Icon size={21} color={active ? '#FFFFFF' : theme.textMuted} strokeWidth={active ? 2.5 : 1.9} />
+                </View>
               </View>
               <Text
                 numberOfLines={1}

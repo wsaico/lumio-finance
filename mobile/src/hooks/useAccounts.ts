@@ -8,17 +8,23 @@ import { showAppToast } from '@/stores/toast-store';
 
 const EMPTY_ARRAY: any[] = [];
 
-export function useAccounts() {
+/** Sin ámbito devuelve todas (selectores); con ámbito, solo las de esa parte y sus totales. */
+export function useAccounts(scope?: 'PERSONAL' | 'BUSINESS') {
   const queryClient = useQueryClient();
   const { convert } = useExchangeRates();
   const baseCurrency = useSettingsStore((s) => s.currencyCode) || 'PEN';
 
-  const { data: accounts, isLoading, error, refetch } = useQuery<any[]>({
+  const { data: allAccounts, isLoading, error, refetch } = useQuery<any[]>({
     queryKey: ['accounts'],
     queryFn: () => apiGet<any[]>('/api/accounts'),
     staleTime: 1000 * 45,
     refetchOnMount: true,
   });
+
+  const accounts = useMemo(
+    () => (scope ? allAccounts?.filter((a) => (a.profileScope || 'PERSONAL') === scope) : allAccounts),
+    [allAccounts, scope]
+  );
 
   const summary = useMemo(() => {
     const list = accounts || EMPTY_ARRAY;

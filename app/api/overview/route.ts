@@ -1,12 +1,13 @@
 export const dynamic = "force-dynamic"
 
 import { NextResponse } from "next/server"
+import { businessIds, parseScope, scopeOfBudget, scopeOfMovement } from "@/lib/finance/scope"
 import { createClient } from "@/lib/supabase/server"
 import { buildOverview, localDay, type TxRow } from "@/lib/finance/overview"
 
 const PAGE = 1000
 
-export async function GET() {
+export async function GET(request: Request) {
     try {
         const supabase = await createClient()
         const {
@@ -16,7 +17,7 @@ export async function GET() {
 
         const { data: profile } = await supabase
             .from("profiles")
-            .select("full_name, base_currency, timezone")
+            .select("full_name, base_currency, timezone, enabled_currencies")
             .eq("id", user.id)
             .maybeSingle()
         const timeZone = profile?.timezone || "America/Lima"
@@ -32,7 +33,7 @@ export async function GET() {
             const { data, error } = await supabase
                 .from("transactions")
                 .select(
-                    "amount, transaction_type, currency_code, transaction_date, expense_category_id, loan_id, savings_goal_id, metadata"
+                    "amount, transaction_type, currency_code, transaction_date, expense_category_id, loan_id, savings_goal_id, metadata, account_id, profile_scope, tags"
                 )
                 .eq("user_id", user.id)
                 .gte("transaction_date", since.toISOString())
@@ -48,14 +49,14 @@ export async function GET() {
             supabase
                 .from("accounts")
                 .select(
-                    "id, name, account_type, currency_code, current_balance, used_balance, credit_limit, last_four_digits, bank_name, color, payment_due_day"
+                    "id, name, account_type, currency_code, current_balance, used_balance, credit_limit, last_four_digits, bank_name, color, payment_due_day, closing_day, profile_scope"
                 )
                 .eq("user_id", user.id)
                 .eq("is_active", true)
                 .order("sort_order"),
             supabase
                 .from("recurring_rules")
-                .select("amount, transaction_type, currency_code, next_occurrence, description, rule_name")
+                .select("amount, transaction_type, currency_code, next_occurrence, description, rule_name, account_id")
                 .eq("user_id", user.id)
                 .eq("is_active", true),
             supabase
@@ -64,7 +65,7 @@ export async function GET() {
                 .or(`user_id.is.null,user_id.eq.${user.id}`),
             supabase
                 .from("budgets")
-                .select("amount, currency_code, include_categories")
+                .select("amount, currency_code, include_categories, include_tags, profile_scope")
                 .eq("user_id", user.id)
                 .eq("is_active", true)
                 .eq("budget_month", month)
@@ -73,17 +74,24 @@ export async function GET() {
         const failed = accounts.error || rules.error || categories.error || budgets.error
         if (failed) throw failed
 
+        // Personal y empresa nunca se suman juntos
+        const scope = parseScope(new URL(request.url).searchParams.get("scope"))
+        const business = businessIds(accounts.data || [])
+        const inScope = (row: Parameters<typeof scopeOfMovement>[0]) => scopeOfMovement(row, business) === scope
+
         return NextResponse.json({
+            scope,
             firstName: (profile?.full_name || "").split(" ")[0] || null,
             ...buildOverview({
                 today,
                 timeZone,
                 currency,
-                transactions,
-                accounts: accounts.data || [],
-                rules: rules.data || [],
+                transactions: transactions.filter((tx) => inScope(tx as any)),
+                accounts: (accounts.data || []).filter((a) => (a.profile_scope || "PERSONAL") === scope),
+                rules: (rules.data || []).filter((r) => inScope(r)),
                 categories: categories.data || [],
-                budgets: budgets.data || [],
+                budgets: (budgets.data || []).filter((b) => scopeOfBudget(b) === scope),
+                enabledCurrencies: profile?.enabled_currencies || [],
             }),
         })
     } catch (error: any) {

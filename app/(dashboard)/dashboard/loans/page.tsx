@@ -4,8 +4,7 @@ import { useState, useEffect, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Plus, ArrowUpRight, ArrowDownLeft } from "lucide-react"
-import { LoanCardReceivable } from "@/components/loans/loan-card-receivable"
-import { LoanCardPayable } from "@/components/loans/loan-card-payable"
+import { LoanCard, initialsOf } from "@/components/loans/loan-card"
 import { LoansSummary } from "@/components/loans/loans-summary"
 import { PaymentModal, PaymentFormData } from "@/components/loans/payment-modal"
 import { CreateLoanModal } from "@/components/loans/create-loan-modal"
@@ -15,6 +14,9 @@ import { useAccountsPayable, useUpdateAccountPayable } from "@/hooks/useAccounts
 import { useSettingsStore } from "@/hooks/useSettingsStore"
 import { useExchangeRates } from "@/hooks/useExchangeRates"
 import { cn } from "@/lib/utils"
+import { dueLabel, isOpen, totalsByCurrency, upcomingInstallments } from "@/lib/loan-insights"
+import { rateWarning } from "@/lib/finance/rate-status"
+import { useFormat } from "@/hooks/useFormat"
 import { PremiumPreviewGate } from "@/components/billing/premium-preview-gate"
 import type { AccountReceivable, AccountPayable } from "@/types/loans"
 
@@ -29,8 +31,9 @@ const STATUS_FILTERS: { id: StatusFilter; label: string }[] = [
 ]
 
 export default function LoansPage() {
-    const { currencyCode } = useSettingsStore()
-    const { convert } = useExchangeRates()
+    const { currencyCode, isBalanceVisible } = useSettingsStore()
+    const { convert, rates } = useExchangeRates()
+    const { formatMoney } = useFormat()
 
     const [activeTab, setActiveTab] = useState<"receivable" | "payable">("receivable")
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("ACTIVE")
@@ -69,50 +72,32 @@ export default function LoansPage() {
     const updateReceivable = useUpdateAccountReceivable()
     const updatePayable = useUpdateAccountPayable()
 
-    // Multi-currency converted summary (fixes raw PEN+USD addition bug!)
+    // Los totales se convierten a la moneda principal; el detalle por moneda no
     const summary = useMemo(() => {
-        const toPrimary = (amount: number, fromCurrency?: string) => {
-            const cur = fromCurrency || currencyCode
-            if (cur === currencyCode) return Number(amount || 0)
-            return convert(Number(amount || 0), cur, currencyCode)
-        }
-
-        const isActive = (status: string) =>
-            status !== "PAID" && status !== "COLLECTED" && status !== "CANCELLED"
-
-        const activeRec = receivables.filter((r: AccountReceivable) => isActive(r.status))
-        const activePay = payables.filter((p: AccountPayable) => isActive(p.status))
+        const converted = (list: (AccountReceivable | AccountPayable)[]) =>
+            list
+                .filter(isOpen)
+                .reduce((sum, loan) => sum + convert(loan.outstandingBalance, loan.currencyCode, currencyCode), 0)
 
         return {
-            totalReceivable: activeRec.reduce(
-                (sum: number, r: AccountReceivable) =>
-                    sum + toPrimary(r.outstandingBalance, r.currencyCode),
-                0
-            ),
-            totalPayable: activePay.reduce(
-                (sum: number, p: AccountPayable) =>
-                    sum + toPrimary(p.outstandingBalance, p.currencyCode),
-                0
-            ),
-            overdueReceivable: receivables
-                .filter((r: AccountReceivable) => r.status === "OVERDUE")
-                .reduce(
-                    (sum: number, r: AccountReceivable) =>
-                        sum + toPrimary(r.outstandingBalance, r.currencyCode),
-                    0
-                ),
-            overduePayable: payables
-                .filter((p: AccountPayable) => p.status === "OVERDUE")
-                .reduce(
-                    (sum: number, p: AccountPayable) =>
-                        sum + toPrimary(p.outstandingBalance, p.currencyCode),
-                    0
-                ),
-            activeReceivableCount: activeRec.length,
-            activePayableCount: activePay.length,
+            totalReceivable: converted(receivables),
+            totalPayable: converted(payables),
+            receivableByCurrency: totalsByCurrency(receivables),
+            payableByCurrency: totalsByCurrency(payables),
             currencyCode,
+            rateNotice: rateWarning({
+                base: currencyCode,
+                used: [...receivables, ...payables].filter(isOpen).map((loan) => loan.currencyCode),
+                records: rates,
+            }),
         }
-    }, [receivables, payables, currencyCode, convert])
+    }, [receivables, payables, currencyCode, convert, rates])
+
+    // Cobros y pagos mezclados, lo más urgente primero
+    const upcoming = upcomingInstallments([
+        ...receivables.map((loan: AccountReceivable) => ({ ...loan, type: "RECEIVABLE" as const })),
+        ...payables.map((loan: AccountPayable) => ({ ...loan, type: "PAYABLE" as const })),
+    ], 3)
 
     const filterByStatus = <T extends { status: string }>(list: T[]) => {
         if (statusFilter === "ALL") return list
@@ -144,9 +129,9 @@ export default function LoansPage() {
         } as (AccountReceivable | AccountPayable) & { type: LoanType }
     }, [selectedDetailRef, receivables, payables])
 
-    const handleRegisterPayment = (id: string) => {
+    const handleRegisterPayment = (id: string, type: LoanType) => {
         const loan =
-            activeTab === "receivable"
+            type === "RECEIVABLE"
                 ? receivables.find((r: AccountReceivable) => r.id === id)
                 : payables.find((p: AccountPayable) => p.id === id)
 
@@ -172,7 +157,7 @@ export default function LoansPage() {
             outstandingBalance: loan.outstandingBalance,
             totalPendingAmount,
             currencyCode: loan.currencyCode,
-            type: activeTab === "receivable" ? "RECEIVABLE" : "PAYABLE",
+            type,
             paymentFrequency: (loan as any).paymentFrequency,
             nextInstallment: nextPendingInstallment
                 ? {
@@ -233,6 +218,50 @@ export default function LoansPage() {
             {/* EXECUTIVE HERO SUMMARY */}
             <LoansSummary summary={summary} onCreateLoan={() => setCreateLoanModalOpen(true)} />
 
+            {upcoming.length > 0 && (
+                <section className="space-y-2">
+                    <h2 className="text-sm font-black text-foreground">Lo que viene</h2>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {upcoming.map(({ loan, next }) => {
+                            const lent = loan.type === "RECEIVABLE"
+                            return (
+                                <button
+                                    key={loan.id}
+                                    type="button"
+                                    onClick={() => handleRegisterPayment(loan.id, loan.type)}
+                                    className="card-modern flex items-center gap-3 p-3 text-left transition-all hover:-translate-y-0.5 hover:shadow-lg"
+                                >
+                                    <span
+                                        className={cn(
+                                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-black text-white",
+                                            lent ? "bg-primary" : "bg-brand-orange"
+                                        )}
+                                    >
+                                        {initialsOf(loan.contactName)}
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-xs font-extrabold text-foreground">
+                                            {lent ? "Cobrar a" : "Pagar a"} {loan.contactName}
+                                        </span>
+                                        <span
+                                            className={cn(
+                                                "block text-[11px] font-semibold",
+                                                (next.days ?? 0) < 0 ? "text-rose-500" : "text-muted-foreground"
+                                            )}
+                                        >
+                                            {dueLabel(next.days)}
+                                        </span>
+                                    </span>
+                                    <span className="text-sm font-black tabular-nums text-foreground">
+                                        {isBalanceVisible ? formatMoney(next.amount, loan.currencyCode) : "••••"}
+                                    </span>
+                                </button>
+                            )
+                        })}
+                    </div>
+                </section>
+            )}
+
             {/* SEGMENTED TABS + STATUS FILTER CHIPS */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 {/* Primary Direction Switcher */}
@@ -243,7 +272,7 @@ export default function LoansPage() {
                         className={cn(
                             "px-4 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all",
                             activeTab === "receivable"
-                                ? "bg-indigo-600 text-white shadow-sm"
+                                ? "bg-primary bg-brand-gradient text-white shadow-sm"
                                 : "text-muted-foreground hover:text-foreground"
                         )}
                     >
@@ -256,7 +285,7 @@ export default function LoansPage() {
                         className={cn(
                             "px-4 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all",
                             activeTab === "payable"
-                                ? "bg-amber-500 text-white shadow-sm"
+                                ? "bg-primary bg-brand-gradient text-white shadow-sm"
                                 : "text-muted-foreground hover:text-foreground"
                         )}
                     >
@@ -301,8 +330,8 @@ export default function LoansPage() {
                         className={cn(
                             "h-16 w-16 rounded-3xl flex items-center justify-center mb-4",
                             activeTab === "receivable"
-                                ? "bg-indigo-500/12 text-indigo-600 dark:text-indigo-400"
-                                : "bg-amber-500/12 text-amber-600 dark:text-amber-400"
+                                ? "bg-primary/12 text-primary dark:text-primary"
+                                : "bg-brand-orange/12 text-brand-orange"
                         )}
                     >
                         {activeTab === "receivable" ? (
@@ -330,23 +359,18 @@ export default function LoansPage() {
                 </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                    {activeTab === "receivable"
-                        ? filteredReceivables.map((receivable: AccountReceivable) => (
-                              <LoanCardReceivable
-                                  key={receivable.id}
-                                  receivable={receivable}
-                                  onRegisterPayment={handleRegisterPayment}
-                                  onViewDetails={handleViewDetails}
-                              />
-                          ))
-                        : filteredPayables.map((payable: AccountPayable) => (
-                              <LoanCardPayable
-                                  key={payable.id}
-                                  payable={payable}
-                                  onRegisterPayment={handleRegisterPayment}
-                                  onViewDetails={handleViewDetails}
-                              />
-                          ))}
+                    {activeList.map((loan: AccountReceivable | AccountPayable) => {
+                        const type: LoanType = activeTab === "receivable" ? "RECEIVABLE" : "PAYABLE"
+                        return (
+                            <LoanCard
+                                key={loan.id}
+                                loan={loan}
+                                kind={type}
+                                onRegisterPayment={() => handleRegisterPayment(loan.id, type)}
+                                onViewDetails={() => handleViewDetails(loan.id)}
+                            />
+                        )
+                    })}
                 </div>
             )}
 

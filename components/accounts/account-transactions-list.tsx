@@ -2,7 +2,7 @@
 
 import React from "react"
 import { useFormat } from "@/hooks/useFormat"
-import { ArrowDownLeft, ArrowUpRight, ArrowRightLeft, Calendar, Loader2, Inbox } from "lucide-react"
+import { ArrowDownLeft, ArrowUpRight, ArrowRightLeft, Loader2, Inbox } from "lucide-react"
 import { format, parseISO } from "date-fns"
 import { es } from "date-fns/locale"
 import { Button } from "@/components/ui/button"
@@ -76,7 +76,7 @@ export function AccountTransactionsList({
                                                 "w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 transition-transform",
                                                 isIncome && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
                                                 isExpense && "bg-red-500/10 text-red-600 dark:text-red-400",
-                                                isTransfer && "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
+                                                isTransfer && "bg-primary/10 text-primary dark:text-primary"
                                             )}
                                         >
                                             {isIncome && <ArrowDownLeft className="w-5 h-5" />}
@@ -106,7 +106,7 @@ export function AccountTransactionsList({
                                                 "text-sm font-bold font-mono tracking-tight",
                                                 isIncome && "text-emerald-600 dark:text-emerald-400",
                                                 isExpense && "text-foreground",
-                                                isTransfer && "text-indigo-600 dark:text-indigo-400"
+                                                isTransfer && "text-primary dark:text-primary"
                                             )}
                                         >
                                             {isIncome ? "+" : isExpense ? "-" : ""}

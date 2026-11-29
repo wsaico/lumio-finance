@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { HandCoins, Minus, PiggyBank, Plus, Shield, Sparkles } from 'lucide-react-native';
@@ -152,11 +153,11 @@ export function ExtraIncomeAssistantModal({
           applied += 1;
         }
         if (canContribSav) {
-          await addContribution.mutateAsync({
+          if (!(await attempt(addContribution.mutateAsync({
             goalId: savingsGoalId,
             amount: savingsAmount,
             notes: `Reparto ${originLabel} · Meta de ahorro`,
-          });
+          })))) return;
           applied += 1;
         }
       }

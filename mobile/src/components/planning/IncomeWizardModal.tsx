@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -111,9 +112,9 @@ export function IncomeWizardModal({
     };
 
     if (existingCycle?.id) {
-      await updateCycleIncome.mutateAsync(payload);
+      if (!(await attempt(updateCycleIncome.mutateAsync(payload)))) return;
     } else {
-      await createCycle.mutateAsync(payload);
+      if (!(await attempt(createCycle.mutateAsync(payload)))) return;
     }
     onOpenChange(false);
   };

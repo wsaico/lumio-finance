@@ -91,7 +91,11 @@ export async function apiRequest<T = any>(
     } catch {
       payload = { error: `Error HTTP ${response.status}` };
     }
-    const msg = payload?.error || payload?.message || `Error HTTP ${response.status}`;
+    const msg =
+      (typeof payload?.details === 'string' && payload.details) ||
+      payload?.error ||
+      payload?.message ||
+      `Error HTTP ${response.status}`;
     throw new ApiError(msg, response.status, payload);
   }
 

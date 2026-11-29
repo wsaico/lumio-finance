@@ -512,7 +512,7 @@ export async function GET(request: Request) {
                     amount: Math.round(budgetLimit * 100) / 100,
                     spent: Math.round(spent * 100) / 100,
                     percent: Math.round(rawPct * 10) / 10,
-                    color: b.color || "#7C5CFC",
+                    color: b.color || "#0032A8",
                 }
             })
             .sort((a: any, b: any) => b.percent - a.percent)
@@ -747,7 +747,7 @@ export async function GET(request: Request) {
                 antGroups[key] = {
                     name: displayLabel,
                     categoryName: cat?.name || "Varios",
-                    color: cat?.color || "#FF7A33",
+                    color: cat?.color || "#FF5000",
                     count: 0,
                     total: 0,
                 }

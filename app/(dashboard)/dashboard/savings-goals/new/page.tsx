@@ -44,7 +44,7 @@ const GOAL_TEMPLATES = [
         id: "car",
         name: "Vehículo",
         icon: Car,
-        color: "#8b5cf6",
+        color: "#2A5BD0",
         type: "PURCHASE",
         priority: "MEDIUM",
         description: "Compra o inicial de auto",
@@ -123,7 +123,7 @@ export default function NewSavingsGoalPage() {
         targetDate: defaultDate,
         primaryAccountId: null,
         icon: "target",
-        color: "#7c3aed",
+        color: "#0032A8",
     })
 
     const { mutate: createGoal, isPending } = useCreateSavingsGoal()

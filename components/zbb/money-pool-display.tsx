@@ -102,7 +102,7 @@ function UnassignedPoolCard({
         ? "bg-gradient-to-br from-rose-500 via-rose-600 to-pink-600 text-white shadow-rose-500/20"
         : isComplete
           ? "bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-600 text-white shadow-emerald-500/20"
-          : "bg-gradient-to-br from-[#7C5CFC] via-[#6D4DF6] to-[#5B3CE6] text-white shadow-primary/25"
+          : "bg-gradient-to-br from-[#0032A8] via-[#1A4BC4] to-[#5B3CE6] text-white shadow-primary/25"
 
     return (
         <motion.div

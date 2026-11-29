@@ -1,11 +1,11 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Camera, ImageIcon, MessageCircle, Mic, Square } from 'lucide-react-native';
+import { Camera, FileText, ImageIcon, MessageCircle, Mic, Square } from 'lucide-react-native';
 import { apiPost } from '@/lib/api-client';
 import { useDictation, type DictatedAudio } from '@/hooks/useDictation';
 import { useReceiptScan, type ScannedReceipt } from '@/hooks/useReceiptScan';
-import { Card, PillButton } from '@/components/ui/kit';
+import { Card } from '@/components/ui/kit';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { showAppToast } from '@/stores/toast-store';
@@ -51,7 +51,7 @@ export function CaptureHub({
   };
 
   const { state, toggle } = useDictation(handleAudio);
-  const { scanning, scan } = useReceiptScan(onScanned);
+  const { scanning, scan, scanPdf } = useReceiptScan(onScanned);
   const started = useRef(false);
 
   useEffect(() => {
@@ -111,43 +111,39 @@ export function CaptureHub({
       </View>
 
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <PillButton
-          label="Chat"
-          variant="outline"
-          style={{ flex: 1 }}
-          icon={<MessageCircle size={16} color={theme.brand} />}
-          onPress={() => router.push('/chat' as any)}
-        />
-        {scanEnabled ? (
-          <>
-            <PillButton
-              label={scanning ? 'Leyendo...' : 'Escanear'}
-              variant="outline"
-              style={{ flex: 1 }}
-              loading={scanning}
-              disabled={recording}
-              icon={<Camera size={16} color={theme.brand} />}
-              onPress={() => void scan(true)}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Subir captura desde la galería"
-              disabled={busy || recording}
-              onPress={() => void scan(false)}
-              style={{
-                width: 50,
-                height: 50,
-                borderRadius: 25,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderWidth: 1,
-                borderColor: theme.border,
-              }}
-            >
-              <ImageIcon size={18} color={theme.brand} />
-            </Pressable>
-          </>
-        ) : null}
+        {[
+          { label: 'Chat', Icon: MessageCircle, onPress: () => router.push('/chat' as any) },
+          ...(scanEnabled
+            ? [
+                { label: scanning ? 'Leyendo' : 'Cámara', Icon: Camera, onPress: () => void scan(true) },
+                { label: 'Galería', Icon: ImageIcon, onPress: () => void scan(false) },
+                { label: 'PDF', Icon: FileText, onPress: () => void scanPdf() },
+              ]
+            : []),
+        ].map(({ label, Icon, onPress }) => (
+          <Pressable
+            key={label}
+            accessibilityRole="button"
+            accessibilityLabel={label === 'PDF' ? 'Subir boleta o factura en PDF' : label}
+            disabled={busy || recording}
+            onPress={onPress}
+            style={({ pressed }) => ({
+              flex: 1,
+              alignItems: 'center',
+              gap: 4,
+              paddingVertical: 10,
+              borderRadius: 18,
+              borderWidth: 1,
+              borderColor: theme.border,
+              opacity: busy || pressed ? 0.6 : 1,
+            })}
+          >
+            <Icon size={19} color={theme.brand} />
+            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font('700'), fontSize: 11.5 }}>
+              {label}
+            </Text>
+          </Pressable>
+        ))}
       </View>
     </Card>
   );

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -8,6 +9,7 @@ import { PremiumAccountPicker } from '@/components/ui/PremiumAccountPicker';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useUpdateAccountPayable, useUpdateAccountReceivable } from '@/hooks/useLoans';
 import { useFormat } from '@/hooks/useFormat';
+import { nextInstallment } from '@/lib/loan-insights';
 import { alphaHex } from '@/lib/color-math';
 import { showAppToast } from '@/stores/toast-store';
 import type { AccountPayable, AccountReceivable, PaymentMethod } from '@/types/loans';
@@ -44,12 +46,11 @@ export function LoanPaymentModal({
 
   useEffect(() => {
     if (!open || !loan) return;
-    const outstanding = Number(loan.outstandingBalance) || 0;
-    const installments = Math.max(1, Number(loan.totalInstallments) || 1);
-    const suggested = installments > 1 ? Math.min(outstanding, outstanding / installments) : outstanding;
+    const suggested = nextInstallment(loan)?.amount || 0;
     setPaymentAmount(suggested > 0 ? suggested.toFixed(2) : '');
-    const liquid = accounts.find((a) => a.accountType !== 'CREDIT_CARD');
-    setAccountId(liquid?.id || accounts[0]?.id || '');
+    const usable = accounts.filter((a) => a.currencyCode === loan.currencyCode);
+    const liquid = usable.find((a) => a.accountType !== 'CREDIT_CARD');
+    setAccountId(liquid?.id || usable[0]?.id || '');
     setPaymentMethod('TRANSFER');
     setNotes('');
   }, [open, loan, accounts]);
@@ -70,18 +71,23 @@ export function LoanPaymentModal({
       return;
     }
 
+    // Si paga la cuota tal cual, el interés no se descuenta del capital
+    const next = nextInstallment(loan);
+    const interest = next && Math.abs(val - next.amount) < 0.01 ? next.interest : Math.max(0, val - outstanding);
     const payload = {
       id: loan.id,
       paymentAmount: val,
+      principalAmount: Math.round((val - interest) * 100) / 100,
+      interestAmount: interest,
       accountId,
       paymentMethod,
       notes: notes.trim() || undefined,
     };
 
     if (mode === 'RECEIVABLE') {
-      await updateReceivable.mutateAsync(payload);
+      if (!(await attempt(updateReceivable.mutateAsync(payload)))) return;
     } else {
-      await updatePayable.mutateAsync(payload);
+      if (!(await attempt(updatePayable.mutateAsync(payload)))) return;
     }
     onOpenChange(false);
   };
@@ -146,12 +152,19 @@ export function LoanPaymentModal({
           </View>
         </View>
 
-        <PremiumAccountPicker
-          accounts={accounts}
-          selectedId={accountId}
-          onSelectSingle={setAccountId}
-          label={mode === 'RECEIVABLE' ? 'Cuenta que recibe' : 'Cuenta que paga'}
-        />
+        {accounts.some((a) => a.currencyCode === loan.currencyCode) ? (
+          <PremiumAccountPicker
+            accounts={accounts.filter((a) => a.currencyCode === loan.currencyCode)}
+            selectedId={accountId}
+            onSelectSingle={setAccountId}
+            label={mode === 'RECEIVABLE' ? 'Cuenta que recibe' : 'Cuenta que paga'}
+          />
+        ) : (
+          <Text style={{ color: theme.textSecondary, fontFamily: theme.font('600'), fontSize: theme.sp(12.5) }}>
+            No tienes cuentas en {loan.currencyCode}. Crea una en Cuentas para registrar este{' '}
+            {mode === 'RECEIVABLE' ? 'cobro' : 'pago'}.
+          </Text>
+        )}
 
         <View>
           <Text style={[styles.label, { color: theme.textSecondary, fontFamily: theme.font('700'), fontSize: theme.sp(12) }]}>

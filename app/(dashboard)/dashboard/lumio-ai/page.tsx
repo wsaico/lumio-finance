@@ -15,9 +15,8 @@ import {
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { useUser } from "@/hooks/useUser"
-import { toast } from "sonner"
 import { cn } from "@/lib/utils"
-import { imageToDataUrl } from "@/lib/capture/media"
+import { RECEIPT_ACCEPT, receiptToDataUrl } from "@/lib/capture/media"
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder"
 
 interface ChatMessage {
@@ -25,13 +24,27 @@ interface ChatMessage {
     role: "user" | "assistant"
     text: string
     /** Propuesta pendiente de confirmar */
-    confirm?: { kind: "transaction"; draft: any } | { kind: "rule"; rule: any }
+    confirm?:
+        | { kind: "transaction"; draft: any }
+        | { kind: "rule"; rule: any }
+        | { kind: "budget" | "goal" | "reminder" | "account"; draft: any; title: string; lines: string[]; button: string }
+    /** Dónde ver lo que se acaba de crear */
+    link?: { href: string; label: string }
+}
+
+const CREATED_LINKS: Record<string, { href: string; label: string }> = {
+    budget: { href: "/dashboard/budgets", label: "Ver presupuestos" },
+    goal: { href: "/dashboard/savings-goals", label: "Ver metas" },
+    reminder: { href: "/dashboard/subscriptions", label: "Ver recordatorios" },
+    account: { href: "/dashboard/accounts", label: "Ver cuentas" },
 }
 
 const SUGGESTION_PILLS = [
-    "Explícame cómo funciona la memoria",
-    "Quiero registrar un gasto",
     "¿Cuánto gasté este mes?",
+    "Crea un presupuesto",
+    "Crea una meta de ahorro",
+    "Crea un recordatorio de pago",
+    "Crea una cuenta",
     "Siempre que gaste en Starbucks, ponlo en Comida y bebidas",
 ]
 
@@ -45,7 +58,7 @@ function LumioAiContent() {
         {
             id: "welcome",
             role: "assistant",
-            text: `¡Claro, ${firstName}! 💜 Te cuento cómo funciona la memoria de Lumio.\n\nLa memoria son las **reglas** que voy aprendiendo sobre cómo clasificar tus gastos. Por ejemplo, si me dices **"siempre que gaste en Starbucks, ponlo en Comida y Bebida"**, creo una regla y de ahí en adelante clasifico esos gastos solito, sin que me lo repitas.\n\n**Cómo funciona:**\n• Cada regla puede clasificar por **comercio, tarjeta o monto**.\n• Por defecto aplica a **todos tus gastos** (o solo a tu empresa, si la tuvieras).\n• Las puedes **crear, ver, editar y eliminar** cuando quieras.\n\nLa gestión de reglas la puedes hacer diciéndome algo como **"siempre que gaste en X, ponlo en Y"** o administrándolas tú mismo en **Memoria / Reglas** (/dashboard/memory).\n\n¿Quieres crear alguna regla, registrar un gasto al toque o tienes alguna duda puntual? 🙌`,
+            text: `Hola, ${firstName}. Cuéntame un gasto o pídeme crear un **presupuesto**, una **meta**, un **recordatorio**, una **cuenta** o una **regla**.\n\nAntes de guardar siempre te pido confirmar.`,
         },
     ])
     const [input, setInput] = useState("")
@@ -61,7 +74,13 @@ function LumioAiContent() {
         const res = await fetch("/api/ai/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
+            body: JSON.stringify({
+                ...body,
+                history: messages
+                    .filter((m) => m.id !== "welcome")
+                    .slice(-4)
+                    .map((m) => ({ role: m.role, text: m.text })),
+            }),
         })
         const data = await res.json()
         if (!res.ok && !data.reply) throw new Error(data.error || "No se pudo procesar")
@@ -81,9 +100,15 @@ function LumioAiContent() {
                         ? { kind: "transaction", draft: data.draft }
                         : data.actionType === "CONFIRM_RULE"
                           ? { kind: "rule", rule: data.rule }
-                          : undefined,
+                          : data.actionType === "CONFIRM_ACTION"
+                            ? data.proposal
+                            : undefined,
+                link:
+                    data.actionType === "ACTION_CREATED"
+                        ? CREATED_LINKS[(body.confirm as { kind: string }).kind]
+                        : undefined,
             })
-            if (data.actionType === "TX_CREATED" || data.actionType === "RULE_CREATED") {
+            if (["TX_CREATED", "RULE_CREATED", "ACTION_CREATED"].includes(data.actionType)) {
                 await queryClient.invalidateQueries()
             }
             return true
@@ -145,7 +170,7 @@ function LumioAiContent() {
             const res = await fetch("/api/ai/scan-receipt", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ image: await imageToDataUrl(file) }),
+                body: JSON.stringify({ image: await receiptToDataUrl(file) }),
             })
             const scanned = await res.json()
             if (!res.ok || !scanned.amount) throw new Error()
@@ -166,11 +191,14 @@ function LumioAiContent() {
                         description: String(description).slice(0, 120),
                         categoryName: "Otros",
                         date: scanned.date || null,
+                        documentKind: scanned.receiptType || scanned.walletApp || undefined,
+                        documentNumber: scanned.receiptNumber || scanned.operationNumber || undefined,
+                        supplier: scanned.vendor || undefined,
                     },
                 },
             })
         } catch {
-            addMessage({ role: "assistant", text: "No pude leer la imagen. Prueba con otra foto." })
+            addMessage({ role: "assistant", text: "No pude leer el comprobante. Prueba con otra foto o PDF (máximo 3 MB)." })
         } finally {
             setSending(false)
         }
@@ -241,6 +269,11 @@ function LumioAiContent() {
                         >
                             {msg.role === "user" ? msg.text : formatRichText(msg.text)}
                         </div>
+                        {msg.link && (
+                            <Link href={msg.link.href} className="mt-2 text-xs font-extrabold text-primary underline">
+                                {msg.link.label}
+                            </Link>
+                        )}
                         {msg.confirm && (
                             <div className="mt-2 w-full max-w-[420px] rounded-2xl border border-border/70 bg-muted/30 p-4 text-xs sm:text-sm">
                                 {msg.confirm.kind === "transaction" && (
@@ -251,6 +284,14 @@ function LumioAiContent() {
                                         {msg.confirm.draft.date ? ` · ${msg.confirm.draft.date}` : ""}
                                     </p>
                                 )}
+                                {"lines" in msg.confirm && (
+                                    <div className="mb-3 space-y-0.5">
+                                        <p className="font-black">{msg.confirm.title}</p>
+                                        {msg.confirm.lines.map((line) => (
+                                            <p key={line} className="text-muted-foreground">{line}</p>
+                                        ))}
+                                    </div>
+                                )}
                                 <div className="flex gap-2">
                                     <button
                                         type="button"
@@ -258,7 +299,11 @@ function LumioAiContent() {
                                         onClick={() => resolveProposal(msg, true)}
                                         className="h-9 px-4 rounded-full bg-primary text-primary-foreground font-extrabold text-xs cursor-pointer disabled:opacity-50"
                                     >
-                                        {msg.confirm.kind === "rule" ? "Guardar regla" : "Registrar"}
+                                        {"button" in msg.confirm
+                                            ? msg.confirm.button
+                                            : msg.confirm.kind === "rule"
+                                              ? "Guardar regla"
+                                              : "Registrar"}
                                     </button>
                                     <button
                                         type="button"
@@ -302,7 +347,7 @@ function LumioAiContent() {
                     <input
                         ref={fileInputRef}
                         type="file"
-                        accept="image/*"
+                        accept={RECEIPT_ACCEPT}
                         className="hidden"
                         onChange={handleReceiptUpload}
                     />
@@ -310,7 +355,7 @@ function LumioAiContent() {
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         className="h-10 w-10 rounded-full hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
-                        title="Subir captura de Yape, Plin o boleta"
+                        title="Subir captura, boleta o factura (foto o PDF)"
                     >
                         <ImagePlus className="h-5 w-5" />
                     </button>

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { triggerHaptic } from '@/lib/haptics';
 
@@ -63,10 +64,17 @@ export function SegmentedControl<T extends string>({
             pillStyle,
             {
               width: pillW,
-              backgroundColor: isHero ? 'rgba(255,255,255,0.22)' : theme.card,
+              overflow: 'hidden',
             },
           ]}
-        />
+        >
+          <LinearGradient
+            colors={isHero ? theme.coralGradient : theme.brandGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ flex: 1 }}
+          />
+        </Animated.View>
       )}
       {options.map((opt) => {
         const active = opt.id === value;
@@ -86,13 +94,7 @@ export function SegmentedControl<T extends string>({
               style={[
                 styles.label,
                 {
-                  color: isHero
-                    ? active
-                      ? '#FFFFFF'
-                      : 'rgba(255,255,255,0.7)'
-                    : active
-                      ? theme.brand
-                      : theme.textMuted,
+                  color: active ? '#FFFFFF' : isHero ? 'rgba(255,255,255,0.75)' : theme.textMuted,
                   fontFamily: theme.font(active ? '700' : '600'),
                   fontSize: theme.sp(12.5),
                 },

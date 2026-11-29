@@ -34,6 +34,10 @@ export const transactionFormSchema = z.object({
     recurrenceCount: z.number().optional(),
     reminderDays: z.number().optional(),
     contactName: z.string().optional(),
+    /** Datos del comprobante leído */
+    document: z
+        .object({ documentKind: z.string().optional(), documentNumber: z.string().optional(), supplier: z.string().optional() })
+        .optional(),
     notes: z.string().optional(),
     tags: z.array(z.string()).optional(),
     attachmentUrl: z.string().optional(),
@@ -240,7 +244,15 @@ export function useTransactionForm(
                     DEFAULT_CURRENCY,
                 metadata: {
                     mode: values.mode,
+                    // Empresa si ya lo era, si sale de una cuenta de empresa o si se está viendo la empresa
+                    profileScope:
+                        initialData?.metadata?.profileScope ??
+                        ((sourceAcc as any)?.profileScope === "BUSINESS" ||
+                        (!initialData && useSettingsStore.getState().activeScope === "BUSINESS")
+                            ? "BUSINESS"
+                            : undefined),
                     contactName: values.contactName,
+                    ...(values.document || {}),
                     scheduledType: values.isAutoExecute ? "AUTO" : "MANUAL",
                     isAutoExecute: values.isAutoExecute,
                     recurrence: values.recurrence,

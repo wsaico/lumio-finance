@@ -1,18 +1,18 @@
 export const dynamic = 'force-dynamic';
 
+import { applyDynamicTotals, renewBudgets } from '@/lib/server/budget-cycle'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { resolveCategory, getCategoryDefaults } from '@/lib/category-utils'
-import { getExchangeRatesMap } from '@/lib/currency'
+import { loadBudgetContext } from '@/lib/server/budget-context'
 import { DEFAULT_CURRENCY } from '@/lib/currencies'
 import {
-    buildCategoryIndex,
     calculateBudgetSpent,
     getMonthDateRangeUTC,
     mapBudgetRow,
     normalizeBudgetScope,
-    type BudgetTransactionRow,
 } from '@/lib/budgets'
+import { scopeOfBudget } from '@/lib/finance/scope';
 import { getUserEntitlementsServer } from '@/lib/server/entitlements'
 
 export async function GET(request: NextRequest) {
@@ -28,6 +28,14 @@ export async function GET(request: NextRequest) {
         const activeOnly = searchParams.get('activeOnly') === 'true'
         const yearParam = searchParams.get('year')
         const monthParam = searchParams.get('month')
+
+        const nowDate = new Date()
+        await renewBudgets(
+            supabase,
+            user.id,
+            Number(yearParam) || nowDate.getFullYear(),
+            Number(monthParam) || nowDate.getMonth() + 1
+        )
 
         let budgetsQuery = supabase
             .from('budgets')
@@ -71,37 +79,11 @@ export async function GET(request: NextRequest) {
             if (!maxEndIso || endIso > maxEndIso) maxEndIso = endIso
         }
 
-        // Fetch categories, exchange rates, and transactions in parallel (no N+1)
-        const [userExp, sysExp, userInc, sysInc, subcats, rateMap, txResult] = await Promise.all([
-            supabase.from('expense_categories').select('id, name, parent_category_id').eq('user_id', user.id),
-            supabase.from('expense_categories').select('id, name, parent_category_id').is('user_id', null),
-            supabase.from('income_categories').select('id, name, parent_category_id').eq('user_id', user.id),
-            supabase.from('income_categories').select('id, name, parent_category_id').is('user_id', null),
-            supabase.from('subcategories').select('id, name, parent_category_id'),
-            getExchangeRatesMap(supabase),
-            supabase
-                .from('transactions')
-                .select(
-                    'amount, currency_code, transaction_type, transaction_date, account_id, expense_category_id, income_category_id, subcategory_id, loan_id, savings_goal_id, tags, metadata'
-                )
-                .eq('user_id', user.id)
-                .gte('transaction_date', minStartIso!)
-                .lte('transaction_date', maxEndIso!),
-        ])
+        const context = await loadBudgetContext(supabase, user.id, minStartIso!, maxEndIso!)
 
-        const allCategories = [
-            ...(userExp.data || []).map((c: any) => ({ id: c.id, name: c.name, parent_id: c.parent_category_id })),
-            ...(sysExp.data || []).map((c: any) => ({ id: c.id, name: c.name, parent_id: c.parent_category_id })),
-            ...(userInc.data || []).map((c: any) => ({ id: c.id, name: c.name, parent_id: c.parent_category_id })),
-            ...(sysInc.data || []).map((c: any) => ({ id: c.id, name: c.name, parent_id: c.parent_category_id })),
-            ...(subcats.data || []).map((c: any) => ({ id: c.id, name: c.name, parent_id: c.parent_category_id })),
-        ]
-
-        const categoryIndex = buildCategoryIndex(allCategories)
-        const transactions: BudgetTransactionRow[] = !txResult.error && txResult.data ? txResult.data : []
-
-        const budgetsWithSpent = budgets.map((budget: any) => {
-            const spent = calculateBudgetSpent(budget, transactions, categoryIndex, rateMap)
+        const budgetsWithSpent = applyDynamicTotals(budgets, scopeOfBudget).map((budget: any) => {
+            const scoped = context.transactionsOf(scopeOfBudget(budget))
+            const spent = calculateBudgetSpent(budget, scoped, context.categoryIndex, context.rateMap, timezone)
             return mapBudgetRow(budget, spent)
         })
 
@@ -191,12 +173,15 @@ export async function POST(request: Request) {
             include_tags: Array.isArray(body.includeTags) ? body.includeTags : [],
             transaction_filter_mode: body.transactionFilterMode || 'DEFAULT',
             budget_scope: budgetScope,
+            profile_scope: body.profileScope === 'BUSINESS' ? 'BUSINESS' : 'PERSONAL',
             include_loaned: Boolean(body.includeLoaned),
             include_goal_transactions: Boolean(body.includeGoalTransactions),
             include_balance_corrections: Boolean(body.includeBalanceCorrections),
             include_from_other_budgets: Boolean(body.includeFromOtherBudgets),
             excluded_budget_ids: Array.isArray(body.excludedBudgetIds) ? body.excludedBudgetIds : [],
             is_active: body.isActive !== false,
+            is_dynamic: Boolean(body.isDynamic),
+            auto_renew: body.autoRenew !== false,
         }
 
         const { data: newBudget, error } = await supabase

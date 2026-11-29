@@ -1,5 +1,7 @@
+import { SYSTEM_TAGS, scopeOfBudget } from '@/lib/finance/scope'
+import { isLoanMovement } from '@/lib/finance/overview'
 import { expandCategoryIds } from '@/lib/category-utils'
-import { convertAmount, ExchangeRateMap } from '@/lib/currency'
+import { convertAmount, type ExchangeRateMap } from '@/lib/currency'
 import { DEFAULT_CURRENCY } from '@/lib/currencies'
 import { getMonthDateRangeInTimezone } from '@/lib/timezone'
 import type { BudgetScope } from '@/types/budget'
@@ -84,12 +86,14 @@ export function calculateBudgetSpent(
     budget: any,
     transactions: BudgetTransactionRow[],
     categoryIndex: CategoryIndex,
-    rateMap: ExchangeRateMap
+    rateMap: ExchangeRateMap,
+    timeZone?: string
 ): number {
     const now = new Date()
     const year = Number(budget.budget_year) || now.getUTCFullYear()
     const month = Number(budget.budget_month) || now.getUTCMonth() + 1
-    const { startIso, endIso } = getMonthDateRangeUTC(year, month)
+    // El mes se corta según la hora del país del usuario
+    const { startIso, endIso } = getMonthDateRangeUTC(year, month, timeZone)
     const startMs = Date.parse(startIso)
     const endMs = Date.parse(endIso)
 
@@ -106,7 +110,9 @@ export function calculateBudgetSpent(
     const excludeIds: string[] = Array.isArray(budget.exclude_categories)
         ? budget.exclude_categories
         : []
-    const includeTags: string[] = Array.isArray(budget.include_tags) ? budget.include_tags : []
+    const includeTags: string[] = (Array.isArray(budget.include_tags) ? budget.include_tags : []).filter(
+        (tag: string) => !SYSTEM_TAGS.includes(tag)
+    )
 
     const expandedInclude = includeIds.length > 0 ? expandTargetCategories(includeIds, categoryIndex) : null
     const expandedExclude = excludeIds.length > 0 ? expandTargetCategories(excludeIds, categoryIndex) : null
@@ -120,10 +126,12 @@ export function calculateBudgetSpent(
 
         // 2. Exclude scheduled / pending virtual transactions
         const meta = tx.metadata
-        if (meta && (meta.mode === 'SCHEDULED' || meta.loanStatus === 'PENDING')) continue
+        if (meta && (meta.mode === 'SCHEDULED' || meta.mode === 'UPCOMING' || meta.loanStatus === 'PENDING')) continue
 
         // 3. Smart Rules
-        if (!budget.include_loaned && tx.loan_id) continue
+        // Prestar o ajustar un saldo no es gastar: igual que en las cifras de Inicio
+        if (!budget.include_loaned && isLoanMovement(tx)) continue
+        if (!budget.include_balance_corrections && meta?.isBalanceAdjustment) continue
 
         if (!budget.include_balance_corrections && tx.transaction_type === 'TRANSFER') continue
 
@@ -134,7 +142,7 @@ export function calculateBudgetSpent(
         // 4. Account Scope
         if (accountSet && (!tx.account_id || !accountSet.has(tx.account_id))) continue
 
-        // 5. Tag Filter
+        // 5. Tag Filter: las etiquetas internas no filtran movimientos
         if (includeTags.length > 0) {
             const txTags = Array.isArray(tx.tags) ? tx.tags : []
             if (!includeTags.some((tag) => txTags.includes(tag))) continue
@@ -220,6 +228,9 @@ export function mapBudgetRow(row: any, computedSpent?: number) {
         includeFromOtherBudgets: Boolean(row.include_from_other_budgets),
         excludedBudgetIds: row.excluded_budget_ids || [],
         isActive: row.is_active !== false,
+        profileScope: scopeOfBudget(row),
+        isDynamic: Boolean(row.is_dynamic),
+        autoRenew: row.auto_renew !== false,
         isZbbControlled: Boolean(row.is_zbb_controlled),
         zbbAllocationId: row.zbb_allocation_id || null,
         createdAt: row.created_at,

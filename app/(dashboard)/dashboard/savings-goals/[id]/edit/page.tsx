@@ -1,5 +1,7 @@
 "use client"
 
+import { PremiumDatePicker } from "@/components/ui/premium-date-picker"
+import { format } from "date-fns"
 import { useState, useEffect } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { Card } from "@/components/ui/card"
@@ -138,13 +140,12 @@ export default function EditGoalPage() {
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="targetDate">Fecha Objetivo *</Label>
-                            <Input
-                                id="targetDate"
-                                type="date"
-                                value={formData.targetDate}
-                                onChange={(e) => setFormData({ ...formData, targetDate: e.target.value })}
-                                required
+                            <PremiumDatePicker
+                                label="Fecha objetivo *"
+                                value={formData.targetDate || null}
+                                showPresets={false}
+                                minDate={new Date()}
+                                onChange={(date) => setFormData({ ...formData, targetDate: format(date, "yyyy-MM-dd") })}
                             />
                         </div>
                     </div>

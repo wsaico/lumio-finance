@@ -35,6 +35,8 @@ export interface Budget extends BudgetFormData {
   userId: string;
   spent: number;
   isActive: boolean;
+  isDynamic?: boolean;
+  autoRenew?: boolean;
   isZbbControlled?: boolean;
   zbbAllocationId?: string | null;
   createdAt: string;

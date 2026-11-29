@@ -15,7 +15,7 @@ export const PERU_BANK_EMAIL_CATALOG: BankSenderDefinition[] = [
         id: "bcp",
         name: "Banco de Crédito del Perú",
         shortName: "BCP",
-        color: "#002A8D",
+        color: "#0032A8",
         type: "BANK",
         senders: [
             "notificaciones@notificacionesbcp.com.pe",

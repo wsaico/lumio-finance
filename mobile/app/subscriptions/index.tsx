@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { useMemo, useState } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -13,7 +14,6 @@ import {
   Calendar,
   Check,
   Clock,
-  FastForward,
   Plus,
   Repeat,
   SkipForward,
@@ -367,12 +367,12 @@ export default function SubscriptionsScreen() {
             showAppToast.warning({ title: 'Indica el monto a registrar' });
             return;
           }
-          await executeAction.mutateAsync({
+          if (!(await attempt(executeAction.mutateAsync({
             action: confirmState.action,
             id: confirmState.item.id,
             source: confirmState.item.source,
             ...(paying ? { amount: Number(payAmount), dateMode: manualPayDateMode } : {}),
-          });
+          })))) return;
           setConfirmState(null);
         }}
       >

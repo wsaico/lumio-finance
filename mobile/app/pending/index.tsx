@@ -1,4 +1,3 @@
-import React from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Check, Mail, X } from 'lucide-react-native';
 import { Card, PillButton, ScreenHeader } from '@/components/ui/kit';

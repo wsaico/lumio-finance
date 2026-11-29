@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiGet, apiPatch, apiPost } from '@/lib/api-client';
+import { apiDelete, apiGet, apiPatch, apiPost } from '@/lib/api-client';
 import { invalidateFinancialGraph } from '@/lib/query-keys';
 import type { AccountPayable, AccountReceivable, PaymentMethod } from '@/types/loans';
 import { showAppToast } from '@/stores/toast-store';
@@ -77,6 +77,19 @@ export function useCreateAccountPayable() {
         showAppToast.error({ title: 'Error al registrar deuda', description: err?.message });
       }
     },
+  });
+}
+
+export function useDeleteLoan() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, mode }: { id: string; mode: 'RECEIVABLE' | 'PAYABLE' }) =>
+      apiDelete(`/api/accounts-${mode === 'RECEIVABLE' ? 'receivable' : 'payable'}?id=${id}`),
+    onSuccess: () => {
+      invalidateFinancialGraph(queryClient);
+      showAppToast.success({ title: 'Préstamo eliminado', description: 'Se revirtieron sus movimientos y saldos.' });
+    },
+    onError: (err: any) => showAppToast.error({ title: 'No se pudo eliminar', description: err?.message }),
   });
 }
 

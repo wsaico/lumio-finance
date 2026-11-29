@@ -19,7 +19,7 @@ function mapDbPendingRow(row: any): ExtractedBankEmailTx {
         cardLastFour: row.card_last_four || null,
         sourceLabel: row.source_label || row.bank_name || "Banco",
         suggestedCategoryName: row.suggested_category_name || "Otros",
-        suggestedCategoryColor: row.suggested_category_color || "#7C3AED",
+        suggestedCategoryColor: row.suggested_category_color || "#0032A8",
         suggestedCategoryIcon: row.suggested_category_icon || "tag",
         profileScope: row.profile_scope === "BUSINESS" ? "BUSINESS" : "PERSONAL",
         transactionDate: row.transaction_date || row.created_at || new Date().toISOString(),
@@ -127,7 +127,7 @@ export function newAccountForEmail(tx: ExtractedBankEmailTx) {
         bank_name: bank?.name || tx.bankName,
         last_four_digits: tx.cardLastFour || null,
         icon: isWallet ? "smartphone" : "credit-card",
-        color: bank?.color || "#7C3AED",
+        color: bank?.color || "#0032A8",
         is_active: true,
         include_in_total: true,
     }

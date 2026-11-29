@@ -134,7 +134,7 @@ function RuleHealthCard({
             target: "Meta ≤ 50%",
             pct: b.essentialsPct,
             amount: b.essentials,
-            barColor: b.essentialsPct > 55 ? "bg-rose-500" : "bg-indigo-500",
+            barColor: b.essentialsPct > 55 ? "bg-rose-500" : "bg-primary",
             status: b.essentialsPct <= 55 ? "En rango" : "Alto",
             good: b.essentialsPct <= 55,
         },
@@ -143,7 +143,7 @@ function RuleHealthCard({
             target: "Meta ≤ 30%",
             pct: b.lifestylePct,
             amount: b.lifestyle,
-            barColor: b.lifestylePct > 35 ? "bg-amber-500" : "bg-violet-500",
+            barColor: b.lifestylePct > 35 ? "bg-amber-500" : "bg-primary",
             status: b.lifestylePct <= 35 ? "En rango" : "Alto",
             good: b.lifestylePct <= 35,
         },
@@ -766,7 +766,7 @@ export function MonthlyPlanner() {
                             </p>
                         </div>
                         <div className="rounded-2xl bg-muted/40 border border-border/60 p-4 space-y-1">
-                            <span className="text-[11px] font-black text-indigo-600 dark:text-indigo-400 uppercase">
+                            <span className="text-[11px] font-black text-primary dark:text-primary uppercase">
                                 Paso 3
                             </span>
                             <p className="text-xs font-extrabold text-foreground">Control en vivo</p>

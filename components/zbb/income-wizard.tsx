@@ -380,7 +380,7 @@ export function IncomeWizard({ existingData, suggestions, onSuccess }: IncomeWiz
                                                 : "border-border bg-muted/25 hover:bg-muted/50"
                                         )}
                                     >
-                                        <Copy className="h-4 w-4 text-indigo-500 mb-1" />
+                                        <Copy className="h-4 w-4 text-primary mb-1" />
                                         <p className="text-xs font-extrabold text-foreground">
                                             Copiar plan previo
                                         </p>

@@ -23,7 +23,7 @@ export interface SystemBranding {
 const DEFAULT_BRANDING: SystemBranding = {
   appName: 'Lumio Finance',
   tagline: 'Finanzas personales inteligentes',
-  primaryColor: '#5B35D5',
+  primaryColor: '#0032A8',
   defaultCurrency: 'PEN',
   trialDays: 15,
   paymentConfig: {

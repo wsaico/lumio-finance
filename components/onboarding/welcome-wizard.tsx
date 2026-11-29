@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
 import {
@@ -15,7 +15,6 @@ import {
     Search,
     Plus,
     ShieldCheck,
-    Sparkles,
     ArrowDown,
     Mail,
     Loader2,

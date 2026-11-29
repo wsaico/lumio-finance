@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { Keyboard, MessageCircle, Mic, ScanLine } from "lucide-react"
 import { toast } from "sonner"
-import { imageToDataUrl, PENDING_SCAN_KEY } from "@/lib/capture/media"
+import { PENDING_SCAN_KEY, RECEIPT_ACCEPT, receiptToDataUrl } from "@/lib/capture/media"
 
 /** Barra fija de captura: dictar, escribir, escanear y chat. La misma en todas las pantallas. */
 export function CaptureBar() {
@@ -20,10 +20,10 @@ export function CaptureBar() {
 
     const scan = async (file: File) => {
         try {
-            sessionStorage.setItem(PENDING_SCAN_KEY, await imageToDataUrl(file))
+            sessionStorage.setItem(PENDING_SCAN_KEY, await receiptToDataUrl(file))
             router.push("/dashboard/transactions/new?capture=scan")
-        } catch {
-            toast.error("No se pudo abrir la imagen")
+        } catch (error: any) {
+            toast.error(error?.message || "No se pudo abrir el archivo")
         }
     }
 
@@ -36,7 +36,7 @@ export function CaptureBar() {
                     href="/dashboard/transactions/new?capture=voice"
                     className="flex-1 flex items-center gap-3 min-w-0"
                 >
-                    <span className="h-12 w-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-md shadow-primary/30">
+                    <span className="h-12 w-12 rounded-full bg-highlight text-highlight-foreground flex items-center justify-center shrink-0 shadow-md shadow-highlight/30">
                         <Mic className="h-5 w-5" />
                     </span>
                     <span className="text-sm font-extrabold text-foreground truncate">Dicta un gasto</span>
@@ -56,7 +56,7 @@ export function CaptureBar() {
                 <input
                     ref={fileRef}
                     type="file"
-                    accept="image/*"
+                    accept={RECEIPT_ACCEPT}
                     className="hidden"
                     onChange={(event) => {
                         const file = event.target.files?.[0]

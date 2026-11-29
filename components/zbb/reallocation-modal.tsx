@@ -100,7 +100,7 @@ export function ReallocationModal({ cycleId, allocations, onSuccess, trigger }: 
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 {trigger ? trigger : (
-                    <Button variant="outline" className="gap-2 border-indigo-200 text-primary hover:bg-primary/10">
+                    <Button variant="outline" className="gap-2 border-primary/30 text-primary hover:bg-primary/10">
                         <ArrowRightLeft className="w-4 h-4" /> Mover Dinero
                     </Button>
                 )}

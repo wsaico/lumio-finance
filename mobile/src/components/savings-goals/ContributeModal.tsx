@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ArrowRightLeft, PiggyBank } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -54,19 +55,19 @@ export function ContributeModal({
         showAppToast.warning({ title: 'Selecciona la cuenta de origen' });
         return;
       }
-      await transferAndContribute.mutateAsync({
+      if (!(await attempt(transferAndContribute.mutateAsync({
         goalId: goal.id,
         amount: val,
         fromAccountId,
         toAccountId: goal.primary_account_id || undefined,
         notes: notes.trim() || undefined,
-      });
+      })))) return;
     } else {
-      await addContribution.mutateAsync({
+      if (!(await attempt(addContribution.mutateAsync({
         goalId: goal.id,
         amount: val,
         notes: notes.trim() || undefined,
-      });
+      })))) return;
     }
     onOpenChange(false);
   };

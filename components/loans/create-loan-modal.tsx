@@ -224,8 +224,8 @@ export function CreateLoanModal({
                     className={cn(
                         "h-1.5 w-full shrink-0 bg-gradient-to-r",
                         isReceivable
-                            ? "from-indigo-500 via-blue-500 to-cyan-500"
-                            : "from-orange-500 via-amber-500 to-rose-500"
+                            ? "from-primary to-primary"
+                            : "from-brand-orange to-highlight"
                     )}
                 />
 
@@ -236,7 +236,7 @@ export function CreateLoanModal({
                                 <Banknote
                                     className={cn(
                                         "w-5 h-5",
-                                        isReceivable ? "text-indigo-500" : "text-amber-500"
+                                        isReceivable ? "text-primary" : "text-brand-orange"
                                     )}
                                 />
                                 Nuevo Préstamo
@@ -246,7 +246,7 @@ export function CreateLoanModal({
                                 <CalendarClock
                                     className={cn(
                                         "w-5 h-5",
-                                        isReceivable ? "text-indigo-500" : "text-amber-500"
+                                        isReceivable ? "text-primary" : "text-brand-orange"
                                     )}
                                 />
                                 Configurar Cronograma
@@ -267,7 +267,7 @@ export function CreateLoanModal({
                                     className={cn(
                                         "relative flex items-center gap-3 p-3.5 rounded-2xl border-2 text-left transition-all",
                                         isReceivable
-                                            ? "border-indigo-500 bg-indigo-500/8 dark:bg-indigo-500/15"
+                                            ? "border-primary bg-primary/8 dark:bg-primary/15"
                                             : "border-border bg-muted/30 opacity-75 hover:opacity-100"
                                     )}
                                 >
@@ -275,7 +275,7 @@ export function CreateLoanModal({
                                         className={cn(
                                             "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors",
                                             isReceivable
-                                                ? "bg-indigo-600 text-white"
+                                                ? "bg-primary text-white"
                                                 : "bg-muted text-muted-foreground"
                                         )}
                                     >
@@ -286,7 +286,7 @@ export function CreateLoanModal({
                                             className={cn(
                                                 "font-extrabold text-sm block leading-tight",
                                                 isReceivable
-                                                    ? "text-indigo-700 dark:text-indigo-300"
+                                                    ? "text-primary dark:text-primary"
                                                     : "text-muted-foreground"
                                             )}
                                         >
@@ -297,7 +297,7 @@ export function CreateLoanModal({
                                         </span>
                                     </div>
                                     {isReceivable && (
-                                        <CheckCircle2 className="w-4 h-4 absolute top-2.5 right-2.5 text-indigo-500" />
+                                        <CheckCircle2 className="w-4 h-4 absolute top-2.5 right-2.5 text-primary" />
                                     )}
                                 </button>
 
@@ -307,7 +307,7 @@ export function CreateLoanModal({
                                     className={cn(
                                         "relative flex items-center gap-3 p-3.5 rounded-2xl border-2 text-left transition-all",
                                         !isReceivable
-                                            ? "border-amber-500 bg-amber-500/8 dark:bg-amber-500/15"
+                                            ? "border-brand-orange bg-brand-orange/8 dark:bg-brand-orange/15"
                                             : "border-border bg-muted/30 opacity-75 hover:opacity-100"
                                     )}
                                 >
@@ -315,7 +315,7 @@ export function CreateLoanModal({
                                         className={cn(
                                             "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors",
                                             !isReceivable
-                                                ? "bg-amber-500 text-white"
+                                                ? "bg-brand-orange text-white"
                                                 : "bg-muted text-muted-foreground"
                                         )}
                                     >
@@ -326,7 +326,7 @@ export function CreateLoanModal({
                                             className={cn(
                                                 "font-extrabold text-sm block leading-tight",
                                                 !isReceivable
-                                                    ? "text-amber-700 dark:text-amber-300"
+                                                    ? "text-highlight dark:text-brand-orange"
                                                     : "text-muted-foreground"
                                             )}
                                         >
@@ -337,7 +337,7 @@ export function CreateLoanModal({
                                         </span>
                                     </div>
                                     {!isReceivable && (
-                                        <CheckCircle2 className="w-4 h-4 absolute top-2.5 right-2.5 text-amber-500" />
+                                        <CheckCircle2 className="w-4 h-4 absolute top-2.5 right-2.5 text-brand-orange" />
                                     )}
                                 </button>
                             </div>
@@ -371,7 +371,7 @@ export function CreateLoanModal({
                                     <span
                                         className={cn(
                                             "absolute left-4 top-1/2 -translate-y-1/2 text-xl font-black pointer-events-none",
-                                            isReceivable ? "text-indigo-600" : "text-amber-500"
+                                            isReceivable ? "text-primary" : "text-brand-orange"
                                         )}
                                     >
                                         {currencySymbol}
@@ -391,8 +391,8 @@ export function CreateLoanModal({
                                         className={cn(
                                             "h-16 pl-14 pr-4 rounded-2xl text-3xl font-black tabular-nums bg-muted/40 border-2 transition-all",
                                             isReceivable
-                                                ? "focus:border-indigo-500/60"
-                                                : "focus:border-amber-500/60"
+                                                ? "focus:border-primary/60"
+                                                : "focus:border-brand-orange/60"
                                         )}
                                     />
                                 </div>
@@ -428,6 +428,14 @@ export function CreateLoanModal({
                                 </div>
                             </div>
 
+                            <p className="rounded-2xl bg-muted/50 px-3.5 py-2.5 text-xs font-medium text-muted-foreground">
+                                El préstamo se registra en{" "}
+                                <strong className="text-foreground">{formData.currencyCode}</strong>, la moneda de la cuenta
+                                elegida.
+                                {formData.currencyCode !== defaultCurrency &&
+                                    ` En tus totales se muestra convertido a ${defaultCurrency}.`}
+                            </p>
+
                             {isReceivable && formData.accountId && formData.amount > 0 && (
                                 <BalanceAlert
                                     validation={balanceValidation}
@@ -445,8 +453,8 @@ export function CreateLoanModal({
                                 className={cn(
                                     "p-4 rounded-2xl flex items-center justify-between text-white shadow-sm",
                                     isReceivable
-                                        ? "bg-gradient-to-r from-indigo-600 to-blue-600"
-                                        : "bg-gradient-to-r from-amber-500 to-orange-500"
+                                        ? "bg-gradient-to-r from-primary to-primary"
+                                        : "bg-gradient-to-r from-brand-orange to-highlight"
                                 )}
                             >
                                 <div>
@@ -498,8 +506,8 @@ export function CreateLoanModal({
                                                             "px-3 py-2 rounded-xl text-xs font-bold border-2 transition-all",
                                                             formData.paymentFrequency === freq
                                                                 ? isReceivable
-                                                                    ? "border-indigo-500 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300"
-                                                                    : "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                                                                    ? "border-primary bg-primary/10 text-primary dark:text-primary"
+                                                                    : "border-brand-orange bg-brand-orange/10 text-highlight dark:text-brand-orange"
                                                                 : "border-border bg-muted/30 text-muted-foreground hover:text-foreground"
                                                         )}
                                                     >
@@ -541,8 +549,8 @@ export function CreateLoanModal({
                                                 className={cn(
                                                     "w-full h-2 rounded-full appearance-none cursor-pointer",
                                                     isReceivable
-                                                        ? "accent-indigo-600 bg-indigo-500/20"
-                                                        : "accent-amber-500 bg-amber-500/20"
+                                                        ? "accent-primary bg-primary/20"
+                                                        : "accent-brand-orange bg-brand-orange/20"
                                                 )}
                                             />
                                             <div className="flex gap-1.5">
@@ -636,8 +644,8 @@ export function CreateLoanModal({
                                                         className={cn(
                                                             "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black",
                                                             isReceivable
-                                                                ? "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300"
-                                                                : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                                                ? "bg-primary/15 text-primary dark:text-primary"
+                                                                : "bg-brand-orange/15 text-highlight dark:text-brand-orange"
                                                         )}
                                                     >
                                                         {inst.installmentNumber}
@@ -682,8 +690,8 @@ export function CreateLoanModal({
                                 className={cn(
                                     "px-7 h-11 rounded-xl text-sm font-extrabold transition-all shadow-lg",
                                     isReceivable
-                                        ? "bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/20"
-                                        : "bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/20"
+                                        ? "bg-primary hover:bg-primary text-white shadow-primary/20"
+                                        : "bg-brand-orange hover:bg-highlight text-white shadow-brand-orange/20"
                                 )}
                             >
                                 Continuar
@@ -708,8 +716,8 @@ export function CreateLoanModal({
                                 className={cn(
                                     "flex-1 h-11 rounded-xl text-sm font-extrabold transition-all shadow-lg",
                                     isReceivable
-                                        ? "bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/25"
-                                        : "bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/25"
+                                        ? "bg-primary hover:bg-primary text-white shadow-primary/25"
+                                        : "bg-brand-orange hover:bg-highlight text-white shadow-brand-orange/25"
                                 )}
                             >
                                 {isLoading ? (

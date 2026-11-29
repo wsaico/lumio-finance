@@ -14,6 +14,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'lucide-react-native';
 import { safeGoBack } from '@/lib/navigation';
 import { triggerHaptic } from '@/lib/haptics';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ModuleHelp } from '@/components/ui/ModuleHelp';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
 export const RADIUS_CARD = 28;
@@ -43,6 +45,7 @@ export function ScreenHeader({ title, right }: { title: string; right?: React.Re
         {title}
       </Text>
       {right}
+      <ModuleHelp />
     </View>
   );
 }
@@ -120,6 +123,18 @@ export function Label({ children, style }: { children: React.ReactNode; style?: 
   );
 }
 
+/** Relleno degradado detrás del contenido de una pestaña o ficha activa. */
+export function GradientFill({ colors }: { colors: [string, string] }) {
+  return (
+    <LinearGradient
+      colors={colors}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 0 }}
+      style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
+    />
+  );
+}
+
 export function Chip({
   label,
   selected,
@@ -148,12 +163,14 @@ export function Chip({
         paddingVertical: 9,
         borderRadius: 999,
         borderWidth: 1,
-        backgroundColor: selected ? theme.brand : theme.card,
-        borderColor: selected ? theme.brand : theme.border,
+        overflow: 'hidden',
+        backgroundColor: theme.card,
+        borderColor: selected ? 'transparent' : theme.border,
         opacity: pressed ? 0.75 : 1,
       })}
     >
-      {icon}
+      {selected ? <GradientFill colors={theme.brandGradient} /> : null}
+      {icon ? <View style={{ zIndex: 1 }}>{icon}</View> : null}
       <Text style={{ color: selected ? '#FFFFFF' : theme.text, fontFamily: theme.font('700'), fontSize: 12.5 }}>
         {label}
       </Text>

@@ -1,12 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { addMonths } from 'date-fns';
 import { ArrowDownLeft, ArrowUpRight, Percent, User } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { PremiumBottomSheet } from '@/components/ui/PremiumBottomSheet';
 import { PremiumButton } from '@/components/ui/PremiumButton';
 import { PremiumAccountPicker } from '@/components/ui/PremiumAccountPicker';
-import { PremiumCurrencyPicker } from '@/components/ui/PremiumCurrencyPicker';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { PremiumDatePicker } from '@/components/ui/PremiumDatePicker';
 import { BalancePreviewBanner } from '@/components/alerts/BalancePreviewBanner';
@@ -37,11 +37,9 @@ export function CreateLoanModal({
   const [contactEmail, setContactEmail] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [amount, setAmount] = useState('');
-  const [currencyCode, setCurrencyCode] = useState(baseCurrency);
   const [accountId, setAccountId] = useState('');
   const [dueDate, setDueDate] = useState<Date>(() => addMonths(new Date(), 1));
   const [interestRate, setInterestRate] = useState('0');
-  const [interestType, setInterestType] = useState<'SIMPLE' | 'COMPOUND'>('SIMPLE');
   const [paymentFrequency, setPaymentFrequency] = useState<
     'MONTHLY' | 'WEEKLY' | 'BIWEEKLY' | 'SINGLE'
   >('MONTHLY');
@@ -56,12 +54,12 @@ export function CreateLoanModal({
     setContactEmail('');
     setContactPhone('');
     setAmount('');
-    setCurrencyCode(baseCurrency);
-    const liquid = accounts.find((a) => a.accountType !== 'CREDIT_CARD');
+    const liquid =
+      accounts.find((a) => a.accountType !== 'CREDIT_CARD' && a.currencyCode === baseCurrency) ||
+      accounts.find((a) => a.accountType !== 'CREDIT_CARD');
     setAccountId(liquid?.id || accounts[0]?.id || '');
     setDueDate(addMonths(new Date(), 1));
     setInterestRate('0');
-    setInterestType('SIMPLE');
     setPaymentFrequency('MONTHLY');
     setTotalInstallments('1');
     setNotes('');
@@ -69,6 +67,8 @@ export function CreateLoanModal({
 
   const parsedAmount = Number(amount.replace(/,/g, '.')) || 0;
   const selectedAccount = accounts.find((a) => a.id === accountId);
+  // El dinero sale o entra de una cuenta: el préstamo se pacta en su moneda
+  const currencyCode = selectedAccount?.currencyCode || baseCurrency;
   const isBusy = createReceivable.isPending || createPayable.isPending;
 
   const handleSave = async () => {
@@ -94,16 +94,16 @@ export function CreateLoanModal({
       accountId,
       dueDate: dueDate.toISOString().slice(0, 10),
       interestRate: Math.max(0, Math.min(100, Number(interestRate) || 0)),
-      interestType,
+      interestType: 'SIMPLE' as const,
       paymentFrequency,
       totalInstallments: Math.max(1, Math.round(Number(totalInstallments) || 1)),
       notes: notes.trim() || undefined,
     };
 
     if (loanType === 'RECEIVABLE') {
-      await createReceivable.mutateAsync(payload);
+      if (!(await attempt(createReceivable.mutateAsync(payload)))) return;
     } else {
-      await createPayable.mutateAsync(payload);
+      if (!(await attempt(createPayable.mutateAsync(payload)))) return;
     }
     onOpenChange(false);
   };
@@ -197,18 +197,17 @@ export function CreateLoanModal({
               />
             </View>
 
-            <PremiumCurrencyPicker
-              label="Moneda"
-              value={currencyCode}
-              onChange={setCurrencyCode}
-            />
-
             <PremiumAccountPicker
               accounts={accounts}
               selectedId={accountId}
               onSelectSingle={setAccountId}
               label={loanType === 'RECEIVABLE' ? 'Cuenta desde donde entregas' : 'Cuenta que recibe el dinero'}
             />
+
+            <Text style={{ color: theme.textSecondary, fontFamily: theme.font('500'), fontSize: theme.sp(11.5) }}>
+              Se registra en {currencyCode}, la moneda de la cuenta elegida.
+              {currencyCode !== baseCurrency ? ` En tus totales se muestra convertido a ${baseCurrency}.` : ''}
+            </Text>
 
             {loanType === 'RECEIVABLE' && selectedAccount && parsedAmount > 0 && (
               <BalancePreviewBanner
@@ -225,7 +224,7 @@ export function CreateLoanModal({
             <View style={styles.row2}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.label, { color: theme.textSecondary, fontFamily: theme.font('700'), fontSize: theme.sp(12) }]}>
-                  Interés (%)
+                  Interés total (%)
                 </Text>
                 <View style={[styles.inputWrap, { backgroundColor: theme.muted, borderColor: theme.border }]}>
                   <Percent size={15} color={theme.textMuted} />
@@ -248,20 +247,6 @@ export function CreateLoanModal({
                   style={[styles.input, { backgroundColor: theme.muted, borderColor: theme.border, color: theme.text, fontFamily: theme.font('700'), fontVariant: ['tabular-nums'] }]}
                 />
               </View>
-            </View>
-
-            <View>
-              <Text style={[styles.label, { color: theme.textSecondary, fontFamily: theme.font('700'), fontSize: theme.sp(12) }]}>
-                Tipo de interés
-              </Text>
-              <SegmentedControl
-                value={interestType}
-                onChange={setInterestType}
-                options={[
-                  { id: 'SIMPLE', label: 'Simple' },
-                  { id: 'COMPOUND', label: 'Compuesto' },
-                ]}
-              />
             </View>
 
             <View>

@@ -41,7 +41,7 @@ const VARIANT_CONFIG: Record<
   danger: { bar: ['#F43F5E', '#E11D48'], accent: '#E11D48', Icon: Trash2 },
   warning: { bar: ['#FBBF24', '#F97316'], accent: '#F59E0B', Icon: AlertTriangle },
   success: { bar: ['#34D399', '#059669'], accent: '#10B981', Icon: CheckCircle2 },
-  info: { bar: ['#6C47F5', '#4524B8'], accent: '#5B35D5', Icon: Info },
+  info: { bar: ['#1A4BC4', '#00257E'], accent: '#0032A8', Icon: Info },
 };
 
 export function ConfirmAlertModal({

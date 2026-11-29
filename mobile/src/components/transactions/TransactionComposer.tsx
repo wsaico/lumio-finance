@@ -1,3 +1,4 @@
+import { attempt } from '@/lib/attempt';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -310,6 +311,8 @@ export function TransactionComposer({
     setNotes(receipt.notes);
     setScannedMeta({
       operationNumber: receipt.operationNumber,
+      documentNumber: receipt.receiptNumber || receipt.operationNumber,
+      supplier: receipt.supplier,
       walletApp: receipt.walletApp,
       receiptType: receipt.receiptType,
     });
@@ -400,6 +403,12 @@ export function TransactionComposer({
       recurrenceEndDate,
       metadata: {
         mode,
+        // Empresa si ya lo era, si sale de una cuenta de empresa o si se está viendo la empresa
+        profileScope:
+          meta.profileScope ??
+          ((account as any)?.profileScope === 'BUSINESS' || (!initialData && settings.activeScope === 'BUSINESS')
+            ? 'BUSINESS'
+            : undefined),
         scheduledType: autoPay ? 'AUTO' : 'MANUAL',
         isAutoExecute: autoPay,
         recurrence,
@@ -968,7 +977,7 @@ export function TransactionComposer({
         description="No se puede deshacer. El saldo de tus cuentas se ajustará."
         confirmLabel="Eliminar"
         onConfirm={async () => {
-          await deleteTransaction.mutateAsync(initialData.id);
+          if (!(await attempt(deleteTransaction.mutateAsync(initialData.id)))) return;
           safeGoBack(router, '/(tabs)');
         }}
       />

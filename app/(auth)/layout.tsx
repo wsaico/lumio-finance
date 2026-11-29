@@ -1,3 +1,4 @@
+import { resolveBrand } from "@/lib/brand"
 import React from "react"
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
@@ -11,7 +12,7 @@ export default async function AuthLayout({
     const supabase = await createClient()
     const { settings } = await getSystemBrandingAndPlans(supabase)
 
-    const brandColor = settings.primary_color || "#7C3AED"
+    const brandColor = resolveBrand(settings.primary_color)
     const appName = settings.app_name || "Lumio Finance"
     const shortBrand = appName.split(" ")[0] || "Lumio"
 

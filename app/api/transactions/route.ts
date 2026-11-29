@@ -3,7 +3,6 @@ export const dynamic = 'force-dynamic';
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import * as z from 'zod'
-import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from '@/lib/constants/default-categories'
 
 import { mapTransaction } from '@/lib/mappers'
 import { TransactionService } from '@/lib/services/transaction-service'
@@ -375,6 +374,7 @@ export async function POST(req: Request) {
             notes: validData.notes,
             tags: validData.tags,
             metadata: metadata,
+            profileScope: metadata.profileScope === 'BUSINESS' ? 'BUSINESS' : undefined,
             categoryId: validData.categoryId,
             subcategoryId: validData.subcategoryId,
             transferToAccountId: validData.transferToAccountId,
@@ -577,6 +577,18 @@ export async function PATCH(req: Request) {
                     }
                 }
             }
+        }
+
+        if (updates.date && !updates.transactionDate) updates.transactionDate = updates.date
+        if (updates.type === 'TRANSFER') {
+            const destination = updates.transferToAccountId
+            if (!destination) return NextResponse.json({ error: 'Elige la cuenta de destino' }, { status: 400 })
+            if (destination === (updates.accountId || oldTx?.account_id)) {
+                return NextResponse.json({ error: 'Origen y destino deben ser distintos' }, { status: 400 })
+            }
+        } else if (updates.type) {
+            // Deja de ser transferencia: no debe quedar una cuenta de destino
+            updates.transferToAccountId = ''
         }
 
         // Process Update via Service (handles Reversal & Re-apply)

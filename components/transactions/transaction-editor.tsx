@@ -1,5 +1,6 @@
 "use client"
 
+import { CategoryField } from "@/components/transactions/category-field"
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import {
@@ -11,7 +12,6 @@ import {
     Check,
     CheckCircle2,
     ChevronDown,
-    ChevronRight,
     Loader2,
     Paperclip,
     Plus,
@@ -26,10 +26,9 @@ import { Form, FormField } from "@/components/ui/form"
 import { ConfirmAlertModal } from "@/components/ui/confirm-alert-modal"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
-import { CategoryIcon } from "@/components/icons/category-icon"
 import { PremiumDatePicker } from "@/components/ui/premium-date-picker"
+import { format } from "date-fns"
 import { PremiumTimePicker } from "@/components/ui/premium-time-picker"
-import { PremiumCategoryPicker } from "@/components/ui/premium-category-picker"
 import { PremiumCalculator } from "@/components/ui/premium-calculator"
 import { useTransactionForm } from "./form/use-transaction-form"
 import { SmartCapture, type CaptureDraft } from "@/components/capture/smart-capture"
@@ -86,7 +85,6 @@ export function TransactionEditor({
     } = useTransactionForm(initialData, onSuccess, initialType, initialAccountId, initialToAccountId)
 
     const [isCalculatorOpen, setIsCalculatorOpen] = React.useState(false)
-    const [isCategoryPickerOpen, setIsCategoryPickerOpen] = React.useState(false)
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false)
     const [isUploading, setIsUploading] = React.useState(false)
     const [showAutocomplete, setShowAutocomplete] = React.useState(false)
@@ -169,6 +167,7 @@ export function TransactionEditor({
         form.setValue("amount", String(draft.amount))
         form.setValue("description", draft.description)
         if (draft.notes) form.setValue("notes", draft.notes)
+        form.setValue("document", draft.document)
         if (draft.date) {
             const date = new Date(`${draft.date}T12:00:00`)
             if (date.toDateString() !== new Date().toDateString()) form.setValue("transactionDate", date)
@@ -231,9 +230,6 @@ export function TransactionEditor({
     const currencySymbol = getCurrencySymbol(currentAccount?.currencyCode)
 
     const currentCategory = categories.find((c: any) => c.id === currentCategoryId)
-    const currentSubcategory = currentCategory?.subcategories?.find(
-        (s: any) => s.id === currentSubcategoryId
-    )
 
     // Real-time budget check for expenses
     const safeTxDate = transactionDate instanceof Date ? transactionDate : new Date(transactionDate)
@@ -616,27 +612,18 @@ export function TransactionEditor({
                         )}
 
                         {activeTab !== "TRANSFER" && (
-                            <button
-                                type="button"
-                                onClick={() => setIsCategoryPickerOpen(true)}
-                                className="w-full flex items-center gap-3 rounded-full border border-border/70 hover:border-primary/40 pl-2 pr-4 h-14 text-left cursor-pointer"
-                            >
-                                <span
-                                    className="h-10 w-10 rounded-full flex items-center justify-center text-white shrink-0"
-                                    style={{ backgroundColor: currentCategory?.color || "var(--primary)" }}
-                                >
-                                    <CategoryIcon
-                                        name={currentSubcategory?.icon || currentCategory?.icon || "circle-help"}
-                                        className="h-5 w-5"
-                                    />
-                                </span>
-                                <span className="flex-1 min-w-0 text-sm font-extrabold truncate">
-                                    {currentCategory
-                                        ? [currentCategory.name, currentSubcategory?.name].filter(Boolean).join(" · ")
-                                        : "Elegir categoría"}
-                                </span>
-                                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                            </button>
+                            <CategoryField
+                                categories={categories}
+                                value={currentCategoryId}
+                                subcategoryId={currentSubcategoryId}
+                                recentCategoryIds={recentCategoryIds}
+                                type={activeTab === "INCOME" ? "INCOME" : "EXPENSE"}
+                                onChange={(catId, subId) => {
+                                    form.setValue("categoryId", catId)
+                                    form.setValue("subcategoryId", subId || "")
+                                    setHasManualCategory(true)
+                                }}
+                            />
                         )}
 
                         {topSmartCategory &&
@@ -967,13 +954,12 @@ export function TransactionEditor({
                                                                 <span className="text-xs font-semibold text-muted-foreground">
                                                                     Finaliza el:
                                                                 </span>
-                                                                <input
-                                                                    type="date"
-                                                                    value={recurrenceEndDate || ""}
-                                                                    onChange={(e) =>
-                                                                        form.setValue("recurrenceEndDate", e.target.value)
-                                                                    }
-                                                                    className="h-8 rounded-xl bg-muted border border-border/70 px-2.5 text-xs font-bold text-foreground"
+                                                                <PremiumDatePicker
+                                                                    label=""
+                                                                    placeholder="Elegir fecha"
+                                                                    value={recurrenceEndDate || null}
+                                                                    showPresets={false}
+                                                                    onChange={(date) => form.setValue("recurrenceEndDate", format(date, "yyyy-MM-dd"))}
                                                                 />
                                                             </div>
                                                         )}
@@ -1227,21 +1213,6 @@ export function TransactionEditor({
                     await deleteTransaction.mutateAsync(initialData.id)
                     if (onSuccess) onSuccess()
                     else router.back()
-                }}
-            />
-
-            <PremiumCategoryPicker
-                open={isCategoryPickerOpen}
-                onOpenChange={setIsCategoryPickerOpen}
-                categories={categories}
-                selectedCategoryId={currentCategoryId}
-                selectedSubcategoryId={currentSubcategoryId}
-                recentCategoryIds={recentCategoryIds}
-                type={activeTab === "INCOME" ? "INCOME" : "EXPENSE"}
-                onSelect={(catId, subId) => {
-                    form.setValue("categoryId", catId)
-                    form.setValue("subcategoryId", subId || "")
-                    setHasManualCategory(true)
                 }}
             />
 

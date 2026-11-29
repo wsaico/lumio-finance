@@ -73,7 +73,7 @@ export default function ForgotPasswordPage() {
                 animate={{ opacity: 1, scale: 1 }}
                 className="w-full bg-card rounded-[2rem] p-8 border border-border/60 shadow-xl shadow-primary/5 text-center space-y-5"
             >
-                <div className="h-16 w-16 rounded-3xl bg-primary/10 dark:bg-indigo-950/40 text-primary flex items-center justify-center mx-auto">
+                <div className="h-16 w-16 rounded-3xl bg-primary/10 dark:bg-primary/40 text-primary flex items-center justify-center mx-auto">
                     <CheckCircle2 className="h-8 w-8" />
                 </div>
                 <div className="space-y-2">

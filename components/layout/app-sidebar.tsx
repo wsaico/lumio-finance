@@ -25,6 +25,7 @@ import {
     Crown,
     LogOut,
     Layers,
+    Building2,
 } from "lucide-react"
 import {
     DropdownMenu,
@@ -87,6 +88,7 @@ export function Sidebar({ className, variant = "default" }: SidebarProps) {
     const moreRoutes = [
         { label: "Préstamos", icon: HandCoins, href: "/dashboard/loans" },
         { label: "Metas de ahorro", icon: Target, href: "/dashboard/savings-goals" },
+        { label: "Empresa", icon: Building2, href: "/dashboard/business" },
         { label: "Planificación", icon: Layers, href: "/dashboard/planning" },
         { label: "Análisis", icon: BarChart3, href: "/dashboard/analysis" },
         { label: "Reportes", icon: FileSpreadsheet, href: "/dashboard/reports" },
@@ -179,8 +181,6 @@ export function Sidebar({ className, variant = "default" }: SidebarProps) {
         )
     }
 
-    const isAiActive = pathname?.startsWith("/dashboard/lumio-ai")
-
     return (
         <aside
             className={cn(
@@ -189,7 +189,7 @@ export function Sidebar({ className, variant = "default" }: SidebarProps) {
             )}
         >
             {/* Floating Vertical Pill Container (Clever Desktop Style) */}
-            <div className="w-full flex-1 max-h-[calc(100vh-100px)] rounded-[2.25rem] bg-card border border-border/70 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.06)] py-3 px-1.5 flex flex-col items-center justify-between overflow-y-auto no-scrollbar">
+            <div className="w-full flex-1 max-h-full rounded-[2.25rem] bg-card border border-border/70 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.06)] py-3 px-1.5 flex flex-col items-center justify-between overflow-y-auto no-scrollbar">
                 <div className="w-full space-y-1">
                     {routes.map((route) => {
                         const isActive =
@@ -288,39 +288,6 @@ export function Sidebar({ className, variant = "default" }: SidebarProps) {
                 </div>
             </div>
 
-            {/* Registrar movimiento */}
-            <Link
-                href="/dashboard/transactions/new"
-                title="Registrar movimiento"
-                aria-label="Registrar movimiento"
-                className="mt-3 h-14 w-14 rounded-full flex items-center justify-center bg-primary text-primary-foreground shadow-lg shadow-primary/30 hover:scale-105 transition-transform shrink-0"
-            >
-                <Plus className="h-6 w-6" />
-            </Link>
-
-            {/* Bottom Circular Lumio AI Avatar Button */}
-            <Link
-                href="/dashboard/lumio-ai"
-                title="Lumio AI · Tu asistente financiero"
-                className={cn(
-                    "mt-3 relative h-14 w-14 rounded-full flex items-center justify-center border-2 transition-all duration-200 shadow-lg shrink-0 group",
-                    isAiActive
-                        ? "bg-primary text-primary-foreground border-primary shadow-primary/30 scale-105"
-                        : "bg-card text-primary border-primary/25 hover:border-primary hover:scale-105 shadow-black/5"
-                )}
-            >
-                <div
-                    className={cn(
-                        "h-10 w-10 rounded-full flex items-center justify-center transition-colors",
-                        isAiActive
-                            ? "bg-white/20 text-white"
-                            : "bg-primary/12 text-primary group-hover:bg-primary group-hover:text-primary-foreground"
-                    )}
-                >
-                    <Sparkles className="h-5 w-5" />
-                </div>
-                <span className="sr-only">Lumio AI</span>
-            </Link>
         </aside>
     )
 }

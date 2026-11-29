@@ -10,7 +10,7 @@ import {
     PopoverTrigger,
 } from "@/components/ui/popover"
 import { CategoryIcon } from "@/components/icons/category-icon"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
 
@@ -118,8 +118,8 @@ export function CategoryGrid({ categories, categoryId, subcategoryId, onSelect, 
                                 <TabsTrigger value="NEED" className="text-[10px] sm:text-xs rounded-lg gap-1 data-[state=active]:bg-blue-100 dark:data-[state=active]:bg-blue-900/40 data-[state=active]:text-blue-700 dark:data-[state=active]:text-blue-200">
                                     <div className="w-1.5 h-1.5 rounded-full bg-blue-500" /> 50%
                                 </TabsTrigger>
-                                <TabsTrigger value="WANT" className="text-[10px] sm:text-xs rounded-lg gap-1 data-[state=active]:bg-purple-100 dark:data-[state=active]:bg-purple-900/40 data-[state=active]:text-purple-700 dark:data-[state=active]:text-purple-200">
-                                    <div className="w-1.5 h-1.5 rounded-full bg-purple-500" /> 30%
+                                <TabsTrigger value="WANT" className="text-[10px] sm:text-xs rounded-lg gap-1 data-[state=active]:bg-primary/10 dark:data-[state=active]:bg-primary/40 data-[state=active]:text-primary dark:data-[state=active]:text-primary">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-primary" /> 30%
                                 </TabsTrigger>
                                 <TabsTrigger value="SAVINGS" className="text-[10px] sm:text-xs rounded-lg gap-1 data-[state=active]:bg-emerald-100 dark:data-[state=active]:bg-emerald-900/40 data-[state=active]:text-emerald-700 dark:data-[state=active]:text-emerald-200">
                                     <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> 20%
@@ -210,7 +210,7 @@ export function CategoryGrid({ categories, categoryId, subcategoryId, onSelect, 
                                             // Dynamic coloring based on rule if active, or just cat color
                                             enableTabs && cat.budget_rule === 'NEED' ? "bg-blue-500" :
                                                 enableTabs && cat.budget_rule === 'SAVINGS' ? "bg-emerald-500" :
-                                                    "bg-purple-500" // WANT default or Fallback
+                                                    "bg-primary" // WANT default or Fallback
                                         )} style={cat.color && (!enableTabs || (activeTab === 'ALL')) ? { backgroundColor: cat.color } : undefined}>
                                             <CategoryIcon name={cat.icon} className="w-5 h-5" />
                                         </div>

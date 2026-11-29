@@ -29,6 +29,7 @@ export interface AccountRow {
     bank_name?: string | null
     color?: string | null
     payment_due_day?: number | null
+    closing_day?: number | null
 }
 
 export interface RuleRow {
@@ -112,6 +113,7 @@ export function buildOverview(input: {
     rules: RuleRow[]
     categories: CategoryRow[]
     budgets: BudgetRow[]
+    enabledCurrencies?: string[]
 }) {
     const { today, timeZone, currency } = input
     const month = today.slice(0, 7)
@@ -126,7 +128,13 @@ export function buildOverview(input: {
     const byMonth = new Map(history.map((h) => [h.month, h]))
     const spentByCategory = new Map<string, number>()
     const needsByMonth = new Map<string, number>()
-    const otherCurrencies = new Map<string, number>()
+    // Una fila por cada moneda distinta de la principal: nunca se suman entre sí
+    const others = new Map<string, { spent: number; income: number }>()
+    const other = (code: string) => {
+        if (!others.has(code)) others.set(code, { spent: 0, income: 0 })
+        return others.get(code)!
+    }
+    for (const code of input.enabledCurrencies || []) if (code !== currency) other(code)
     const needIds = new Set(input.categories.filter((c) => c.budget_rule === "NEED").map((c) => c.id))
     let previousSameDays = 0
 
@@ -139,10 +147,7 @@ export function buildOverview(input: {
         const txMonth = date.slice(0, 7)
 
         if (!inCurrency(tx.currency_code)) {
-            if (txMonth === month && flow === "EXPENSE") {
-                const code = tx.currency_code as string
-                otherCurrencies.set(code, (otherCurrencies.get(code) || 0) + amount)
-            }
+            if (txMonth === month) other(tx.currency_code as string)[flow === "INCOME" ? "income" : "spent"] += amount
             continue
         }
 
@@ -200,6 +205,8 @@ export function buildOverview(input: {
             isCredit,
             isSavings: !isCredit && isSavingsAccount(a),
             paymentDueDay: a.payment_due_day || null,
+            creditLimit: Number(a.credit_limit) || 0,
+            closingDay: a.closing_day || null,
         }
     })
     const own = accounts.filter((a) => !a.isCredit && a.currency === currency)
@@ -239,7 +246,17 @@ export function buildOverview(input: {
         }
     }).sort((a, b) => b.spent - a.spent)
 
+    // Moneda principal sin nada y otra con datos: las cifras saldrían en cero sin explicación
+    const hasBaseData =
+        input.transactions.some((t) => inCurrency(t.currency_code)) || input.accounts.some((a) => a.currency_code === currency)
+    const currencyHint = hasBaseData
+        ? null
+        : input.transactions.find((t) => t.currency_code)?.currency_code ||
+          input.accounts.find((a) => a.currency_code)?.currency_code ||
+          null
+
     return {
+        currencyHint,
         currency,
         month,
         hasData: current.income > 0 || current.expense > 0,
@@ -258,7 +275,14 @@ export function buildOverview(input: {
         accounts,
         totalInAccounts: round(own.reduce((s, a) => s + a.amount, 0)),
         cushion,
-        otherCurrencies: Array.from(otherCurrencies, ([code, amount]) => ({ code, spent: round(amount) })),
+        otherCurrencies: Array.from(others, ([code, totals]) => ({
+            code,
+            spent: round(totals.spent),
+            income: round(totals.income),
+            inAccounts: round(
+                accounts.filter((a) => !a.isCredit && a.currency === code).reduce((s, a) => s + a.amount, 0)
+            ),
+        })),
     }
 }
 

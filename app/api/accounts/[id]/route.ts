@@ -24,6 +24,7 @@ const accountUpdateSchema = z.object({
     cardNetwork: z.string().optional(),
     interestRateAnnual: z.number().optional(),
     minPaymentPercent: z.number().optional(),
+    profileScope: z.enum(['PERSONAL', 'BUSINESS']).optional(),
 })
 
 
@@ -67,6 +68,8 @@ export async function PATCH(
         if (validData.interestRateAnnual !== undefined) updateData.interest_rate_annual = validData.interestRateAnnual
         if (validData.minPaymentPercent !== undefined) updateData.min_payment_percent = validData.minPaymentPercent
 
+        if (validData.profileScope !== undefined) updateData.profile_scope = validData.profileScope
+
         // Update
         const { data: account, error } = await supabase
             .from('accounts')
@@ -92,6 +95,7 @@ export async function PATCH(
         const mappedAccount = {
             id: account.id,
             userId: account.user_id,
+            profileScope: account.profile_scope,
             name: account.name,
             accountType: account.account_type,
             currencyCode: account.currency_code,

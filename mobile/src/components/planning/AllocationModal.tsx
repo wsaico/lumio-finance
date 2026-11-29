@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ChevronRight, Search, Target, X } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -17,7 +18,7 @@ import { showAppToast } from '@/stores/toast-store';
 const PRIORITIES = [
   { id: 1, label: '1 · Esencial', color: '#F43F5E' },
   { id: 2, label: '2 · Importante', color: '#F59E0B' },
-  { id: 3, label: '3 · Deseable', color: '#5B35D5' },
+  { id: 3, label: '3 · Deseable', color: '#0032A8' },
   { id: 4, label: '4 · Opcional', color: '#64748B' },
 ];
 
@@ -130,9 +131,9 @@ export function AllocationModal({
     };
 
     if (initialAllocation?.id) {
-      await updateAllocation.mutateAsync({ id: initialAllocation.id, ...payload });
+      if (!(await attempt(updateAllocation.mutateAsync({ id: initialAllocation.id, ...payload })))) return;
     } else {
-      await createAllocation.mutateAsync(payload);
+      if (!(await attempt(createAllocation.mutateAsync(payload)))) return;
     }
     onOpenChange(false);
   };

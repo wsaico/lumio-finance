@@ -6,13 +6,12 @@ import { useTransactionFilters } from "@/hooks/useTransactionFilters"
 import { format, isToday, isYesterday, isTomorrow, isAfter, endOfDay } from "date-fns"
 import { es } from "date-fns/locale"
 import { getDateKeyInTimezone } from "@/lib/timezone"
-import { Loader2, Repeat, HandCoins, CalendarClock, Calendar, Clock, Calculator, ArrowDownLeft, ArrowUpRight, ArrowRightLeft, Zap } from "lucide-react"
+import { Loader2, Repeat, HandCoins, CalendarClock, Calculator, ArrowDownLeft, ArrowUpRight, ArrowRightLeft, Zap } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useAccounts } from "@/hooks/useAccounts"
 import { useSettingsStore } from "@/hooks/useSettingsStore"
 import { cn } from "@/lib/utils"
 import { MonthSelector } from "./month-selector"
-import { Badge } from "@/components/ui/badge"
 import { CategoryIcon } from "@/components/icons/category-icon"
 import { useExchangeRates } from "@/hooks/useExchangeRates"
 import { DEFAULT_CURRENCY, getCurrencySymbol } from "@/lib/currencies"
@@ -356,7 +355,7 @@ export function TransactionList({ limit, overrideFilters, hideMonthSelector }: {
                                                                 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
                                                                 : isExpense
                                                                   ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20"
-                                                                  : "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20"
+                                                                  : "bg-primary/10 text-primary dark:text-primary border-primary/20"
                                                         )
                                                     )}
                                                     style={
@@ -414,7 +413,7 @@ export function TransactionList({ limit, overrideFilters, hideMonthSelector }: {
                                                             <span className="inline-flex items-center gap-1 truncate max-w-[130px] sm:max-w-[180px] font-medium">
                                                                 <span
                                                                     className="h-1.5 w-1.5 rounded-full shrink-0"
-                                                                    style={{ backgroundColor: account.color || "#7c3aed" }}
+                                                                    style={{ backgroundColor: account.color || "#0032A8" }}
                                                                 />
                                                                 <span className="truncate">{account.name}</span>
                                                             </span>
@@ -448,7 +447,7 @@ export function TransactionList({ limit, overrideFilters, hideMonthSelector }: {
                                                             ? "text-emerald-600 dark:text-emerald-400"
                                                             : isExpense
                                                               ? "text-rose-500"
-                                                              : "text-indigo-600 dark:text-indigo-400"
+                                                              : "text-primary dark:text-primary"
                                                     )}
                                                 >
                                                     {isExpense ? '-' : '+'}{symbol}{isBalanceVisible ? originalAmount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '•••'}

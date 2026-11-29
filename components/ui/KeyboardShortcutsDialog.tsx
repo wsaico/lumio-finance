@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Command, Keyboard } from 'lucide-react';
 import { useEffect } from 'react';
 import type { KeyboardShortcut } from '@/hooks/useKeyboardShortcuts';
-import { cn } from '@/lib/utils';
 
 interface KeyboardShortcutsDialogProps {
   isOpen: boolean;

@@ -1,30 +1,25 @@
 "use client"
 
+import { CardFace } from "@/components/accounts/card-face"
+import { ScopeSwitch } from "@/components/business/scope-switch"
+import { useScope } from "@/hooks/useScope"
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import {
-    Banknote,
     Bell,
     CalendarClock,
     ChevronRight,
-    CreditCard,
     Eye,
     EyeOff,
-    Landmark,
     Mail,
-    PiggyBank,
     Plus,
     Settings,
     ShieldCheck,
-    Smartphone,
-    Zap,
 } from "lucide-react"
-import { toast } from "sonner"
 import type { Overview } from "@/lib/finance/overview"
 import { CategoryIcon } from "@/components/icons/category-icon"
 import { HelpButton } from "@/components/ui/help-button"
-import { Switch } from "@/components/ui/switch"
 import { EmailImportReviewModal } from "@/components/dashboard/email-import-review-modal"
 import { getCurrencySymbol } from "@/lib/currencies"
 import { cn } from "@/lib/utils"
@@ -35,36 +30,19 @@ const MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Set", "
 const monthName = (month: string) =>
     new Date(`${month}-15T12:00:00Z`).toLocaleDateString("es-PE", { month: "long", timeZone: "UTC" })
 
-const cardColor = (account: HomeData["accounts"][number]) => {
-    const name = `${account.name} ${account.bankName || ""}`.toLowerCase()
-    if (name.includes("yape")) return "#6D2077"
-    if (name.includes("plin")) return "#00857A"
-    if (name.includes("bcp") || name.includes("crédito del perú")) return "#002A8D"
-    if (name.includes("interbank")) return "#00703C"
-    if (name.includes("bbva")) return "#072146"
-    if (name.includes("scotia")) return "#B50D14"
-    return account.color || "#3C3489"
-}
-const cardIcon = (account: HomeData["accounts"][number]) => {
-    if (account.isCredit) return CreditCard
-    if (account.isSavings) return PiggyBank
-    if (account.type === "DIGITAL") return Smartphone
-    if (account.type === "CASH") return Banknote
-    return Landmark
-}
-
 const card = "rounded-[1.75rem] bg-card border border-border/70 shadow-sm p-5"
 
 export function HomeView() {
-    const queryClient = useQueryClient()
     const [hidden, setHidden] = useState(false)
     const [importOpen, setImportOpen] = useState(false)
 
+    const { scope } = useScope()
+
     const { data, isLoading, isError, refetch } = useQuery<HomeData>({
         // Prefijo "transactions": se refresca con cualquier cambio de movimientos
-        queryKey: ["transactions", "overview"],
+        queryKey: ["transactions", "overview", scope],
         queryFn: async () => {
-            const res = await fetch("/api/overview")
+            const res = await fetch(`/api/overview?scope=${scope}`)
             if (!res.ok) throw new Error("No se pudo cargar el resumen")
             return res.json()
         },
@@ -85,19 +63,6 @@ export function HomeView() {
         return () => window.removeEventListener("lumio:open-email-import-modal", open)
     }, [])
 
-    const toggleHandsFree = async (enabled: boolean) => {
-        const res = await fetch("/api/memory", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "toggle_hands_free", enabled }),
-        })
-        if (!res.ok) {
-            toast.error("No se pudo actualizar el Modo Manos Libres")
-            return
-        }
-        await queryClient.invalidateQueries({ queryKey: ["email-sync-pending"] })
-        toast.success(enabled ? "Manos libres activado" : "Manos libres desactivado")
-    }
 
     if (isLoading) {
         return (
@@ -119,6 +84,22 @@ export function HomeView() {
         )
     }
 
+    const cards = data.accounts.map((a) => ({
+        id: a.id,
+        name: a.name,
+        accountType: a.type,
+        currencyCode: a.currency,
+        currentBalance: a.isCredit ? 0 : a.amount,
+        usedBalance: a.isCredit ? a.amount : 0,
+        creditLimit: a.creditLimit,
+        lastFourDigits: a.lastFour,
+        closingDay: a.closingDay,
+        bankName: a.bankName,
+        color: a.color,
+    }))
+    const cardMoney = (amount: number, code: string) =>
+        hidden ? "••••" : `${getCurrencySymbol(code)} ${amount.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
     const symbol = getCurrencySymbol(data.currency)
     const money = (value: number, decimals = 0) =>
         hidden
@@ -137,9 +118,12 @@ export function HomeView() {
     return (
         <div className="space-y-4 pb-24 animate-in fade-in duration-300">
             {/* CUÁNTO QUEDA */}
-            <section className="rounded-[2rem] bg-primary text-primary-foreground p-5 sm:p-7 shadow-lg shadow-primary/20">
+            <section className="rounded-[2rem] bg-primary text-primary-foreground p-5 sm:p-7 shadow-lg shadow-primary/20 bg-[linear-gradient(135deg,var(--brand)_0%,var(--brand)_60%,var(--brand-orange,#FF5000)_100%)]">
                 <div className="flex items-center justify-between gap-2">
-                    <p className="font-bold truncate">Hola{data.firstName ? `, ${data.firstName}` : ""}</p>
+                    <div className="min-w-0 flex flex-wrap items-center gap-3">
+                        <p className="font-bold truncate">Hola{data.firstName ? `, ${data.firstName}` : ""}</p>
+                        <ScopeSwitch />
+                    </div>
                     <div className="flex gap-2">
                         <button type="button" onClick={() => setHidden((v) => !v)} aria-label={hidden ? "Mostrar montos" : "Ocultar montos"} className={heroButton}>
                             {hidden ? <EyeOff className="h-4.5 w-4.5" /> : <Eye className="h-4.5 w-4.5" />}
@@ -180,20 +164,39 @@ export function HomeView() {
                     </>
                 )}
 
-                <div className="mt-4 flex h-2.5 rounded-full overflow-hidden bg-black/30 gap-0.5" aria-hidden>
-                    <div className="bg-white" style={{ width: share(data.spent) }} />
-                    <div className="bg-white/55" style={{ width: share(data.toPay) }} />
+                <div className="mt-4 flex h-2 rounded-full overflow-hidden bg-white/20" aria-hidden>
+                    <div className="bg-brand-orange" style={{ width: share(data.spent) }} />
+                    <div className="bg-[#FFC2A8]" style={{ width: share(data.toPay) }} />
                 </div>
-                <div className="mt-2 flex flex-wrap justify-between gap-x-4 text-xs font-semibold">
-                    <span>Gastado {money(data.spent)}</span>
-                    <span>Por pagar {money(data.toPay)}</span>
-                    <span>Entró {money(data.income)}</span>
+                <div className="mt-3 grid grid-cols-3 gap-2 max-w-[640px]">
+                    {[
+                        ["Entró", data.income],
+                        ["Gastado", data.spent],
+                        ["Por pagar", data.toPay],
+                    ].map(([label, value]) => (
+                        <div key={label as string} className="rounded-2xl bg-white/15 px-3 py-2.5 min-w-0">
+                            <p className="text-[11px] opacity-85">{label}</p>
+                            <p className="text-base font-black tabular-nums truncate">{money(value as number)}</p>
+                        </div>
+                    ))}
                 </div>
-                {data.otherCurrencies.map((other) => (
-                    <p key={other.code} className="mt-2 text-xs">
-                        Además gastaste {getCurrencySymbol(other.code)} {hidden ? "••••" : other.spent.toFixed(2)} ({other.code}).
-                    </p>
-                ))}
+                {data.otherCurrencies.length > 0 && (
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                        {data.otherCurrencies.map((other) => {
+                            const value = (amount: number) => `${getCurrencySymbol(other.code)} ${hidden ? "••••" : amount.toFixed(2)}`
+                            return (
+                                <li key={other.code} className="rounded-full bg-black/20 px-3.5 py-1.5 text-xs font-bold">
+                                    {other.code}: tienes {value(other.inAccounts)} · gastaste {value(other.spent)}
+                                </li>
+                            )
+                        })}
+                    </ul>
+                )}
+                {data.currencyHint && (
+                    <Link href="/dashboard/settings" className="mt-3 block rounded-2xl bg-white text-primary px-4 py-3 text-sm font-extrabold">
+                        Tu moneda principal es {data.currency}, pero tus datos están en {data.currencyHint}. Cambiarla en Ajustes.
+                    </Link>
+                )}
             </section>
 
             {/* CUENTAS: tarjetas deslizables */}
@@ -203,40 +206,18 @@ export function HomeView() {
                     <p className="text-xs text-muted-foreground font-bold">Tienes {money(data.totalInAccounts, 2)}</p>
                 </div>
                 <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1">
-                    {data.accounts.map((account) => {
-                        const Icon = cardIcon(account)
-                        return (
-                            <Link
-                                key={account.id}
-                                href={`/dashboard/accounts/${account.id}`}
-                                className="snap-start shrink-0 w-[78%] sm:w-[260px] h-[136px] rounded-3xl p-4 text-white flex flex-col justify-between"
-                                style={{ backgroundColor: cardColor(account) }}
-                            >
-                                <span className="flex items-center justify-between gap-2">
-                                    <span className="font-extrabold truncate">{account.name}</span>
-                                    <Icon className="h-5 w-5 shrink-0" />
-                                </span>
-                                <span className="flex items-end justify-between gap-2">
-                                    <span>
-                                        <span className="block text-xs">{account.isCredit ? "Debes" : "Saldo"}</span>
-                                        <span className="block text-2xl font-black tabular-nums">
-                                            {hidden ? "••••" : `${getCurrencySymbol(account.currency)} ${account.amount.toLocaleString("es-PE", { minimumFractionDigits: 2 })}`}
-                                        </span>
-                                    </span>
-                                    <span className="text-xs text-right">
-                                        {account.isCredit && account.paymentDueDay
-                                            ? `Paga el día ${account.paymentDueDay}`
-                                            : account.lastFour
-                                              ? `•••• ${account.lastFour}`
-                                              : ""}
-                                    </span>
-                                </span>
-                            </Link>
-                        )
-                    })}
+                    {cards.map((account) => (
+                        <Link
+                            key={account.id}
+                            href={`/dashboard/accounts/${account.id}`}
+                            className="snap-start shrink-0 w-[82%] sm:w-[290px] h-[184px] relative rounded-3xl overflow-hidden text-white"
+                        >
+                            <CardFace account={account} allAccounts={cards} money={(amount, code) => cardMoney(amount, code)} />
+                        </Link>
+                    ))}
                     <Link
                         href="/dashboard/accounts"
-                        className="snap-start shrink-0 w-[140px] h-[136px] rounded-3xl border-2 border-dashed border-border flex flex-col items-center justify-center gap-2 text-sm font-extrabold text-muted-foreground hover:text-primary"
+                        className="snap-start shrink-0 w-[140px] h-[184px] rounded-3xl border-2 border-dashed border-border flex flex-col items-center justify-center gap-2 text-sm font-extrabold text-muted-foreground hover:text-primary"
                     >
                         <Plus className="h-6 w-6" />
                         Añadir
@@ -315,6 +296,7 @@ export function HomeView() {
                 </section>
 
                 {/* ATENCIÓN */}
+                {(pending > 0 || nextPayment) && (
                 <section className={cn(card, "space-y-3")}>
                     <h2 className="font-black">Necesita tu atención</h2>
                     {pending > 0 && (
@@ -342,26 +324,8 @@ export function HomeView() {
                             <ChevronRight className="h-4 w-4 text-muted-foreground" />
                         </Link>
                     )}
-                    {!pending && !nextPayment && <p className="text-sm text-muted-foreground font-semibold">Estás al día.</p>}
-                    <div className="flex items-center gap-3 border-t border-border/60 pt-3">
-                        <span className="h-10 w-10 rounded-2xl bg-primary/12 text-primary flex items-center justify-center shrink-0">
-                            <Zap className="h-5 w-5" />
-                        </span>
-                        <div className="flex-1 min-w-0">
-                            <p className="text-sm font-bold">Manos libres</p>
-                            <p className="text-xs text-muted-foreground">
-                                {email?.gmailConnected ? "Registra solo los gastos de tu correo." : "Conecta tu correo para activarlo."}
-                            </p>
-                        </div>
-                        {email?.gmailConnected ? (
-                            <Switch aria-label="Manos libres" checked={Boolean(email.handsFreeMode)} onCheckedChange={toggleHandsFree} />
-                        ) : (
-                            <button type="button" onClick={() => setImportOpen(true)} className="text-xs font-extrabold text-primary cursor-pointer">
-                                Conectar
-                            </button>
-                        )}
-                    </div>
                 </section>
+                )}
 
                 {/* EN QUÉ SE FUE */}
                 <section className={cn(card, "space-y-3")}>

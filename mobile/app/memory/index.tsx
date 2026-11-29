@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { useState } from 'react';
 import { ActivityIndicator, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react-native';
@@ -123,7 +124,7 @@ export default function MemoryScreen() {
         description={toDelete ? `${toDelete.conditionValue} → ${toDelete.targetCategoryName}` : ''}
         confirmLabel="Eliminar"
         onConfirm={async () => {
-          if (toDelete) await mutate.mutateAsync({ action: 'delete_rule', id: toDelete.id });
+          if (toDelete && !(await attempt(mutate.mutateAsync({ action: 'delete_rule', id: toDelete.id })))) return;
           setToDelete(null);
         }}
       />

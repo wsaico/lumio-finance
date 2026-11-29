@@ -14,7 +14,7 @@ export default function OpenGraphImage() {
                     flexDirection: "column",
                     justifyContent: "space-between",
                     padding: "64px",
-                    background: "linear-gradient(135deg, #0F1018 0%, #2E1065 55%, #5B21B6 100%)",
+                    background: "linear-gradient(135deg, #0F1018 0%, #00164A 55%, #00257E 100%)",
                     color: "#FFFFFF",
                     fontFamily: "sans-serif",
                 }}
@@ -25,7 +25,7 @@ export default function OpenGraphImage() {
                             width: "52px",
                             height: "52px",
                             borderRadius: "16px",
-                            background: "#7C3AED",
+                            background: "#0032A8",
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
@@ -47,7 +47,7 @@ export default function OpenGraphImage() {
                     </div>
                 </div>
 
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "20px", color: "#C4B5FD" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "20px", color: "#B8C9F2" }}>
                     <span>Cuentas · Tarjetas · Presupuestos · Préstamos · Reportes</span>
                     <span>esaico.com</span>
                 </div>

@@ -1,11 +1,10 @@
-import React from 'react';
 import Svg, { Path } from 'react-native-svg';
 
 export function MiniSparkline({
   values,
   width = 68,
   height = 26,
-  color = '#5B35D5',
+  color = '#0032A8',
 }: {
   values: number[];
   width?: number;

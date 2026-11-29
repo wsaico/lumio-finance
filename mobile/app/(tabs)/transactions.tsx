@@ -1,4 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import { attempt } from '@/lib/attempt';
+import { ScopeSwitch } from '@/components/business/ScopeSwitch';
+import { useScope } from '@/hooks/useScope';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -62,9 +65,11 @@ export default function TransactionsScreen() {
   });
   const { refreshing: manualRefreshing, onRefresh: handleManualRefresh } = useManualRefresh(refetch);
 
+  const { inScope } = useScope();
   const filteredTx = useMemo(() => {
-    if (!selectedCategoryId) return transactions;
-    return transactions.filter((t: any) => {
+    const scoped = transactions.filter(inScope);
+    if (!selectedCategoryId) return scoped;
+    return scoped.filter((t: any) => {
       const cId =
         t.expenseCategoryId ||
         t.expense_category_id ||
@@ -72,7 +77,7 @@ export default function TransactionsScreen() {
         t.income_category_id;
       return cId === selectedCategoryId;
     });
-  }, [transactions, selectedCategoryId]);
+  }, [transactions, selectedCategoryId, inScope]);
 
   const totalPeriodExpense = useMemo(
     () =>
@@ -115,7 +120,6 @@ export default function TransactionsScreen() {
 
   const headerComponent = (
     <View style={{ gap: 14, paddingBottom: 6 }}>
-      {/* REFERENCE IMAGE 2 HERO HISTORY */}
       <CurvedHeroHeader bottomRadius={34}>
         <TopAppHeader
           onHero
@@ -178,6 +182,10 @@ export default function TransactionsScreen() {
           formatValue={(n) => (isBalanceVisible ? formatCompactMoney(n) : '•••')}
         />
       </CurvedHeroHeader>
+
+      <View style={{ paddingHorizontal: 16 }}>
+        <ScopeSwitch />
+      </View>
 
       {/* MONTH SWITCHER + CATEGORY TILES (Reference Image 2) */}
       <View style={styles.controlsPad}>
@@ -442,7 +450,7 @@ export default function TransactionsScreen() {
         description="El saldo de tu cuenta se ajustará automáticamente."
         confirmLabel="Eliminar"
         onConfirm={async () => {
-          if (txToDelete) await deleteTransaction.mutateAsync(txToDelete.id);
+          if (txToDelete && !(await attempt(deleteTransaction.mutateAsync(txToDelete.id)))) return;
         }}
       />
     </View>

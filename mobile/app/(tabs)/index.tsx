@@ -1,28 +1,25 @@
+import { AccountCardFace, CARD_HEIGHT } from '@/components/accounts/AccountCardFace';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ScopeSwitch } from '@/components/business/ScopeSwitch';
+import { useScope } from '@/hooks/useScope';
 import React, { useState } from 'react';
-import { Alert, Platform, Pressable, RefreshControl, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Banknote,
   Bell,
   CalendarClock,
   ChevronRight,
-  CreditCard,
   Eye,
   EyeOff,
   HelpCircle,
-  Landmark,
   Mail,
-  PiggyBank,
   Plus,
   RefreshCw,
   Settings,
   ShieldCheck,
-  Smartphone,
   Sparkles,
   WifiOff,
-  Zap,
 } from 'lucide-react-native';
 import { ConfirmAlertModal } from '@/components/alerts/ConfirmAlertModal';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
@@ -31,13 +28,11 @@ import { PremiumBottomSheet } from '@/components/ui/PremiumBottomSheet';
 import { useEmailPending } from '@/hooks/useEmailPending';
 import { useManualRefresh } from '@/hooks/useManualRefresh';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
-import { useOverview, type OverviewAccount } from '@/hooks/useOverview';
+import { useOverview } from '@/hooks/useOverview';
 import { useUser } from '@/hooks/useUser';
-import { apiPost } from '@/lib/api-client';
 import { getCurrencySymbol } from '@/lib/currencies';
 import { triggerHaptic } from '@/lib/haptics';
 import { useSettingsStore } from '@/stores/settings-store';
-import { showAppToast } from '@/stores/toast-store';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
 const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Dic'];
@@ -46,33 +41,27 @@ const FULL_MONTHS = [
   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
 ];
 
-const cardColor = (account: OverviewAccount) => {
-  const name = `${account.name} ${account.bankName || ''}`.toLowerCase();
-  if (name.includes('yape')) return '#6D2077';
-  if (name.includes('plin')) return '#00857A';
-  if (name.includes('bcp') || name.includes('crédito del perú')) return '#002A8D';
-  if (name.includes('interbank')) return '#00703C';
-  if (name.includes('bbva')) return '#072146';
-  if (name.includes('scotia')) return '#B50D14';
-  return account.color || '#3C3489';
-};
-
-const cardIcon = (account: OverviewAccount) => {
-  if (account.isCredit) return CreditCard;
-  if (account.isSavings) return PiggyBank;
-  if (account.type === 'DIGITAL') return Smartphone;
-  if (account.type === 'CASH') return Banknote;
-  return Landmark;
-};
-
 export default function HomeScreen() {
   const theme = useAppTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const queryClient = useQueryClient();
   const { profile } = useUser();
-  const { data, isLoading, isError, refetch } = useOverview();
+  const { scope } = useScope();
+  const { data, isLoading, isError, refetch } = useOverview(scope);
   const email = useEmailPending();
+  const cards = (data?.accounts ?? []).map((a) => ({
+    id: a.id,
+    name: a.name,
+    accountType: a.type,
+    currencyCode: a.currency,
+    currentBalance: a.isCredit ? 0 : a.amount,
+    usedBalance: a.isCredit ? a.amount : 0,
+    creditLimit: a.creditLimit,
+    lastFourDigits: a.lastFour,
+    closingDay: a.closingDay,
+    bankName: a.bankName,
+    color: a.color,
+  }));
   const { isOffline, pendingCount, failed, discardFailed, isSyncing, flushQueue } = useOfflineSync(false);
   const isBalanceVisible = useSettingsStore((s) => s.isBalanceVisible);
   const setBalanceVisible = useSettingsStore((s) => s.setIsBalanceVisible);
@@ -82,14 +71,6 @@ export default function HomeScreen() {
 
   const { refreshing, onRefresh } = useManualRefresh(() => Promise.all([refetch(), email.refetch()]));
 
-  const handsFree = useMutation({
-    mutationFn: (enabled: boolean) => apiPost('/api/memory', { action: 'toggle_hands_free', enabled }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['email-pending'] });
-      queryClient.invalidateQueries({ queryKey: ['memory'] });
-    },
-    onError: () => showAppToast.error({ title: 'No se pudo actualizar el Modo Manos Libres' }),
-  });
 
   const go = (href: string) => {
     triggerHaptic('selection');
@@ -185,6 +166,7 @@ export default function HomeScreen() {
         <View
           style={{
             backgroundColor: theme.brand,
+            overflow: 'hidden',
             paddingTop: Math.max(insets.top, 12) + 8,
             paddingHorizontal: 18,
             paddingBottom: 20,
@@ -192,6 +174,13 @@ export default function HomeScreen() {
             borderBottomRightRadius: 32,
           }}
         >
+          <LinearGradient
+            colors={[theme.brand, theme.brand, '#FF5000']}
+            locations={[0, 0.58, 1]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
+          />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text numberOfLines={1} style={[onBrand, { flex: 1, fontFamily: theme.font('800'), fontSize: 15 }]}>
               Hola{data?.firstName ? `, ${data.firstName}` : ''}
@@ -230,21 +219,50 @@ export default function HomeScreen() {
                   : 'Registra tus ingresos del mes para saber cuánto te queda.'}
               </Text>
               <View
-                style={{ flexDirection: 'row', height: 10, borderRadius: 99, overflow: 'hidden', marginTop: 12, gap: 2, backgroundColor: 'rgba(0,0,0,0.3)' }}
+                style={{ flexDirection: 'row', height: 8, borderRadius: 99, overflow: 'hidden', marginTop: 14, backgroundColor: 'rgba(255,255,255,0.2)' }}
               >
-                <View style={{ width: `${(data.spent / barTotal) * 100}%`, backgroundColor: '#FFFFFF' }} />
-                <View style={{ width: `${(data.toPay / barTotal) * 100}%`, backgroundColor: 'rgba(255,255,255,0.55)' }} />
+                <View style={{ width: `${(data.spent / barTotal) * 100}%`, backgroundColor: '#FF5000' }} />
+                <View style={{ width: `${(data.toPay / barTotal) * 100}%`, backgroundColor: '#FFC2A8' }} />
               </View>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, flexWrap: 'wrap', gap: 6 }}>
-                <Text style={[onBrand, { fontSize: 11.5 }]}>Gastado {money(data.spent)}</Text>
-                <Text style={[onBrand, { fontSize: 11.5 }]}>Por pagar {money(data.toPay)}</Text>
-                <Text style={[onBrand, { fontSize: 11.5 }]}>Entró {money(data.income)}</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+                {[
+                  ['Entró', data.income],
+                  ['Gastado', data.spent],
+                  ['Por pagar', data.toPay],
+                ].map(([label, value]) => (
+                  <View
+                    key={label as string}
+                    style={{ flex: 1, borderRadius: 18, paddingHorizontal: 10, paddingVertical: 10, backgroundColor: 'rgba(255,255,255,0.16)' }}
+                  >
+                    <Text style={[onBrand, { fontSize: 10.5, opacity: 0.85 }]}>{label}</Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#FFFFFF', fontFamily: theme.font('800'), fontSize: 15 }}>
+                      {money(value as number)}
+                    </Text>
+                  </View>
+                ))}
               </View>
-              {data.otherCurrencies.map((o) => (
-                <Text key={o.code} style={[onBrand, { fontSize: 11.5, marginTop: 6 }]}>
-                  Además gastaste {money(o.spent, 2, o.code)} ({o.code}).
-                </Text>
-              ))}
+              {data.otherCurrencies.length > 0 ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginTop: 10 }}>
+                  {data.otherCurrencies.map((o) => (
+                    <View key={o.code} style={{ borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: 'rgba(0,0,0,0.22)' }}>
+                      <Text style={[onBrand, { fontSize: 11.5 }]}>
+                        {o.code}: tienes {money(o.inAccounts, 2, o.code)} · gastaste {money(o.spent, 2, o.code)}
+                      </Text>
+                    </View>
+                  ))}
+                </ScrollView>
+              ) : null}
+              {data.currencyHint ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => go('/settings/localization')}
+                  style={{ marginTop: 10, borderRadius: 16, padding: 12, backgroundColor: '#FFFFFF' }}
+                >
+                  <Text style={{ color: theme.brand, fontFamily: theme.font('800'), fontSize: 12.5 }}>
+                    Tu moneda principal es {data.currency}, pero tus datos están en {data.currencyHint}. Toca para cambiarla.
+                  </Text>
+                </Pressable>
+              ) : null}
             </>
           ) : (
             <Text style={[onBrand, { marginVertical: 40, textAlign: 'center' }]}>
@@ -254,6 +272,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={{ padding: 12, gap: 12 }}>
+          <ScopeSwitch />
           {isOffline || pendingCount > 0
             ? banner(
                 isOffline ? theme.warning : theme.brand,
@@ -297,53 +316,27 @@ export default function HomeScreen() {
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  snapToInterval={252}
+                  snapToInterval={280}
                   decelerationRate="fast"
                   contentContainerStyle={{ gap: 12 }}
                 >
-                  {data.accounts.map((account) => {
-                    const Icon = cardIcon(account);
-                    return (
-                      <Pressable
-                        key={account.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${account.name}, ${account.isCredit ? 'debes' : 'saldo'} ${money(account.amount, 2, account.currency)}`}
-                        onPress={() => go(`/accounts/${account.id}`)}
-                        style={({ pressed }) => ({
-                          width: 240,
-                          height: 136,
-                          borderRadius: 24,
-                          padding: 16,
-                          justifyContent: 'space-between',
-                          backgroundColor: cardColor(account),
-                          transform: [{ scale: pressed ? 0.97 : 1 }],
-                        })}
-                      >
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                          <Text numberOfLines={1} style={{ flex: 1, color: '#FFFFFF', fontFamily: theme.font('800'), fontSize: 15 }}>
-                            {account.name}
-                          </Text>
-                          <Icon size={20} color="#FFFFFF" />
-                        </View>
-                        <View>
-                          <Text style={[onBrand, { fontSize: 11.5 }]}>
-                            {account.isCredit
-                              ? `Debes${account.paymentDueDay ? ` · paga el día ${account.paymentDueDay}` : ''}`
-                              : `Saldo${account.lastFour ? ` · •••• ${account.lastFour}` : ''}`}
-                          </Text>
-                          <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: '#FFFFFF', fontFamily: theme.font('800'), fontSize: 24 }}>
-                            {money(account.amount, 2, account.currency)}
-                          </Text>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
+                  {cards.map((account) => (
+                    <Pressable
+                      key={account.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={account.name}
+                      onPress={() => go(`/accounts/${account.id}`)}
+                      style={({ pressed }) => ({ width: 268, height: CARD_HEIGHT, transform: [{ scale: pressed ? 0.97 : 1 }] })}
+                    >
+                      <AccountCardFace account={account} allAccounts={cards} />
+                    </Pressable>
+                  ))}
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => go('/(tabs)/accounts')}
                     style={{
                       width: 130,
-                      height: 136,
+                      height: CARD_HEIGHT,
                       borderRadius: 24,
                       borderWidth: 2,
                       borderStyle: 'dashed',
@@ -437,7 +430,7 @@ export default function HomeScreen() {
               ) : null}
 
               {/* ATENCIÓN */}
-              {widgets.recentTx !== false ? (
+              {widgets.recentTx !== false && (pending > 0 || nextPayment) ? (
                 <Card>
                   <Text style={strong}>Necesita tu atención</Text>
                   {pending > 0 ? (
@@ -461,25 +454,6 @@ export default function HomeScreen() {
                       <ChevronRight size={17} color={theme.textMuted} />
                     </Pressable>
                   ) : null}
-                  {!pending && !nextPayment ? <Text style={muted}>Estás al día.</Text> : null}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    {badge(theme.brandSoft, <Zap size={19} color={theme.brand} />)}
-                    <View style={{ flex: 1 }}>
-                      <Text style={body}>Manos libres</Text>
-                      <Text style={muted}>
-                        {email.data?.gmailConnected
-                          ? 'Registra solo los gastos de tu correo.'
-                          : 'Conecta tu correo desde la web para activarlo.'}
-                      </Text>
-                    </View>
-                    <Switch
-                      accessibilityLabel="Manos libres"
-                      value={Boolean(email.data?.handsFreeMode && email.data?.gmailConnected)}
-                      disabled={!email.data?.gmailConnected || handsFree.isPending}
-                      onValueChange={(v) => handsFree.mutate(v)}
-                      trackColor={{ true: theme.brand }}
-                    />
-                  </View>
                 </Card>
               ) : null}
 

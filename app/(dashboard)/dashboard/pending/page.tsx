@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -359,7 +359,7 @@ export default function PendingTransactionsPage() {
 
                                 <Link
                                     href={`/dashboard/lumio-ai?q=${encodeURIComponent(`Siempre que gaste en ${activeCard.vendor}, ponlo en ${activeCard.suggestedCategoryName}`)}`}
-                                    className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 text-[11px] font-extrabold transition-colors"
+                                    className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-primary/10 hover:bg-primary/20 text-primary text-[11px] font-extrabold transition-colors"
                                 >
                                     <Sparkles className="h-4 w-4" />
                                     <span>Regla IA</span>
@@ -401,14 +401,14 @@ export default function PendingTransactionsPage() {
                         </div>
 
                         <div className="flex items-start gap-2.5">
-                            <ArrowUp className="h-4 w-4 text-purple-500 shrink-0 mt-0.5" />
+                            <ArrowUp className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                             <p className="text-foreground font-medium leading-relaxed">
                                 Abre el editor para corregirlo antes de decidir.
                             </p>
                         </div>
 
                         <div className="flex items-start gap-2.5">
-                            <Sparkles className="h-4 w-4 text-purple-500 shrink-0 mt-0.5" />
+                            <Sparkles className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                             <p className="text-foreground font-medium leading-relaxed">
                                 Toca el chat de la tarjeta para corregirlo con Lumio, por texto o voz.
                             </p>

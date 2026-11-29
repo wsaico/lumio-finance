@@ -157,7 +157,7 @@ export function MonthlyComparisonChart({ transactions, currencyCode }: MonthlyCo
                         </div>
                         <div>
                             <p className="text-xs text-muted-foreground">Mejor Mes</p>
-                            <p className="text-lg font-bold text-violet-600">
+                            <p className="text-lg font-bold text-primary">
                                 {chartData.reduce((best, item) => item.Neto > best.Neto ? item : best, chartData[0]).month}
                             </p>
                         </div>

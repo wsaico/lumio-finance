@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -483,7 +483,7 @@ export default function AnalysisScreen() {
                     </Text>
                   </View>
                   <View style={styles.heroMiniBadge}>
-                    <Flame size={12} color="#FFB085" />
+                    <Flame size={12} color="#FF9C73" />
                     <Text style={{ color: '#FFFFFF', fontFamily: theme.font('700'), fontSize: theme.sp(11) }}>
                       Ahorro: {Math.round(Number(kpis.savingsRate || 0))}%
                     </Text>
