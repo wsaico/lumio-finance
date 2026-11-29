@@ -221,10 +221,14 @@ export default function RegisterScreen() {
         timezone: pendingPayload.timezone,
       });
 
-      await supabase.auth.signInWithPassword({
+      // Al guardar la contraseña el servidor cierra la sesión del código; se descarta en el teléfono
+      // y se entra de nuevo para que la app no siga usando un token ya revocado.
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+      const { error: signInError } = await supabase.auth.signInWithPassword({
         email: pendingPayload.email,
         password: pendingPayload.password,
       });
+      if (signInError) throw new Error(signInError.message);
 
       showAppToast.success({
         title: 'Cuenta verificada con éxito',

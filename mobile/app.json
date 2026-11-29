@@ -1,8 +1,8 @@
-{
+﻿{
   "expo": {
     "name": "Kolqi",
     "slug": "wsaico",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "kolqi",
@@ -17,7 +17,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.kolqi.app",
       "infoPlist": {
-        "NSFaceIDUsageDescription": "Desbloquea Kolqi de forma rápida y segura con Face ID.",
+        "NSFaceIDUsageDescription": "Desbloquea Kolqi de forma rÃ¡pida y segura con Face ID.",
         "NSCameraUsageDescription": "Escanea boletas y comprobantes con la IA de Kolqi.",
         "NSPhotoLibraryUsageDescription": "Adjunta comprobantes de pago e imagen de perfil.",
         "NSMicrophoneUsageDescription": "Dicta tus gastos e ingresos con la voz."

@@ -29,6 +29,22 @@ export class ApiError extends Error {
   }
 }
 
+// Un solo refresco a la vez: si varias pantallas reciben 401 juntas, comparten el mismo
+// refresco en vez de pedir uno cada una (eso agotaba el límite de Supabase y rotaba la sesión).
+let refreshing: Promise<string | null> | null = null;
+function refreshAccessToken(): Promise<string | null> {
+  if (!refreshing) {
+    refreshing = supabase.auth
+      .refreshSession()
+      .then(({ data }) => data.session?.access_token || null)
+      .catch(() => null)
+      .finally(() => {
+        setTimeout(() => (refreshing = null), 5000);
+      });
+  }
+  return refreshing;
+}
+
 async function getAccessToken(): Promise<string | null> {
   const { data } = await supabase.auth.getSession();
   return data.session?.access_token || null;
@@ -60,9 +76,8 @@ export async function apiFetchRaw(
   let response = await fetch(url, { ...rest, headers });
 
   if (response.status === 401 && !skipAuth) {
-    const { data: refreshed } = await supabase.auth.refreshSession();
-    const newToken = refreshed.session?.access_token;
-    if (newToken) {
+    const newToken = await refreshAccessToken();
+    if (newToken && newToken !== headers.Authorization?.slice(7)) {
       response = await fetch(url, {
         ...rest,
         headers: {
@@ -70,6 +85,11 @@ export async function apiFetchRaw(
           Authorization: `Bearer ${newToken}`,
         },
       });
+    }
+    // Ni con un token nuevo el servidor acepta la sesión: está cerrada. Se sale para volver a entrar
+    // en vez de dejar la app fallando en cada pantalla.
+    if (response.status === 401) {
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
     }
   }
 
