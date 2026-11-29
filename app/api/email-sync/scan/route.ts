@@ -9,6 +9,7 @@ import {
     type ExtractedBankEmailTx,
 } from "@/lib/server/bank-email-parser"
 import { fetchBankEmails, GMAIL_SCOPE } from "@/lib/server/gmail-bank"
+import { fetchOutlookBankEmails, getOutlookAccessToken, isOutlookConfigured } from "@/lib/server/outlook-mail"
 import { loadActiveRules } from "@/lib/server/memory-rules"
 import { listPending, savePending } from "@/lib/server/email-pending"
 import { format } from "date-fns"
@@ -23,6 +24,11 @@ async function hasGmailAccess(supabase: any, userId: string) {
         .eq("user_id", userId)
         .maybeSingle()
     return Boolean(data?.scope?.includes(GMAIL_SCOPE))
+}
+
+async function outlookStatus(supabase: any, userId: string) {
+    const { data } = await supabase.from("microsoft_tokens").select("email").eq("user_id", userId).maybeSingle()
+    return { connected: Boolean(data), email: (data?.email as string | null) || null }
 }
 
 function isDynamicUsage(error: any) {
@@ -67,6 +73,8 @@ export async function POST(req: Request) {
         let extracted: ExtractedBankEmailTx[] = []
         let sourceMode: "GMAIL_LIVE" | "SIMULATED_DEMO" | "EMPTY" = "EMPTY"
         let gmailConnected = await hasGmailAccess(supabase, user.id)
+        let outlook = await outlookStatus(supabase, user.id)
+        const errors: string[] = []
 
         if (gmailConnected) {
             try {
@@ -78,12 +86,33 @@ export async function POST(req: Request) {
                     newerThan: "30d",
                     maxResults: 30,
                 })
-                if (extracted.length > 0) sourceMode = "GMAIL_LIVE"
             } catch (gmailErr) {
                 console.warn("[GMAIL_SCAN_ERROR]", gmailErr)
                 gmailConnected = false
+                errors.push("No pudimos leer tu Gmail. Vuelve a conectarlo.")
             }
         }
+
+        // Outlook / Hotmail: mismo lector, mismos pendientes
+        if (outlook.connected) {
+            try {
+                const token = await getOutlookAccessToken(user.id, supabase)
+                if (!token) throw new Error("Permiso de Outlook vencido")
+                extracted = extracted.concat(
+                    await fetchOutlookBankEmails(token, {
+                        selectedBanks,
+                        customSenders: customBankEmails,
+                        days: 30,
+                        maxResults: 30,
+                    })
+                )
+            } catch (outlookErr) {
+                console.warn("[OUTLOOK_SCAN_ERROR]", outlookErr)
+                outlook = { ...outlook, connected: false }
+                errors.push("No pudimos leer tu Outlook. Vuelve a conectarlo.")
+            }
+        }
+        if (extracted.length > 0) sourceMode = "GMAIL_LIVE"
 
         // Datos de ejemplo solo en modo demostración, nunca en cuentas reales
         if (extracted.length === 0 && isDemoMode) {
@@ -109,6 +138,10 @@ export async function POST(req: Request) {
         return NextResponse.json({
             sourceMode,
             gmailConnected,
+            outlookConnected: outlook.connected,
+            outlookEmail: outlook.email,
+            outlookConfigured: isOutlookConfigured(),
+            errors,
             isDemoMode,
             transactions: pending,
             summary: {
@@ -139,15 +172,19 @@ export async function GET() {
             return NextResponse.json({ error: "No autorizado" }, { status: 401 })
         }
 
-        const [pending, { data: profile }, gmailConnected] = await Promise.all([
+        const [pending, { data: profile }, gmailConnected, outlook] = await Promise.all([
             listPending(supabase, user.id),
             supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
             hasGmailAccess(supabase, user.id),
+            outlookStatus(supabase, user.id),
         ])
 
         return NextResponse.json({
             pending,
             gmailConnected,
+            outlookConnected: outlook.connected,
+            outlookEmail: outlook.email,
+            outlookConfigured: isOutlookConfigured(),
             handsFreeMode: Boolean(profile?.hands_free_mode),
             selectedBanks: profile?.selected_banks || DEFAULT_BANKS,
         })

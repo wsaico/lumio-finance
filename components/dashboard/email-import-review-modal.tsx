@@ -23,7 +23,7 @@ import {
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
 import { toast } from "sonner"
-import { openGoogleAuthPopup } from "@/lib/google-popup"
+import { openGoogleAuthPopup, openOutlookAuthPopup } from "@/lib/google-popup"
 import { cn } from "@/lib/utils"
 import type { ExtractedBankEmailTx } from "@/lib/server/bank-email-parser"
 
@@ -50,6 +50,12 @@ export function EmailImportReviewModal({
     const [loadingScan, setLoadingScan] = useState(false)
     const [importing, setImporting] = useState(false)
     const [gmailConnected, setGmailConnected] = useState<boolean>(true)
+    const [outlook, setOutlook] = useState<{ connected: boolean; email: string | null; configured: boolean }>({
+        connected: false,
+        email: null,
+        configured: false,
+    })
+    const anyConnected = gmailConnected || outlook.connected
     const [items, setItems] = useState<ExtractedBankEmailTx[]>(initialTransactions || [])
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
     const [editingId, setEditingId] = useState<string | null>(null)
@@ -82,6 +88,12 @@ export function EmailImportReviewModal({
             if (!res.ok) throw new Error("No se pudieron revisar los correos")
             const data = await res.json()
             setGmailConnected(Boolean(data.gmailConnected))
+            setOutlook({
+                connected: Boolean(data.outlookConnected),
+                email: data.outlookEmail || null,
+                configured: Boolean(data.outlookConfigured),
+            })
+            for (const message of data.errors || []) toast.warning(message)
             const list: ExtractedBankEmailTx[] = data.transactions || []
             setItems(list)
             setSelectedIds(new Set(list.map((i) => i.id)))
@@ -90,6 +102,23 @@ export function EmailImportReviewModal({
             toast.error(err?.message || "Error al escanear correos")
         } finally {
             setLoadingScan(false)
+        }
+    }
+
+    const handleConnectOutlook = async () => {
+        try {
+            const res = await fetch("/api/auth/microsoft/connect", { method: "POST" })
+            const data = await res.json().catch(() => ({}))
+            if (!res.ok) {
+                toast.error(data.error || "Outlook no está configurado en este servidor")
+                return
+            }
+            if (data.authUrl && (await openOutlookAuthPopup(data.authUrl))) {
+                toast.success("Outlook conectado")
+                await runEmailScan()
+            }
+        } catch {
+            toast.error("No se pudo iniciar la conexión con Outlook")
         }
     }
 
@@ -248,24 +277,37 @@ export function EmailImportReviewModal({
                         </div>
                         <div className="space-y-1.5 max-w-sm mx-auto">
                             <p className="text-base font-black text-foreground">
-                                {gmailConnected
+                                {anyConnected
                                     ? "No encontramos nuevos correos bancarios"
-                                    : "Conecta tu correo Gmail para detectar gastos"}
+                                    : "Conecta tu correo para detectar gastos"}
                             </p>
                             <p className="text-xs text-muted-foreground leading-relaxed">
-                                {gmailConnected
+                                {anyConnected
                                     ? "No se detectaron alertas nuevas de tus bancos en los últimos 30 días."
-                                    : "Por seguridad, no cargamos datos inventados en tu cuenta real. Conecta tu Gmail para leer solo notificaciones bancarias."}
+                                    : "Por seguridad, no cargamos datos inventados en tu cuenta real. Conecta Gmail u Outlook para leer solo notificaciones bancarias."}
                             </p>
                         </div>
                         <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
                             <Button
                                 type="button"
+                                variant={gmailConnected ? "outline" : "default"}
+                                disabled={gmailConnected}
                                 onClick={handleConnectGmail}
-                                className="rounded-full font-extrabold text-xs px-5 h-10 bg-primary text-primary-foreground"
+                                className="rounded-full font-extrabold text-xs px-5 h-10"
                             >
-                                Conectar con Gmail
+                                {gmailConnected ? "Gmail conectado" : "Conectar con Gmail"}
                             </Button>
+                            {outlook.configured && (
+                                <Button
+                                    type="button"
+                                    variant={outlook.connected ? "outline" : "default"}
+                                    disabled={outlook.connected}
+                                    onClick={handleConnectOutlook}
+                                    className="rounded-full font-extrabold text-xs px-5 h-10"
+                                >
+                                    {outlook.connected ? `Outlook conectado${outlook.email ? ` · ${outlook.email}` : ""}` : "Conectar Outlook o Hotmail"}
+                                </Button>
+                            )}
                         </div>
                     </div>
                 ) : (

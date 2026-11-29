@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils"
 import { PERU_BANK_EMAIL_CATALOG } from "@/lib/server/bank-email-parser"
 import { useUser } from "@/hooks/useUser"
 import { toast } from "sonner"
-import { openGoogleAuthPopup } from "@/lib/google-popup"
+import { openGoogleAuthPopup, openOutlookAuthPopup } from "@/lib/google-popup"
 import { FirstQuestions } from "@/components/onboarding/first-questions"
 
 type CleverOnboardingStep = "QUESTIONS" | "BANKS" | "CONNECT_EMAIL" | "WELCOME_DASHBOARD"
@@ -97,9 +97,20 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
         toast.success(`Correo ${clean} añadido`)
     }
 
-    const handleConnectGoogleOrScan = async (useOAuthPopup: boolean) => {
+    const handleConnectGoogleOrScan = async (provider: "gmail" | "outlook" | null) => {
         setLoading(true)
         try {
+            if (provider === "outlook") {
+                const res = await fetch("/api/auth/microsoft/connect", { method: "POST" })
+                const data = await res.json().catch(() => ({}))
+                if (!res.ok) {
+                    // Sin conexión no se cierra la bienvenida: puede elegir Gmail o seguir sin conectar
+                    toast.error(data.error || "Outlook aún no está disponible")
+                    return
+                }
+                if (data.authUrl) await openOutlookAuthPopup(data.authUrl)
+            }
+
             await fetch("/api/user/preferences", {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
@@ -108,7 +119,7 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
                 }),
             })
 
-            if (useOAuthPopup) {
+            if (provider === "gmail") {
                 const res = await fetch("/api/auth/google/connect", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -336,26 +347,32 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
                             </div>
                         </div>
 
-                        {/* Gmail */}
+                        {/* Gmail u Outlook / Hotmail */}
                         <div className="space-y-2.5 pt-1">
-                            <button
-                                type="button"
-                                disabled={loading}
-                                onClick={() => handleConnectGoogleOrScan(true)}
-                                className="w-full h-12 rounded-full border border-border bg-card hover:bg-muted/50 flex items-center justify-center gap-2.5 font-extrabold text-sm text-foreground shadow-xs transition-all cursor-pointer"
-                            >
-                                {loading ? (
-                                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                                ) : (
-                                    <Mail className="h-4 w-4 text-primary" />
-                                )}
-                                <span>Continuar con Gmail</span>
-                            </button>
+                            {([
+                                { id: "gmail", label: "Continuar con Gmail" },
+                                { id: "outlook", label: "Continuar con Outlook o Hotmail" },
+                            ] as const).map((option) => (
+                                <button
+                                    key={option.id}
+                                    type="button"
+                                    disabled={loading}
+                                    onClick={() => handleConnectGoogleOrScan(option.id)}
+                                    className="w-full h-12 rounded-full border border-border bg-card hover:bg-muted/50 flex items-center justify-center gap-2.5 font-extrabold text-sm text-foreground shadow-xs transition-all cursor-pointer"
+                                >
+                                    {loading ? (
+                                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                                    ) : (
+                                        <Mail className="h-4 w-4 text-primary" />
+                                    )}
+                                    <span>{option.label}</span>
+                                </button>
+                            ))}
 
                             <button
                                 type="button"
                                 disabled={loading}
-                                onClick={() => handleConnectGoogleOrScan(false)}
+                                onClick={() => handleConnectGoogleOrScan(null)}
                                 className="w-full h-12 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 flex items-center justify-center gap-2 font-extrabold text-sm shadow-md shadow-primary/20 transition-all cursor-pointer"
                             >
                                 <span>Continuar sin conectar</span>

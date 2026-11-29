@@ -8,7 +8,8 @@ const KIND = { EXPENSE: 'Gasto', INCOME: 'Ingreso', CARD_PAYMENT: 'Pago de tarje
 
 export default function PendingScreen() {
   const theme = useAppTheme();
-  const { data, isLoading, isError, refetch, isRefetching, scan, decide } = useEmailPending();
+  const { data, isLoading, isError, refetch, isRefetching, scan, decide, connectOutlook, disconnectOutlook } =
+    useEmailPending();
   const items: PendingEmail[] = data?.pending || [];
   const muted = { color: theme.textMuted, fontFamily: theme.font('600'), fontSize: 12.5 } as const;
 
@@ -26,10 +27,32 @@ export default function PendingScreen() {
           icon={<Mail size={16} color={theme.brand} />}
           onPress={() => scan.mutate()}
         />
-        {data && !data.gmailConnected ? (
-          <Text style={muted}>
-            Gmail no está conectado. Por ahora la conexión se hace desde la versión web de Lumio.
-          </Text>
+        {data ? (
+          <Card style={{ gap: 10 }}>
+            <Text style={{ color: theme.text, fontFamily: theme.font('800'), fontSize: 14 }}>Tus correos</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Mail size={16} color={data.gmailConnected ? theme.income : theme.textMuted} />
+              <Text style={[muted, { flex: 1 }]}>
+                {data.gmailConnected ? 'Gmail conectado' : 'Gmail: se conecta desde la versión web'}
+              </Text>
+            </View>
+            {data.outlookConfigured ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Mail size={16} color={data.outlookConnected ? theme.income : theme.textMuted} />
+                <Text numberOfLines={1} style={[muted, { flex: 1 }]}>
+                  {data.outlookConnected
+                    ? `Outlook conectado${data.outlookEmail ? ` · ${data.outlookEmail}` : ''}`
+                    : 'Outlook o Hotmail sin conectar'}
+                </Text>
+                <PillButton
+                  label={data.outlookConnected ? 'Quitar' : 'Conectar'}
+                  variant={data.outlookConnected ? 'outline' : 'soft'}
+                  loading={connectOutlook.isPending || disconnectOutlook.isPending}
+                  onPress={() => (data.outlookConnected ? disconnectOutlook.mutate() : connectOutlook.mutate())}
+                />
+              </View>
+            ) : null}
+          </Card>
         ) : null}
 
         {isLoading ? <ActivityIndicator color={theme.brand} /> : null}

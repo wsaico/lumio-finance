@@ -6,6 +6,7 @@ import { isAuthorizedCronRequest } from "@/lib/server/cron-auth"
 import { getGoogleOAuthClientForUser } from "@/lib/google-drive"
 import { applyMemoryRulesToExtractedTx } from "@/lib/server/bank-email-parser"
 import { fetchBankEmails, GMAIL_SCOPE } from "@/lib/server/gmail-bank"
+import { fetchOutlookBankEmails, getOutlookAccessToken } from "@/lib/server/outlook-mail"
 import { loadActiveRules } from "@/lib/server/memory-rules"
 import { emailIngestInput, savePending, setPendingStatus } from "@/lib/server/email-pending"
 import { ingestTransaction } from "@/lib/services/ingest-service"
@@ -26,20 +27,22 @@ export async function GET(req: Request) {
     try {
         const supabase = createAdminClient(url, serviceKey, { auth: { persistSession: false } })
 
-        // Solo cuentas que autorizaron Gmail
-        const { data: tokenRows, error: tokenError } = await supabase
-            .from("google_tokens")
-            .select("user_id")
-            .like("scope", `%${GMAIL_SCOPE}%`)
-            .limit(100)
+        // Cuentas que autorizaron Gmail u Outlook / Hotmail
+        const [{ data: tokenRows, error: tokenError }, { data: msRows, error: msError }] = await Promise.all([
+            supabase.from("google_tokens").select("user_id").like("scope", `%${GMAIL_SCOPE}%`).limit(100),
+            supabase.from("microsoft_tokens").select("user_id").limit(100),
+        ])
         if (tokenError) throw tokenError
+        if (msError) throw msError
+        const gmailUsers = new Set((tokenRows || []).map((t) => String(t.user_id)))
+        const outlookUsers = new Set((msRows || []).map((t) => String(t.user_id)))
 
         let usersProcessed = 0
         let usersFailed = 0
         let transactionsRecorded = 0
         let summariesSent = 0
 
-        for (const userId of new Set((tokenRows || []).map((t) => String(t.user_id)))) {
+        for (const userId of new Set([...gmailUsers, ...outlookUsers])) {
             try {
                 const { data: profile } = await supabase
                     .from("profiles")
@@ -48,17 +51,12 @@ export async function GET(req: Request) {
                     .maybeSingle()
                 if (!profile?.hands_free_mode) continue
 
-                const auth = await getGoogleOAuthClientForUser(userId, supabase)
-                if (!auth) continue
-                usersProcessed++
-
-                const emails = await fetchBankEmails(auth, {
+                const common = {
                     selectedBanks: profile.selected_banks || DEFAULT_BANKS,
                     customSenders: profile.custom_bank_emails || [],
-                    newerThan: "2d",
                     maxResults: 50,
                     // Lo aprobado o rechazado no se vuelve a procesar
-                    skip: async (ids) => {
+                    skip: async (ids: string[]) => {
                         const { data, error } = await supabase
                             .from("pending_email_transactions")
                             .select("external_email_id")
@@ -68,7 +66,38 @@ export async function GET(req: Request) {
                         if (error) throw error
                         return new Set((data || []).map((r) => String(r.external_email_id)))
                     },
-                })
+                }
+
+                // Cada correo por separado: si uno falla, el otro igual se revisa
+                const emails: Awaited<ReturnType<typeof fetchBankEmails>> = []
+                let readAny = false
+                if (gmailUsers.has(userId)) {
+                    try {
+                        const auth = await getGoogleOAuthClientForUser(userId, supabase)
+                        if (auth) {
+                            emails.push(...(await fetchBankEmails(auth, { ...common, newerThan: "2d" })))
+                            readAny = true
+                        }
+                    } catch (gmailError) {
+                        console.error("[CRON_HANDS_FREE_GMAIL]", userId, gmailError)
+                    }
+                }
+                if (outlookUsers.has(userId)) {
+                    try {
+                        const token = await getOutlookAccessToken(userId, supabase)
+                        if (token) {
+                            emails.push(...(await fetchOutlookBankEmails(token, { ...common, days: 2 })))
+                            readAny = true
+                        }
+                    } catch (outlookError) {
+                        console.error("[CRON_HANDS_FREE_OUTLOOK]", userId, outlookError)
+                    }
+                }
+                if (!readAny) {
+                    usersFailed++
+                    continue
+                }
+                usersProcessed++
 
                 const rules = await loadActiveRules(supabase, userId)
                 let userCount = 0

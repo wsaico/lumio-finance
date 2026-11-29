@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiGet, apiPost } from '@/lib/api-client';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+import { apiDelete, apiGet, apiPost } from '@/lib/api-client';
 import { invalidateFinancialGraph } from '@/lib/query-keys';
 import { showAppToast } from '@/stores/toast-store';
 
@@ -19,6 +21,9 @@ export interface PendingEmail {
 interface PendingResponse {
   pending: PendingEmail[];
   gmailConnected: boolean;
+  outlookConnected: boolean;
+  outlookEmail: string | null;
+  outlookConfigured: boolean;
   handsFreeMode: boolean;
 }
 
@@ -55,5 +60,38 @@ export function useEmailPending() {
     onError: (err: any) => showAppToast.error({ title: 'No se pudo procesar', description: err?.message }),
   });
 
-  return { ...query, scan, decide };
+  // Outlook / Hotmail: autorización en el navegador del sistema y vuelta a la app
+  const connectOutlook = useMutation({
+    mutationFn: async () => {
+      const redirectUri = Linking.createURL('outlook-callback');
+      const { authUrl } = await apiPost<{ authUrl: string }>('/api/auth/microsoft/connect', { redirectUri });
+      if (!authUrl) throw new Error('No llegó el enlace de Microsoft');
+      const res = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri);
+      if (res.type === 'success' && res.url.includes('status=connected')) return true;
+      if (res.type === 'success' && res.url.includes('error=')) {
+        const match = res.url.match(/error=([^&]+)/);
+        throw new Error(match ? decodeURIComponent(match[1]) : 'Autorización cancelada');
+      }
+      return false;
+    },
+    onSuccess: (connected) => {
+      refresh();
+      if (connected) {
+        showAppToast.success({ title: 'Outlook conectado', description: 'Revisando tu correo...' });
+        scan.mutate();
+      }
+    },
+    onError: (err: any) => showAppToast.error({ title: 'No se pudo conectar Outlook', description: err?.message }),
+  });
+
+  const disconnectOutlook = useMutation({
+    mutationFn: () => apiDelete('/api/auth/microsoft/connect'),
+    onSuccess: () => {
+      refresh();
+      showAppToast.info({ title: 'Outlook desconectado' });
+    },
+    onError: (err: any) => showAppToast.error({ title: 'No se pudo desconectar', description: err?.message }),
+  });
+
+  return { ...query, scan, decide, connectOutlook, disconnectOutlook };
 }
