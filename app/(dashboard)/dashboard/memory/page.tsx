@@ -54,7 +54,7 @@ export default function CleverMemoryPage() {
     const [modalOpen, setModalOpen] = useState(false)
     const [saving, setSaving] = useState(false)
 
-    // Form state for "Enseña algo nuevo a Lumio" (Clever Screenshots 21-24)
+    // Form state for "Enseña algo nuevo a Kolqi" (Clever Screenshots 21-24)
     const [naturalPhrase, setNaturalPhrase] = useState("")
     const [conditionField, setConditionField] =
         useState<MemoryRuleRecord["conditionField"]>("VENDOR")
@@ -334,7 +334,7 @@ export default function CleverMemoryPage() {
                 </button>
             </div>
 
-            {/* MODAL: Enseña algo nuevo a Lumio (Clever Screenshots 21, 22, 23, 24) */}
+            {/* MODAL: Enseña algo nuevo a Kolqi (Clever Screenshots 21, 22, 23, 24) */}
             <Dialog open={modalOpen} onOpenChange={setModalOpen}>
                 <DialogContent
                     showCloseButton={false}
@@ -344,7 +344,7 @@ export default function CleverMemoryPage() {
                         <div className="flex items-start justify-between gap-4">
                             <div>
                                 <DialogTitle className="text-xl font-black text-foreground">
-                                    Enseña algo nuevo a Lumio
+                                    Enseña algo nuevo a Kolqi
                                 </DialogTitle>
                                 <p className="text-xs text-muted-foreground mt-0.5">
                                     Dile cómo organizar automáticamente tus próximos gastos.
@@ -362,7 +362,7 @@ export default function CleverMemoryPage() {
                         {/* Natural Language Input */}
                         <div className="space-y-1.5">
                             <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                                ¿QUÉ TE GUSTARÍA QUE LUMIO RECUERDE?
+                                ¿QUÉ TE GUSTARÍA QUE KOLQI RECUERDE?
                             </label>
                             <div className="relative">
                                 <textarea
@@ -378,9 +378,9 @@ export default function CleverMemoryPage() {
                             </div>
                         </div>
 
-                        {/* Structured Rule Preview ("Lumio entendió") */}
+                        {/* Structured Rule Preview ("Kolqi entendió") */}
                         <div className="rounded-3xl border border-border/70 bg-muted/15 p-5 space-y-4">
-                            <p className="text-xs font-black text-foreground">Lumio entendió</p>
+                            <p className="text-xs font-black text-foreground">Kolqi entendió</p>
 
                             {/* CUANDO */}
                             <div className="space-y-2">
@@ -477,7 +477,7 @@ export default function CleverMemoryPage() {
                                             Aplicar automáticamente
                                         </p>
                                         <p className="text-[11px] text-muted-foreground">
-                                            Lumio guarda el gasto sin preguntarte
+                                            Kolqi guarda el gasto sin preguntarte
                                         </p>
                                     </div>
                                     <Switch

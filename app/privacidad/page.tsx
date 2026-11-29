@@ -3,8 +3,8 @@ import type { Metadata } from "next"
 import { ArrowLeft } from "lucide-react"
 
 export const metadata: Metadata = {
-    title: "Política de Privacidad — Lumio Finance",
-    description: "Cómo protegemos tus datos financieros y privacidad dentro de Lumio Finance.",
+    title: "Política de Privacidad — Kolqi",
+    description: "Cómo protegemos tus datos financieros y privacidad dentro de Kolqi.",
 }
 
 export default function PrivacidadPage() {
@@ -28,7 +28,7 @@ export default function PrivacidadPage() {
                     <section className="space-y-2">
                         <h2 className="text-base font-black text-foreground">1. Aislamiento total de tu cuenta</h2>
                         <p>
-                            Cada cuenta en Lumio Finance está estrictamente separada mediante autenticación cifrada y políticas de acceso por fila (Row Level Security). Ningún otro usuario puede ver, consultar ni operar sobre tus cuentas, movimientos o metas.
+                            Cada cuenta en Kolqi está estrictamente separada mediante autenticación cifrada y políticas de acceso por fila (Row Level Security). Ningún otro usuario puede ver, consultar ni operar sobre tus cuentas, movimientos o metas.
                         </p>
                     </section>
                     <section className="space-y-2">

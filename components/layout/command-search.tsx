@@ -745,7 +745,7 @@ function CommandSearchContent({
                 </div>
                 <span className="font-bold text-primary/90 flex items-center gap-1">
                     <Sparkles className="h-3 w-3" />
-                    Lumio Spotlight
+                    Kolqi Spotlight
                 </span>
             </div>
         </div>
@@ -810,7 +810,7 @@ export function CommandSearch({
                 onOpenChange={setOpen}
                 shouldFilter={false}
                 showCloseButton={false}
-                title="Buscador inteligente Lumio"
+                title="Buscador inteligente Kolqi"
                 description="Busca movimientos, cuentas, metas, presupuestos o acciones rápidas"
                 className="sm:max-w-[600px] rounded-3xl border border-border/70 bg-card/95 backdrop-blur-2xl shadow-2xl p-0 overflow-hidden"
             >

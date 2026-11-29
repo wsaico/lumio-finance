@@ -70,7 +70,7 @@ export async function GET() {
             status: 200,
             headers: {
                 "Content-Type": "application/json; charset=utf-8",
-                "Content-Disposition": `attachment; filename="Lumio-Backup-${stamp}.json"`,
+                "Content-Disposition": `attachment; filename="Kolqi-Backup-${stamp}.json"`,
             },
         })
     } catch (error: any) {

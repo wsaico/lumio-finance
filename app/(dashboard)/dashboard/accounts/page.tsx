@@ -387,7 +387,7 @@ export default function CleverCardsAndAccountsPage() {
                         <div className="pt-3 border-t border-border/50 flex items-start gap-2 text-[11px] text-muted-foreground leading-relaxed">
                             <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                             <span>
-                                Lumio ve lo que tu banco te avisa por correo: es movimiento, no tu saldo.
+                                Kolqi ve lo que tu banco te avisa por correo: es movimiento, no tu saldo.
                             </span>
                         </div>
                     </div>

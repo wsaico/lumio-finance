@@ -90,9 +90,9 @@ async function confirmTransaction(
         currency: draft.currency,
         date: transactionDate(draft.date, context.today),
         description: draft.description,
-        notes: "Registrado con Lumio AI",
+        notes: "Registrado con Kolqi AI",
         category: { name: draft.categoryName },
-        tags: [draft.profileScope === "BUSINESS" ? "Empresa" : "Personal", "Lumio AI"],
+        tags: [draft.profileScope === "BUSINESS" ? "Empresa" : "Personal", "Kolqi AI"],
         profileScope: draft.profileScope,
         metadata: {
             mode: "AI_CHAT",
@@ -239,7 +239,7 @@ export async function POST(req: Request) {
                     currencyCode: expense.currency === "USD" ? "USD" : "PEN",
                     transactionType: expense.type,
                     cardLastFour: null,
-                    sourceLabel: "Lumio AI",
+                    sourceLabel: "Kolqi AI",
                     suggestedCategoryName:
                         expense.categoryName === "Otros" ? preset.name : expense.categoryName,
                     suggestedCategoryColor: preset.color,
@@ -327,7 +327,7 @@ export async function POST(req: Request) {
         if (error?.digest === "DYNAMIC_SERVER_USAGE" || String(error).includes("Dynamic server usage")) {
             throw error
         }
-        console.error("[LUMIO_AI_CHAT_ERROR]", error)
-        return NextResponse.json({ error: "No se pudo procesar tu mensaje en Lumio AI" }, { status: 500 })
+        console.error("[KOLQI_AI_CHAT_ERROR]", error)
+        return NextResponse.json({ error: "No se pudo procesar tu mensaje en Kolqi AI" }, { status: 500 })
     }
 }

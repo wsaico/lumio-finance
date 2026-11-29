@@ -125,7 +125,7 @@ export const SECTIONS = {
     transactions: { title: "Transacciones", description: "Registro, pagos programados y cifras de presupuestos" },
     localization: { title: "Regional y moneda", description: "País, moneda principal, zona horaria y formato numérico" },
     data: { title: "Datos y copias", description: "Exportar a Excel o CSV, copias de seguridad y Google Drive" },
-    about: { title: "Acerca de Lumio", description: "Versión, guía de inicio y ayuda" },
+    about: { title: "Acerca de Kolqi", description: "Versión, guía de inicio y ayuda" },
 } as const
 
 /** Los bloques de Inicio, en el orden en que aparecen */

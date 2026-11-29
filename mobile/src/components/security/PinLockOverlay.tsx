@@ -18,7 +18,7 @@ import { useSettingsStore } from '@/stores/settings-store';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { triggerHaptic } from '@/lib/haptics';
 
-const PIN_KEY = 'lumio_mobile_pin_code_v1';
+const PIN_KEY = 'kolqi_mobile_pin_code_v1';
 
 export async function getStoredPinCode(): Promise<string> {
   if (Platform.OS === 'web') {
@@ -103,7 +103,7 @@ export function PinLockOverlay({ isAuthenticated }: { isAuthenticated: boolean }
     if (Platform.OS === 'web' || !bioAvailable || !biometricsEnabled) return;
     try {
       const res = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Desbloquear Lumio Finance',
+        promptMessage: 'Desbloquear Kolqi',
         cancelLabel: 'Usar PIN',
         disableDeviceFallback: true,
       });
@@ -182,7 +182,7 @@ export function PinLockOverlay({ isAuthenticated }: { isAuthenticated: boolean }
             <Lock size={28} color="#FFFFFF" strokeWidth={2.2} />
           </View>
           <Text style={[styles.title, { fontFamily: theme.font('800'), fontSize: theme.sp(23) }]}>
-            Lumio bloqueado
+            Kolqi bloqueado
           </Text>
           <Text
             style={[

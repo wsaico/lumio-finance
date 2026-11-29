@@ -256,7 +256,7 @@ export function GeneralSection() {
 
         <View style={{ flex: 1 }}>
           <Text style={{ color: theme.text, fontFamily: theme.font('800'), fontSize: theme.sp(16) }}>
-            {profile?.full_name || 'Usuario Lumio'}
+            {profile?.full_name || 'Usuario Kolqi'}
           </Text>
           <Text style={{ color: theme.textMuted, fontFamily: theme.font('500'), fontSize: theme.sp(12) }}>
             {profile?.email || ''}
@@ -353,7 +353,7 @@ export function GeneralSection() {
                   ? 'Registra una huella o biometría en los Ajustes del teléfono'
                   : store.biometricsEnabled
                     ? 'Activo · entra al instante sin escribir tu PIN'
-                    : 'Actívalo para desbloquear Lumio con tu huella'
+                    : 'Actívalo para desbloquear Kolqi con tu huella'
           }
           onPress={() => {
             void handleToggleBiometrics(!store.biometricsEnabled);

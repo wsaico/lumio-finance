@@ -68,8 +68,8 @@ export function GuidedTour() {
             setStepIndex(0)
             setActive(true)
         }
-        window.addEventListener("lumio:start-tour", handler)
-        return () => window.removeEventListener("lumio:start-tour", handler)
+        window.addEventListener("kolqi:start-tour", handler)
+        return () => window.removeEventListener("kolqi:start-tour", handler)
     }, [])
 
     if (!active) return null

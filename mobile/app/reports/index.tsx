@@ -57,7 +57,7 @@ export default function ReportsScreen() {
     if (!canExportReports) {
       showAppToast.premium({
         title: 'Exportación Premium',
-        description: 'Activa Lumio Premium para descargar tus reportes en PDF, Excel y CSV.',
+        description: 'Activa Kolqi Premium para descargar tus reportes en PDF, Excel y CSV.',
       });
       router.push('/billing' as any);
       return;
@@ -71,7 +71,7 @@ export default function ReportsScreen() {
       csv: 'text/csv',
     };
     const path = `/api/reports/export?format=${fmt}&period=${encodeURIComponent(period)}&currency=${encodeURIComponent(baseCurrency)}`;
-    await downloadAuthenticatedFile(path, `Lumio-Reporte-${fileStamp}.${ext}`, mimeMap[fmt]);
+    await downloadAuthenticatedFile(path, `Kolqi-Reporte-${fileStamp}.${ext}`, mimeMap[fmt]);
     setDownloadingFormat(null);
   };
 

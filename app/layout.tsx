@@ -9,8 +9,8 @@ import { Toaster } from "sonner";
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://lumio.esaico.com"),
   title: {
-    default: "Lumio Finance — Control de Finanzas Personales, Presupuestos y Metas",
-    template: "%s | Lumio Finance",
+    default: "Kolqi — Control de Finanzas Personales, Presupuestos y Metas",
+    template: "%s | Kolqi",
   },
   description:
     "Controla tus cuentas, tarjetas de crédito, presupuestos, préstamos y metas de ahorro con total claridad. Empieza con 15 días gratis y conserva tu Plan Básico de por vida.",
@@ -25,12 +25,12 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Wilber Saico", url: "https://esaico.com" }],
   creator: "Wilber Saico",
-  applicationName: "Lumio Finance",
+  applicationName: "Kolqi",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Lumio",
+    title: "Kolqi",
   },
   formatDetection: {
     telephone: false,

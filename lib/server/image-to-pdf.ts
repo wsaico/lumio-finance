@@ -67,11 +67,11 @@ export async function imageToPdf(
         margin: 0,
         info: {
             Title: filename,
-            Author: 'Lumio Finance - Caja Chica',
+            Author: 'Kolqi - Caja Chica',
             Subject: 'Comprobante de Gasto',
             Keywords: 'comprobante, caja chica, gasto',
             CreationDate: new Date(),
-            Creator: 'Lumio Finance',
+            Creator: 'Kolqi',
             Producer: 'PDFKit'
         }
     })

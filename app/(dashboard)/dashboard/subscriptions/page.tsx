@@ -101,7 +101,7 @@ export default function CleverRemindersPage() {
 
                     <div className="flex items-center gap-2">
                         <Link
-                            href="/dashboard/lumio-ai"
+                            href="/dashboard/kolqi-ai"
                             className="h-9 w-9 rounded-full bg-white text-foreground flex items-center justify-center shadow-xs"
                         >
                             <HelpCircle className="h-4 w-4" />

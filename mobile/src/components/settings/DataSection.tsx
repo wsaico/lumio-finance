@@ -205,7 +205,7 @@ export function DataSection() {
       await apiPost('/api/google-drive/status', {});
       showAppToast.success({
         title: 'Copia guardada en Google Drive',
-        description: 'Respaldo subido a Lumio/Backups.',
+        description: 'Respaldo subido a Kolqi/Backups.',
       });
     } catch (err: any) {
       showAppToast.error({ title: 'Error con Google Drive', description: err?.message });
@@ -237,7 +237,7 @@ export function DataSection() {
           onPress={() =>
             downloadAuthenticatedFile(
               `/api/reports/export?format=csv&period=all&currency=${baseCurrency}`,
-              `Lumio-Movimientos-${stamp}.csv`,
+              `Kolqi-Movimientos-${stamp}.csv`,
               'text/csv'
             )
           }
@@ -249,7 +249,7 @@ export function DataSection() {
           onPress={() =>
             downloadAuthenticatedFile(
               `/api/reports/export?format=excel&period=all&currency=${baseCurrency}`,
-              `Lumio-Reporte-${stamp}.xlsx`,
+              `Kolqi-Reporte-${stamp}.xlsx`,
               'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
             )
           }
@@ -271,7 +271,7 @@ export function DataSection() {
           onPress={() =>
             downloadAuthenticatedFile(
               '/api/settings/backup',
-              `Lumio-Backup-${stamp}.json`,
+              `Kolqi-Backup-${stamp}.json`,
               'application/json'
             )
           }
@@ -287,7 +287,7 @@ export function DataSection() {
           title="Google Drive"
           description={
             driveStatus.connected
-              ? 'Conectado · Copias en Lumio/Backups y boletas en Transacciones'
+              ? 'Conectado · Copias en Kolqi/Backups y boletas en Transacciones'
               : !driveStatus.oauthConfigured
                 ? 'Faltan variables de Google OAuth en el servidor (Vercel)'
                 : 'Conecta tu cuenta para respaldar copias y comprobantes'
@@ -306,7 +306,7 @@ export function DataSection() {
           title="Guardar comprobantes en Drive"
           description={
             driveStatus.connected
-              ? 'Respalda fotos de Yape, Plin o boletas en Lumio/Transacciones'
+              ? 'Respalda fotos de Yape, Plin o boletas en Kolqi/Transacciones'
               : 'Conecta Google Drive para respaldar tus boletas automáticamente'
           }
           right={

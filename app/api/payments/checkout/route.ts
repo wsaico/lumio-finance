@@ -130,7 +130,7 @@ export async function POST(req: Request) {
                     currency_code: parsed.currencyCode,
                     email: user.email,
                     source_id: parsed.tokenId,
-                    description: `Lumio ${plan.name}`,
+                    description: `Kolqi ${plan.name}`,
                 }),
             })
 

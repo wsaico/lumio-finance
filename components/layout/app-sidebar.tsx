@@ -116,7 +116,7 @@ export function Sidebar({ className, variant = "default" }: SidebarProps) {
                         L
                     </div>
                     <div>
-                        <p className="font-black text-sm leading-tight">Lumio Finance</p>
+                        <p className="font-black text-sm leading-tight">Kolqi</p>
                         <p className="text-[11px] text-muted-foreground">Finanzas inteligentes</p>
                     </div>
                 </div>
@@ -162,11 +162,11 @@ export function Sidebar({ className, variant = "default" }: SidebarProps) {
                         <span>Registrar movimiento</span>
                     </Link>
                     <Link
-                        href="/dashboard/lumio-ai"
+                        href="/dashboard/kolqi-ai"
                         className="flex items-center justify-center gap-2 rounded-2xl border border-primary/30 bg-primary/8 text-primary py-2.5 px-4 font-extrabold text-xs"
                     >
                         <Sparkles className="h-4 w-4" />
-                        <span>Hablar con Lumio AI</span>
+                        <span>Hablar con Kolqi AI</span>
                     </Link>
                     <button
                         type="button"

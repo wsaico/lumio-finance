@@ -71,8 +71,8 @@ export function HomeView() {
 
     useEffect(() => {
         const open = () => setImportOpen(true)
-        window.addEventListener("lumio:open-email-import-modal", open)
-        return () => window.removeEventListener("lumio:open-email-import-modal", open)
+        window.addEventListener("kolqi:open-email-import-modal", open)
+        return () => window.removeEventListener("kolqi:open-email-import-modal", open)
     }, [])
 
 

@@ -14,8 +14,8 @@ export const HABITS: { id: Habit; title: string; detail: string }[] = [
 
 /** Respuesta a la primera pregunta: por qué esta vez sí va a durar */
 export function habitMessage(habit: Habit | null): string {
-  if (habit === "QUIT") return "Esta vez no tienes que anotar todo: Lumio lee los correos de tu banco y registra por ti."
-  if (habit === "USING") return "Trae lo que ya tienes y deja que Lumio registre solo desde tu correo."
+  if (habit === "QUIT") return "Esta vez no tienes que anotar todo: Kolqi lee los correos de tu banco y registra por ti."
+  if (habit === "USING") return "Trae lo que ya tienes y deja que Kolqi registre solo desde tu correo."
   return "Empieza fácil: cuéntale tus gastos hablando o con una foto del recibo."
 }
 

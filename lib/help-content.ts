@@ -102,7 +102,7 @@ export const HELP_CONTENT = {
         ],
     },
     chat: {
-        title: "Lumio AI",
+        title: "Kolqi AI",
         lines: [
             "Cuenta un gasto o pregunta cuánto gastaste.",
             "Puede crear presupuestos, metas, recordatorios, cuentas y reglas.",

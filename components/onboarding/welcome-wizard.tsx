@@ -51,7 +51,7 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
 
     useEffect(() => {
         if (!user?.id) return
-        const localKey = `lumio_onboarding_done_${user.id}`
+        const localKey = `kolqi_onboarding_done_${user.id}`
         const seen = typeof window !== "undefined" ? localStorage.getItem(localKey) : null
         if (shouldShow && !seen) {
             setOpen(true)
@@ -63,8 +63,8 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
             setStep("BANKS")
             setOpen(true)
         }
-        window.addEventListener("lumio:open-welcome-wizard", reopen)
-        return () => window.removeEventListener("lumio:open-welcome-wizard", reopen)
+        window.addEventListener("kolqi:open-welcome-wizard", reopen)
+        return () => window.removeEventListener("kolqi:open-welcome-wizard", reopen)
     }, [])
 
     const filteredBanks = useMemo(() => {
@@ -154,14 +154,14 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
 
     const finishOnboarding = async (openImportReview: boolean) => {
         if (user?.id && typeof window !== "undefined") {
-            localStorage.setItem(`lumio_onboarding_done_${user.id}`, "true")
+            localStorage.setItem(`kolqi_onboarding_done_${user.id}`, "true")
         }
         await mutateProfile()
         setOpen(false)
         router.refresh()
         if (openImportReview && typeof window !== "undefined") {
             setTimeout(() => {
-                window.dispatchEvent(new CustomEvent("lumio:open-email-import-modal"))
+                window.dispatchEvent(new CustomEvent("kolqi:open-email-import-modal"))
             }, 200)
         }
     }
@@ -306,7 +306,7 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
                                 <span className="block text-primary">Vincula tu correo</span>
                             </DialogTitle>
                             <p className="text-xs sm:text-sm text-muted-foreground max-w-xs mx-auto pt-1">
-                                Lumio detectará los correos de tus bancos para anotarlos por ti.
+                                Kolqi detectará los correos de tus bancos para anotarlos por ti.
                             </p>
                         </div>
 
@@ -327,7 +327,7 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
                         {/* Selected Banks Pills */}
                         <div className="space-y-2 text-left">
                             <p className="text-xs font-semibold text-muted-foreground">
-                                Lumio buscará los gastos de:
+                                Kolqi buscará los gastos de:
                             </p>
                             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
                                 {selectedBankObjects.map((bank) => (
@@ -412,7 +412,7 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
                                 <span className="h-8 w-8 rounded-xl bg-white/20 flex items-center justify-center font-black">
                                     L
                                 </span>
-                                <span className="font-black text-lg tracking-tight">Lumio</span>
+                                <span className="font-black text-lg tracking-tight">Kolqi</span>
                             </div>
 
                             <div className="space-y-3 my-auto">
@@ -445,7 +445,7 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
                         {/* Right Welcome Action Panel */}
                         <div className="md:col-span-6 p-6 sm:p-8 flex flex-col items-center justify-center text-center space-y-5 bg-card">
                             <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-extrabold">
-                                👋 ¡Hola! Soy Lumio
+                                👋 ¡Hola! Soy Kolqi
                             </span>
 
                             <DialogTitle className="text-2xl sm:text-3xl font-black tracking-tight text-foreground leading-tight">

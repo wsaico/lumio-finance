@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Lumio Finance",
+    "name": "Kolqi",
     "slug": "wsaico",
     "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "scheme": "lumio",
+    "scheme": "kolqi",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
@@ -15,16 +15,16 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.lumio.finance",
+      "bundleIdentifier": "com.kolqi.app",
       "infoPlist": {
-        "NSFaceIDUsageDescription": "Desbloquea Lumio Finance de forma rápida y segura con Face ID.",
-        "NSCameraUsageDescription": "Escanea boletas y comprobantes con la IA de Lumio.",
+        "NSFaceIDUsageDescription": "Desbloquea Kolqi de forma rápida y segura con Face ID.",
+        "NSCameraUsageDescription": "Escanea boletas y comprobantes con la IA de Kolqi.",
         "NSPhotoLibraryUsageDescription": "Adjunta comprobantes de pago e imagen de perfil.",
         "NSMicrophoneUsageDescription": "Dicta tus gastos e ingresos con la voz."
       }
     },
     "android": {
-      "package": "com.lumio.finance",
+      "package": "com.kolqi.app",
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -49,7 +49,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Permite usar Face ID para proteger tus finanzas en Lumio."
+          "faceIDPermission": "Permite usar Face ID para proteger tus finanzas en Kolqi."
         }
       ],
       [

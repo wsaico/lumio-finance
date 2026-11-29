@@ -147,7 +147,7 @@ export function SmartCapture({
             </div>
 
             <div className={cn("grid gap-2.5 mt-4", scanEnabled ? "grid-cols-2" : "grid-cols-1")}>
-                <Link href="/dashboard/lumio-ai" className={secondary}>
+                <Link href="/dashboard/kolqi-ai" className={secondary}>
                     <MessageCircle className="h-4 w-4 text-primary" />
                     Chat
                 </Link>

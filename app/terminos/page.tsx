@@ -3,8 +3,8 @@ import type { Metadata } from "next"
 import { ArrowLeft } from "lucide-react"
 
 export const metadata: Metadata = {
-    title: "Términos de Uso — Lumio Finance",
-    description: "Condiciones de uso del Plan Básico gratuito, prueba de 15 días y planes Premium en Lumio Finance.",
+    title: "Términos de Uso — Kolqi",
+    description: "Condiciones de uso del Plan Básico gratuito, prueba de 15 días y planes Premium en Kolqi.",
 }
 
 export default function TerminosPage() {

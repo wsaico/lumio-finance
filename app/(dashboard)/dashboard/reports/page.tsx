@@ -124,7 +124,7 @@ export default function ReportsPage() {
             const ext = format === "pdf" ? "pdf" : format === "csv" ? "csv" : "xlsx"
             const stamp = toLocalDateString(new Date())
             a.href = downloadUrl
-            a.download = `Lumio-Reporte-${stamp}.${ext}`
+            a.download = `Kolqi-Reporte-${stamp}.${ext}`
             document.body.appendChild(a)
             a.click()
             a.remove()

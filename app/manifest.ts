@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Lumio Finance — Finanzas Personales",
-    short_name: "Lumio",
+    name: "Kolqi — Finanzas Personales",
+    short_name: "Kolqi",
     description:
       "Controla tus finanzas personales con claridad, inteligencia y elegancia.",
     start_url: "/dashboard",

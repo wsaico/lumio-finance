@@ -60,7 +60,7 @@ const fetcher = async () => {
         id: session.user.id,
         email: session.user.email,
         full_name:
-            profile?.full_name || meta.full_name || meta.name || "Usuario Lumio",
+            profile?.full_name || meta.full_name || meta.name || "Usuario Kolqi",
         avatar_url: profile?.avatar_url || meta.avatar_url,
         role: isAdmin ? "ADMIN" : "USER",
         isAdmin,

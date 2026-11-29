@@ -93,7 +93,7 @@ export function OnboardingWizardModal({ visible }: { visible: boolean }) {
       if (extras.some((r) => r.status === 'rejected')) {
         showAppToast.info({ title: 'Tu perfil quedó listo', description: 'El presupuesto o la meta puedes crearlos luego.' });
       } else {
-        showAppToast.success({ title: 'Todo listo', description: 'Cuéntale a Lumio tu primer gasto.' });
+        showAppToast.success({ title: 'Todo listo', description: 'Cuéntale a Kolqi tu primer gasto.' });
       }
       await mutateProfile();
     } catch (err: any) {

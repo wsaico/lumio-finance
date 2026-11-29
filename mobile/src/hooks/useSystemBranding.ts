@@ -21,7 +21,7 @@ export interface SystemBranding {
 }
 
 const DEFAULT_BRANDING: SystemBranding = {
-  appName: 'Lumio Finance',
+  appName: 'Kolqi',
   tagline: 'Finanzas personales inteligentes',
   primaryColor: '#0032A8',
   defaultCurrency: 'PEN',

@@ -66,12 +66,12 @@ const PREVIEW_TABS = [
     },
     {
         id: "loans",
-        label: "Lumio AI por voz o chat",
+        label: "Kolqi AI por voz o chat",
         title: "Pregúntale o registra al toque",
         headline: "Chat + Voz + Foto",
         sub: "Dile 'Gasté 34 soles en Starbucks' o 'Siempre que gaste en X, ponlo en Y'",
         rows: [
-            { title: "'Gasté 42 soles en Cineplanet'", meta: "Lumio AI lo anota y clasifica en 1 segundo", amount: "-S/. 42.00", positive: false },
+            { title: "'Gasté 42 soles en Cineplanet'", meta: "Kolqi AI lo anota y clasifica en 1 segundo", amount: "-S/. 42.00", positive: false },
             { title: "'Explícame cómo funciona la memoria'", meta: "Crea y edita reglas desde la conversación", amount: "IA Activa", positive: true },
             { title: "Escáner de capturas Yape y Plin", meta: "Reconoce monto, destinatario y operación", amount: "+S/. 350.00", positive: true },
         ],
@@ -103,8 +103,8 @@ export function LandingPage({ settings, plans, isAuthenticated }: LandingPagePro
     const [openFaq, setOpenFaq] = useState<number | null>(0)
 
     const brandColor = resolveBrand(settings.primary_color)
-    const appName = settings.app_name || "Lumio Finance"
-    const shortName = appName.split(" ")[0] || "Lumio"
+    const appName = settings.app_name || "Kolqi"
+    const shortName = appName.split(" ")[0] || "Kolqi"
 
     const activePreview = PREVIEW_TABS.find((t) => t.id === activeTabId) || PREVIEW_TABS[0]
     const appHostUrl = process.env.NEXT_PUBLIC_APP_URL || ""
@@ -237,7 +237,7 @@ export function LandingPage({ settings, plans, isAuthenticated }: LandingPagePro
                         </h1>
 
                         <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                            Vincula tu correo y deja que Lumio detecte y categorice automáticamente tus consumos de BCP, Interbank, BBVA, Scotiabank, Yape y Plin — con tu aprobación en un toque o en Modo Manos Libres.
+                            Vincula tu correo y deja que Kolqi detecte y categorice automáticamente tus consumos de BCP, Interbank, BBVA, Scotiabank, Yape y Plin — con tu aprobación en un toque o en Modo Manos Libres.
                         </p>
 
                         {/* HOTMART-STYLE CONVERSION CTA BLOCK */}

@@ -61,7 +61,7 @@ export interface ResolvedEmailSettings {
 const DEFAULT_ROW: EmailSettingsRow = {
     id: "global",
     active_provider: "BREVO",
-    from_name: "Lumio Finance",
+    from_name: "Kolqi",
     from_email: "no-reply@esaico.com",
     reply_to: "willysaico@gmail.com",
     site_url: "https://lumio.esaico.com",
@@ -79,7 +79,7 @@ const DEFAULT_ROW: EmailSettingsRow = {
     updated_at: new Date(0).toISOString(),
 }
 
-const FALLBACK_FILE = path.join(process.cwd(), ".lumio-email-settings.json")
+const FALLBACK_FILE = path.join(process.cwd(), ".kolqi-email-settings.json")
 let localRowCache: EmailSettingsRow | null = null
 
 function getEncryptionKeyBuffer(): Buffer | null {

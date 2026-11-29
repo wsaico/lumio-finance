@@ -1,4 +1,4 @@
-# Lumio: auditoría y plan para terminar (28-11-2026)
+# Kolqi: auditoría y plan para terminar (28-11-2026)
 
 ## Alcance
 Revisión de código web y mobile, typecheck y lint. **No** se hizo `next build`, no se probó la app en ejecución y no se pudo consultar la base de datos real (el conector de Supabase no tiene permiso sobre el proyecto). La auditoría se centró en captura, auth, pagos y datos; préstamos, metas, presupuestos, ZBB y reportes se revisaron solo por encima.
@@ -18,7 +18,7 @@ Revisión de código web y mobile, typecheck y lint. **No** se hizo `next build`
 3. **Posible escalada a ADMIN.** La política `profiles_update_own_or_admin` permite actualizar la fila propia sin proteger `role`, `plan_tier` ni `trial_ends_at`. En el repo no hay trigger ni `REVOKE` que lo impida. Falta confirmarlo en la base real.
 4. **Crons abiertos si falta `CRON_SECRET`.** Se compara con `Bearer ${process.env.CRON_SECRET}`; sin la variable, `Bearer undefined` pasa. No está en `.env.example`.
 5. **Cobro sin activación.** `app/api/payments/checkout/route.ts` llama `.insert(order).catch()`; el query builder de Supabase no tiene `.catch` (comprobado). Fallaría después de cobrar en Culqi. Hoy ninguna pantalla llama a esta ruta.
-6. **Estado SaaS en un archivo local** (`.lumio-saas-state.json`): en Vercel no persiste.
+6. **Estado SaaS en un archivo local** (`.kolqi-saas-state.json`): en Vercel no persiste.
 7. **OAuth de Google:** el `GET` de connect no firma `state` (permite CSRF de vinculación), el callback usa `postMessage(..., '*')` y los tokens se guardan sin cifrar en la aplicación.
 
 ## Captura de gastos (el corazón del producto)
@@ -31,7 +31,7 @@ Revisión de código web y mobile, typecheck y lint. **No** se hizo `next build`
 | Chat / memoria | Reglas por palabras clave | No existe |
 
 ### Correo
-- **Conectar Gmail desde la web está roto.** El `POST` de connect siempre firma un `state` con destino `lumio://`, así que el callback redirige al deep link móvil en vez de cerrar el popup.
+- **Conectar Gmail desde la web está roto.** El `POST` de connect siempre firma un `state` con destino `kolqi://`, así que el callback redirige al deep link móvil en vez de cerrar el popup.
 - **Datos falsos en cuentas reales.** El asistente de bienvenida manda `allowDemoFallback: true`; se guardan pendientes inventados que, al aprobarlos, crean cuentas y movimientos.
 - El escaneo vuelve a ofrecer correos ya aprobados o rechazados, y aprobar no deduplica: **gastos duplicados**.
 - `CARD_PAYMENT` se registra como gasto (doble conteo).
@@ -40,9 +40,9 @@ Revisión de código web y mobile, typecheck y lint. **No** se hizo `next build`
 - `gmailConnected` es verdadero aunque solo se haya autorizado Drive.
 - El cron corre una vez al día; la landing promete "100% automático".
 - `GOOGLE_CLIENT_ID/SECRET` no están en los `.env` locales ni en el ejemplo.
-- **Riesgo de producto:** `gmail.readonly` es un scope restringido. Publicarlo exige verificación de Google y evaluación de seguridad. Decidir pronto: verificar, o usar reenvío de correos a una dirección de Lumio.
+- **Riesgo de producto:** `gmail.readonly` es un scope restringido. Publicarlo exige verificación de Google y evaluación de seguridad. Decidir pronto: verificar, o usar reenvío de correos a una dirección de Kolqi.
 
-### Chat "Lumio AI" y memoria
+### Chat "Kolqi AI" y memoria
 - No usa ningún modelo de IA: son `includes()` y regex.
 - Las reglas creadas en el chat se guardan en `user_metadata`, pero el resto lee la tabla `memory_rules`: **no se aplican**.
 - Si no entiende la regla, inventa "Uber" o "Auto y movilidad".

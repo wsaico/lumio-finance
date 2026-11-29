@@ -285,7 +285,7 @@ export default function CleverMoneyPage() {
 
                                 <div className="flex items-center justify-between text-xs pt-1">
                                     <span className="text-muted-foreground">
-                                        ¿Quieres darle más contexto a Lumio?
+                                        ¿Quieres darle más contexto a Kolqi?
                                     </span>
                                     <Link
                                         href="/dashboard/transactions/new?type=INCOME"
@@ -312,7 +312,7 @@ export default function CleverMoneyPage() {
                                         ¿Cuánto quieres gastar al mes?
                                     </h2>
                                     <p className="text-xs text-muted-foreground">
-                                        Lumio ya detecta tus gastos; dale una referencia
+                                        Kolqi ya detecta tus gastos; dale una referencia
                                     </p>
                                 </div>
 
@@ -613,7 +613,7 @@ export default function CleverMoneyPage() {
                                     Aún no hay comercios
                                 </p>
                                 <p className="text-xs text-muted-foreground">
-                                    En cuanto Lumio registre gastos con un comercio identificado, aparecerán aquí.
+                                    En cuanto Kolqi registre gastos con un comercio identificado, aparecerán aquí.
                                 </p>
                             </div>
                         ) : (
@@ -810,7 +810,7 @@ export default function CleverMoneyPage() {
                                         Sin movimientos por tarjeta en este periodo
                                     </p>
                                     <p className="text-[11px] text-muted-foreground mt-0.5">
-                                        Registra tus tarjetas para que Lumio separe tu dinero por cuenta.
+                                        Registra tus tarjetas para que Kolqi separe tu dinero por cuenta.
                                     </p>
                                 </div>
                                 <Button

@@ -121,7 +121,7 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     price_pen: 169,
     price_usd: 47,
     badge: 'Pago único',
-    description: 'Un solo pago y Lumio Premium es tuyo para siempre.',
+    description: 'Un solo pago y Kolqi Premium es tuyo para siempre.',
     features: [
       'Acceso ilimitado permanente sin renovaciones',
       'Todas las funciones y mejoras futuras incluidas',

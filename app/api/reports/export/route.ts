@@ -334,7 +334,7 @@ async function buildRealXlsxBuffer(params: {
     } = params
 
     const wb = new ExcelJS.Workbook()
-    wb.creator = "Lumio Finance"
+    wb.creator = "Kolqi"
     wb.created = new Date()
     const dateStr = new Date().toLocaleDateString("es-PE")
     const metaSub = `Titular: ${userName}   |   Periodo: ${periodLabel}   |   Moneda Base: ${baseCurrency}   |   Generado: ${dateStr}`
@@ -346,7 +346,7 @@ async function buildRealXlsxBuffer(params: {
         views: [{ state: "frozen", ySplit: 4 }],
     })
     wsSummary.columns = [{ width: 36 }, { width: 22 }, { width: 32 }]
-    addSheetBanner(wsSummary, "LUMIO FINANCE — RESUMEN EJECUTIVO", metaSub, 3)
+    addSheetBanner(wsSummary, "KOLQI — RESUMEN EJECUTIVO", metaSub, 3)
 
     const hSum = wsSummary.addRow([
         "Indicador Financiero",
@@ -467,7 +467,7 @@ async function buildRealXlsxBuffer(params: {
         { width: 18 },
         { width: 22 },
     ]
-    addSheetBanner(wsAcc, "LUMIO FINANCE — CUENTAS Y TARJETAS", metaSub, 8)
+    addSheetBanner(wsAcc, "KOLQI — CUENTAS Y TARJETAS", metaSub, 8)
 
     const hAcc = wsAcc.addRow([
         "Nombre de Cuenta",
@@ -547,7 +547,7 @@ async function buildRealXlsxBuffer(params: {
         { width: 22 },
         { width: 26 },
     ]
-    addSheetBanner(wsTx, "LUMIO FINANCE — DETALLE DE MOVIMIENTOS", metaSub, 11)
+    addSheetBanner(wsTx, "KOLQI — DETALLE DE MOVIMIENTOS", metaSub, 11)
 
     const hTx = wsTx.addRow([
         "Fecha",
@@ -633,7 +633,7 @@ async function buildRealXlsxBuffer(params: {
         { width: 14 },
         { width: 14 },
     ]
-    addSheetBanner(wsBud, "LUMIO FINANCE — CONTROL DE PRESUPUESTOS", metaSub, 9)
+    addSheetBanner(wsBud, "KOLQI — CONTROL DE PRESUPUESTOS", metaSub, 9)
 
     const hBud = wsBud.addRow([
         "Nombre del Presupuesto",
@@ -702,7 +702,7 @@ async function buildRealXlsxBuffer(params: {
         { width: 16 },
         { width: 14 },
     ]
-    addSheetBanner(wsGoals, "LUMIO FINANCE — METAS DE AHORRO", metaSub, 9)
+    addSheetBanner(wsGoals, "KOLQI — METAS DE AHORRO", metaSub, 9)
 
     const hGoals = wsGoals.addRow([
         "Meta de Ahorro",
@@ -764,7 +764,7 @@ async function buildRealXlsxBuffer(params: {
         { width: 16 },
         { width: 26 },
     ]
-    addSheetBanner(wsLoans, "LUMIO FINANCE — PRÉSTAMOS Y DEUDAS", metaSub, 9)
+    addSheetBanner(wsLoans, "KOLQI — PRÉSTAMOS Y DEUDAS", metaSub, 9)
 
     const hLoans = wsLoans.addRow([
         "Tipo",
@@ -862,7 +862,7 @@ async function buildExecutivePdf(params: {
 
         // Top Brand Header Banner
         doc.rect(0, 0, doc.page.width, 98).fill("#3B0764")
-        doc.fillColor("#FFFFFF").fontSize(21).font("Helvetica-Bold").text("Lumio Finance", 40, 22)
+        doc.fillColor("#FFFFFF").fontSize(21).font("Helvetica-Bold").text("Kolqi", 40, 22)
         doc.fillColor("#E9D5FF")
             .fontSize(10)
             .font("Helvetica")
@@ -1145,7 +1145,7 @@ async function buildExecutivePdf(params: {
                 .fontSize(8)
                 .font("Helvetica")
                 .text(
-                    `Lumio Finance · Reporte generado el ${new Date().toLocaleString("es-PE")} · Página ${i + 1} de ${pageRange.count}`,
+                    `Kolqi · Reporte generado el ${new Date().toLocaleString("es-PE")} · Página ${i + 1} de ${pageRange.count}`,
                     40,
                     doc.page.height - 28,
                     { align: "center", width: pageW }
@@ -1480,7 +1480,7 @@ export async function GET(request: NextRequest) {
             0
         )
 
-        const userName = profileRes.data?.full_name || user.email || "Usuario Lumio"
+        const userName = profileRes.data?.full_name || user.email || "Usuario Kolqi"
         const fileStamp = new Date().toISOString().slice(0, 10)
         const totals = {
             netWorth: Math.round(netWorth * 100) / 100,
@@ -1517,7 +1517,7 @@ export async function GET(request: NextRequest) {
                 status: 200,
                 headers: {
                     "Content-Type": "text/csv; charset=utf-8",
-                    "Content-Disposition": `attachment; filename="Lumio-Movimientos-${fileStamp}.csv"`,
+                    "Content-Disposition": `attachment; filename="Kolqi-Movimientos-${fileStamp}.csv"`,
                 },
             })
         }
@@ -1540,7 +1540,7 @@ export async function GET(request: NextRequest) {
                 status: 200,
                 headers: {
                     "Content-Type": "application/pdf",
-                    "Content-Disposition": `attachment; filename="Lumio-Reporte-${fileStamp}.pdf"`,
+                    "Content-Disposition": `attachment; filename="Kolqi-Reporte-${fileStamp}.pdf"`,
                 },
             })
         }
@@ -1563,7 +1563,7 @@ export async function GET(request: NextRequest) {
             headers: {
                 "Content-Type":
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                "Content-Disposition": `attachment; filename="Lumio-Reporte-${fileStamp}.xlsx"`,
+                "Content-Disposition": `attachment; filename="Kolqi-Reporte-${fileStamp}.xlsx"`,
             },
         })
     } catch (error: any) {

@@ -91,7 +91,7 @@ export async function sendTransactionalEmail(params: {
         logoUrl: settings.logo_white_url,
     })
 
-    const fromName = resolved.fromName || settings.app_name || "Lumio Finance"
+    const fromName = resolved.fromName || settings.app_name || "Kolqi"
     const fromEmail = resolved.fromEmail || "no-reply@esaico.com"
     const fromHeader = `${fromName} <${fromEmail}>`
     const replyTo = resolved.replyTo?.trim() || ""
@@ -127,7 +127,7 @@ export async function sendTransactionalEmail(params: {
                         subject: rendered.subject,
                         htmlContent: rendered.html,
                         textContent: rendered.text,
-                        tags: ["lumio-finance", templateId],
+                        tags: ["kolqi-finance", templateId],
                     }
                     if (replyTo.includes("@")) {
                         payload.replyTo = { email: replyTo }

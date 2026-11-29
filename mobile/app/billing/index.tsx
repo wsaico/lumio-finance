@@ -168,7 +168,7 @@ export default function BillingScreen() {
         <CurvedHeroHeader>
           <TopAppHeader
             title="Planes y Suscripción"
-            subtitle="Desbloquea Lumio al 100%"
+            subtitle="Desbloquea Kolqi al 100%"
             showBack
             onHero
           />
@@ -180,7 +180,7 @@ export default function BillingScreen() {
                 {isTrial
                   ? `Prueba gratuita · ${trialDaysRemaining} días restantes`
                   : isPremium
-                    ? entitlements?.planName || 'Lumio Premium'
+                    ? entitlements?.planName || 'Kolqi Premium'
                     : 'Plan Básico · Gratis de por vida'}
               </Text>
             </View>

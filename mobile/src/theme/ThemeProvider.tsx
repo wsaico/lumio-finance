@@ -5,7 +5,7 @@ import { CORAL_ACCENT, CORAL_ACCENT_END, resolveRNFontFamily } from '@/lib/appea
 import { BRAND_BLUE, BRAND_ORANGE, BRAND_TINTS } from '@/lib/brand';
 import { alphaHex, darkenHex, lightenHex, mixHex } from '@/lib/color-math';
 
-export interface LumioTheme {
+export interface KolqiTheme {
   isDark: boolean;
   brand: string;
   brandLight: string;
@@ -47,7 +47,7 @@ export interface LumioTheme {
   font: (weight?: '400' | '500' | '600' | '700' | '800') => string;
 }
 
-const ThemeContext = createContext<LumioTheme | null>(null);
+const ThemeContext = createContext<KolqiTheme | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
@@ -63,7 +63,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     motionMode,
   } = useSettingsStore();
 
-  const theme = useMemo<LumioTheme>(() => {
+  const theme = useMemo<KolqiTheme>(() => {
     const isDark =
       themeMode === 'dark' || (themeMode === 'system' && systemScheme === 'dark');
     // Solo manda el color guardado si el usuario lo eligió él
@@ -190,7 +190,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }
 
-export function useAppTheme(): LumioTheme {
+export function useAppTheme(): KolqiTheme {
   const ctx = useContext(ThemeContext);
   if (!ctx) {
     throw new Error('useAppTheme must be used inside ThemeProvider');

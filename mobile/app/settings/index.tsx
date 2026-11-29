@@ -100,7 +100,7 @@ export default function SettingsIndexScreen() {
                 {isTrial
                   ? `Prueba gratuita · ${trialDaysRemaining} días restantes`
                   : isPremium
-                    ? entitlements?.planName || 'Lumio Premium Activo'
+                    ? entitlements?.planName || 'Kolqi Premium Activo'
                     : 'Plan Básico Gratuito'}
               </Text>
               <Text style={{ color: 'rgba(255,255,255,0.78)', fontFamily: theme.font('500'), fontSize: theme.sp(12) }}>

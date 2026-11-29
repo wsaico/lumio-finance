@@ -180,7 +180,7 @@ export default function ChatScreen() {
       style={{ flex: 1, backgroundColor: theme.bg }}
     >
       <ScreenHeader
-        title="Lumio AI"
+        title="Kolqi AI"
         right={
           <IconButton label="Ver reglas de memoria" onPress={() => router.push('/memory' as any)}>
             <Brain size={18} color={theme.brand} />

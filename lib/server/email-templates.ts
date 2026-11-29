@@ -408,7 +408,7 @@ export function renderEmailTemplate(
         "https://lumio.esaico.com"
 
     const brand: EmailBrandContext = {
-        appName: brandInput?.appName || "Lumio Finance",
+        appName: brandInput?.appName || "Kolqi",
         tagline: brandInput?.tagline || "Claridad financiera para tu día a día",
         primaryColor: brandInput?.primaryColor || "#0032A8",
         siteUrl,
@@ -446,7 +446,7 @@ export function renderEmailTemplate(
                 subtitle: "Confirma tu identidad para continuar de forma segura",
                 bodyHtml: buildOtpBody(sampleToken),
                 footerNote:
-                    "Si no solicitaste este código en Lumio Finance, puedes ignorar este mensaje con total tranquilidad. Tu cuenta permanece segura.",
+                    "Si no solicitaste este código en Kolqi, puedes ignorar este mensaje con total tranquilidad. Tu cuenta permanece segura.",
             })
 
             const supabaseHtml = wrapEmailLayout({
@@ -458,7 +458,7 @@ export function renderEmailTemplate(
                 subtitle: "Confirma tu identidad para continuar de forma segura",
                 bodyHtml: buildOtpBody("{{ .Token }}"),
                 footerNote:
-                    "Si no solicitaste este código en Lumio Finance, puedes ignorar este mensaje con total tranquilidad. Tu cuenta permanece segura.",
+                    "Si no solicitaste este código en Kolqi, puedes ignorar este mensaje con total tranquilidad. Tu cuenta permanece segura.",
             })
 
             return {
@@ -489,13 +489,13 @@ export function renderEmailTemplate(
                 preheader: `Confirma tu cuenta en ${brand.appName} con el código ${sampleToken}`,
                 badgeText: "Nueva Cuenta",
                 badgeTone: "violet",
-                headline: "Confirma tu registro en Lumio",
+                headline: "Confirma tu registro en Kolqi",
                 subtitle: "Un solo paso para empezar a dominar tus finanzas personales",
                 bodyHtml: buildConfirmBody(sampleToken),
                 ctaLabel: "Confirmar mi correo",
                 ctaUrl: sampleUrl,
                 footerNote:
-                    "Si no creaste una cuenta en Lumio Finance, simplemente ignora este correo.",
+                    "Si no creaste una cuenta en Kolqi, simplemente ignora este correo.",
             })
 
             const supabaseHtml = wrapEmailLayout({
@@ -503,13 +503,13 @@ export function renderEmailTemplate(
                 preheader: `Confirma tu cuenta en ${brand.appName} con el código {{ .Token }}`,
                 badgeText: "Nueva Cuenta",
                 badgeTone: "violet",
-                headline: "Confirma tu registro en Lumio",
+                headline: "Confirma tu registro en Kolqi",
                 subtitle: "Un solo paso para empezar a dominar tus finanzas personales",
                 bodyHtml: buildConfirmBody("{{ .Token }}"),
                 ctaLabel: "Confirmar mi correo",
                 ctaUrl: "{{ .ConfirmationURL }}",
                 footerNote:
-                    "Si no creaste una cuenta en Lumio Finance, simplemente ignora este correo.",
+                    "Si no creaste una cuenta en Kolqi, simplemente ignora este correo.",
             })
 
             return {
@@ -900,10 +900,10 @@ export function renderEmailTemplate(
                 headline: "Tu suscripción Premium está activa",
                 subtitle: "Gracias por llevar tus finanzas al siguiente nivel",
                 bodyHtml,
-                ctaLabel: "Abrir Lumio Finance Premium",
+                ctaLabel: "Abrir Kolqi Premium",
                 ctaUrl: `${brand.siteUrl}/dashboard`,
                 footerNote:
-                    "Gracias por confiar en Lumio Finance para organizar y hacer crecer tu patrimonio.",
+                    "Gracias por confiar en Kolqi para organizar y hacer crecer tu patrimonio.",
             })
 
             return {

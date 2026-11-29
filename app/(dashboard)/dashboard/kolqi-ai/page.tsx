@@ -48,7 +48,7 @@ const SUGGESTION_PILLS = [
     "Siempre que gaste en Starbucks, ponlo en Comida y bebidas",
 ]
 
-function LumioAiContent() {
+function KolqiAiContent() {
     const searchParams = useSearchParams()
     const queryClient = useQueryClient()
     const { profile } = useUser()
@@ -237,7 +237,7 @@ function LumioAiContent() {
                     <div className="h-9 w-9 rounded-full bg-primary/14 text-primary flex items-center justify-center">
                         <Sparkles className="h-4.5 w-4.5" />
                     </div>
-                    <h1 className="text-lg font-black text-foreground">Lumio AI</h1>
+                    <h1 className="text-lg font-black text-foreground">Kolqi AI</h1>
                 </div>
 
                 <Link
@@ -389,17 +389,17 @@ function LumioAiContent() {
                     </button>
                 </form>
                 <p className="text-[11px] text-center text-muted-foreground mt-2">
-                    Lumio AI puede cometer errores. Revisa la información importante.
+                    Kolqi AI puede cometer errores. Revisa la información importante.
                 </p>
             </div>
         </div>
     )
 }
 
-export default function LumioAiPage() {
+export default function KolqiAiPage() {
     return (
         <Suspense fallback={<div className="h-96 rounded-[2rem] bg-card animate-pulse" />}>
-            <LumioAiContent />
+            <KolqiAiContent />
         </Suspense>
     )
 }

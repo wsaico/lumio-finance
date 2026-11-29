@@ -275,7 +275,7 @@ export default function LoginScreen() {
             </View>
 
             <PremiumButton
-              title="Entrar a Lumio"
+              title="Entrar a Kolqi"
               onPress={handleLogin}
               loading={loading}
               icon={<ArrowRight size={17} color="#FFFFFF" />}

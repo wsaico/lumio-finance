@@ -360,7 +360,7 @@ export function EmailProviderPanel({
                     <Input
                         value={fromName}
                         onChange={(e) => setFromName(e.target.value)}
-                        placeholder="Lumio Finance"
+                        placeholder="Kolqi"
                         className="h-10 rounded-xl text-xs"
                     />
                 </div>
@@ -546,7 +546,7 @@ export function EmailProviderPanel({
                     <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
                     <div className="space-y-0.5 leading-relaxed">
                         <p className="font-bold">
-                            Modo respaldo local activo (.lumio-email-settings.json)
+                            Modo respaldo local activo (.kolqi-email-settings.json)
                         </p>
                         <p className="text-[11px] opacity-90">
                             Para persistir cambios en producción (Vercel) con
@@ -609,7 +609,7 @@ export function EmailProviderPanel({
                                 },
                                 {
                                     label: "Sender Name",
-                                    value: fromName || "Lumio Finance",
+                                    value: fromName || "Kolqi",
                                 },
                             ].map((item) => (
                                 <div

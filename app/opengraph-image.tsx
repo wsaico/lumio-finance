@@ -35,7 +35,7 @@ export default function OpenGraphImage() {
                     >
                         L
                     </div>
-                    <span style={{ fontSize: "28px", fontWeight: 800 }}>Lumio Finance</span>
+                    <span style={{ fontSize: "28px", fontWeight: 800 }}>Kolqi</span>
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: "18px", maxWidth: "900px" }}>

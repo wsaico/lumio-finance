@@ -5,7 +5,7 @@ import { LandingPage } from "@/components/landing/landing-page"
 
 export async function generateMetadata(): Promise<Metadata> {
     const { settings } = await getSystemBrandingAndPlans()
-    const appName = settings.app_name || "Lumio Finance"
+    const appName = settings.app_name || "Kolqi"
     const title = `${appName} — Control de Finanzas Personales, Tarjetas, Presupuestos y Metas`
     const description =
         "Organiza cuentas, tarjetas de crédito, presupuestos, préstamos y metas de ahorro en un solo lugar. Empieza con 15 días Premium gratis y conserva el Plan Básico gratis de por vida."
@@ -40,7 +40,7 @@ export default async function HomePage() {
     const softwareJsonLd = {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        name: settings.app_name || "Lumio Finance",
+        name: settings.app_name || "Kolqi",
         applicationCategory: "FinanceApplication",
         operatingSystem: "Web, Android, iOS",
         url: process.env.NEXT_PUBLIC_SITE_URL || "https://lumio.esaico.com",

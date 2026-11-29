@@ -40,42 +40,42 @@ const TEMPLATE_CONFIG = [
         id: "OTP_VERIFICATION",
         subjectKey: "mailer_subjects_magic_link",
         contentKey: "mailer_templates_magic_link_content",
-        subject: "{{ .Token }} es tu código de verificación — Lumio Finance",
+        subject: "{{ .Token }} es tu código de verificación — Kolqi",
     },
     {
         file: "confirmation.html",
         id: "CONFIRM_SIGNUP",
         subjectKey: "mailer_subjects_confirmation",
         contentKey: "mailer_templates_confirmation_content",
-        subject: "Confirma tu cuenta ({{ .Token }}) — Lumio Finance",
+        subject: "Confirma tu cuenta ({{ .Token }}) — Kolqi",
     },
     {
         file: "recovery.html",
         id: "PASSWORD_RECOVERY",
         subjectKey: "mailer_subjects_recovery",
         contentKey: "mailer_templates_recovery_content",
-        subject: "Restablece tu contraseña — Lumio Finance",
+        subject: "Restablece tu contraseña — Kolqi",
     },
     {
         file: "email_change.html",
         id: "EMAIL_CHANGE",
         subjectKey: "mailer_subjects_email_change",
         contentKey: "mailer_templates_email_change_content",
-        subject: "Confirma tu cambio de correo — Lumio Finance",
+        subject: "Confirma tu cambio de correo — Kolqi",
     },
     {
         file: "invite.html",
         id: "INVITE_USER",
         subjectKey: "mailer_subjects_invite",
         contentKey: "mailer_templates_invite_content",
-        subject: "Has sido invitado a Lumio Finance",
+        subject: "Has sido invitado a Kolqi",
     },
     {
         file: "reauthentication.html",
         id: "REAUTHENTICATION",
         subjectKey: "mailer_subjects_reauthentication",
         contentKey: "mailer_templates_reauthentication_content",
-        subject: "{{ .Token }} es tu código de seguridad — Lumio Finance",
+        subject: "{{ .Token }} es tu código de seguridad — Kolqi",
     },
 ]
 
@@ -156,7 +156,7 @@ async function main() {
         smtpAdminEmail =
             process.env.SUPABASE_SMTP_ADMIN_EMAIL?.trim() || "no-reply@esaico.com"
         const smtpSenderName =
-            process.env.SUPABASE_SMTP_SENDER_NAME?.trim() || "Lumio Finance"
+            process.env.SUPABASE_SMTP_SENDER_NAME?.trim() || "Kolqi"
 
         if (!smtpUser || !smtpPass) {
             console.error(

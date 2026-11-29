@@ -13,8 +13,8 @@ export default async function AuthLayout({
     const { settings } = await getSystemBrandingAndPlans(supabase)
 
     const brandColor = resolveBrand(settings.primary_color)
-    const appName = settings.app_name || "Lumio Finance"
-    const shortBrand = appName.split(" ")[0] || "Lumio"
+    const appName = settings.app_name || "Kolqi"
+    const shortBrand = appName.split(" ")[0] || "Kolqi"
 
     return (
         <div

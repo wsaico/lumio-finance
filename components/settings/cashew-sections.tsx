@@ -251,7 +251,7 @@ export function GeneralSettingsSection({
                         ) : (
                             <div className="flex items-center justify-center sm:justify-start gap-2">
                                 <h3 className="text-lg font-black text-foreground truncate">
-                                    {profile?.full_name || "Usuario Lumio"}
+                                    {profile?.full_name || "Usuario Kolqi"}
                                 </h3>
                                 <button
                                     type="button"
@@ -353,7 +353,7 @@ export function GeneralSettingsSection({
                                         variant="secondary"
                                         onClick={(e) => {
                                             e.stopPropagation()
-                                            window.dispatchEvent(new CustomEvent("lumio:lock-pin"))
+                                            window.dispatchEvent(new CustomEvent("kolqi:lock-pin"))
                                         }}
                                         className="h-7 rounded-lg text-[11px] font-bold"
                                     >
@@ -460,7 +460,7 @@ export function GeneralSettingsSection({
                     <DialogHeader>
                         <DialogTitle className="font-black">Configurar PIN de 4 dígitos</DialogTitle>
                         <DialogDescription className="text-xs">
-                            Se solicitará al abrir Lumio en este dispositivo.
+                            Se solicitará al abrir Kolqi en este dispositivo.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-3 py-2">
@@ -485,7 +485,7 @@ export function GeneralSettingsSection({
                                 store.setPinCode(pinInput)
                                 store.setPinLockEnabled(true)
                                 if (typeof window !== "undefined") {
-                                    window.sessionStorage.setItem("lumio_pin_unlocked", "true")
+                                    window.sessionStorage.setItem("kolqi_pin_unlocked", "true")
                                 }
                                 setPinModalOpen(false)
                                 toast.success("PIN de bloqueo guardado")
@@ -1109,7 +1109,7 @@ export function DataSettingsSection() {
         const href = URL.createObjectURL(blob)
         const a = document.createElement("a")
         a.href = href
-        a.download = "Lumio-Plantilla-Importacion.csv"
+        a.download = "Kolqi-Plantilla-Importacion.csv"
         document.body.appendChild(a)
         a.click()
         a.remove()
@@ -1238,7 +1238,7 @@ export function DataSettingsSection() {
                         onClick={() =>
                             downloadFromApi(
                                 `/api/reports/export?format=csv&period=all&currency=${store.currencyCode}`,
-                                `Lumio-Movimientos-${new Date().toISOString().slice(0, 10)}.csv`
+                                `Kolqi-Movimientos-${new Date().toISOString().slice(0, 10)}.csv`
                             )
                         }
                     />
@@ -1250,7 +1250,7 @@ export function DataSettingsSection() {
                         onClick={() =>
                             downloadFromApi(
                                 `/api/reports/export?format=excel&period=all&currency=${store.currencyCode}`,
-                                `Lumio-Reporte-${new Date().toISOString().slice(0, 10)}.xlsx`
+                                `Kolqi-Reporte-${new Date().toISOString().slice(0, 10)}.xlsx`
                             )
                         }
                     />
@@ -1301,7 +1301,7 @@ export function DataSettingsSection() {
                         onClick={() =>
                             downloadFromApi(
                                 "/api/settings/backup",
-                                `Lumio-Backup-${new Date().toISOString().slice(0, 10)}.json`
+                                `Kolqi-Backup-${new Date().toISOString().slice(0, 10)}.json`
                             )
                         }
                     />
@@ -1320,7 +1320,7 @@ export function DataSettingsSection() {
                             driveStatus.connected
                                 ? "Cuenta conectada para guardar respaldos en tu nube"
                                 : driveStatus.oauthConfigured
-                                  ? "Conecta tu cuenta para guardar respaldos en Lumio/Backups"
+                                  ? "Conecta tu cuenta para guardar respaldos en Kolqi/Backups"
                                   : "Configura GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET para sincronizar"
                         }
                         action={
@@ -1487,7 +1487,7 @@ export function AboutSettingsSection() {
                             title="Bienvenida y asistente inicial"
                             description="Vuelve a abrir la configuración de inicio rápido"
                             onClick={() => {
-                                window.dispatchEvent(new CustomEvent("lumio:open-welcome-wizard"))
+                                window.dispatchEvent(new CustomEvent("kolqi:open-welcome-wizard"))
                             }}
                         />
                         <SettingsRow
@@ -1496,7 +1496,7 @@ export function AboutSettingsSection() {
                             title="Recorrido guiado por la aplicación"
                             description="Repasa los 5 puntos clave para aprovechar el sistema"
                             onClick={() => {
-                                window.dispatchEvent(new CustomEvent("lumio:start-tour"))
+                                window.dispatchEvent(new CustomEvent("kolqi:start-tour"))
                             }}
                         />
                         <SettingsRow

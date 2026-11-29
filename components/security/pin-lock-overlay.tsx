@@ -23,7 +23,7 @@ export function PinLockOverlay() {
         }
         const unlocked =
             typeof window !== "undefined" &&
-            window.sessionStorage.getItem("lumio_pin_unlocked") === "true"
+            window.sessionStorage.getItem("kolqi_pin_unlocked") === "true"
         if (!unlocked) {
             setLocked(true)
         }
@@ -33,14 +33,14 @@ export function PinLockOverlay() {
         const onLock = () => {
             if (pinLockEnabled && pinCode.length === 4) {
                 if (typeof window !== "undefined") {
-                    window.sessionStorage.removeItem("lumio_pin_unlocked")
+                    window.sessionStorage.removeItem("kolqi_pin_unlocked")
                 }
                 setEntered("")
                 setLocked(true)
             }
         }
-        window.addEventListener("lumio:lock-pin", onLock)
-        return () => window.removeEventListener("lumio:lock-pin", onLock)
+        window.addEventListener("kolqi:lock-pin", onLock)
+        return () => window.removeEventListener("kolqi:lock-pin", onLock)
     }, [pinLockEnabled, pinCode])
 
     if (!locked) return null
@@ -55,7 +55,7 @@ export function PinLockOverlay() {
             if (next === pinCode) {
                 triggerHaptic([12, 30, 15])
                 if (typeof window !== "undefined") {
-                    window.sessionStorage.setItem("lumio_pin_unlocked", "true")
+                    window.sessionStorage.setItem("kolqi_pin_unlocked", "true")
                 }
                 setLocked(false)
                 setEntered("")

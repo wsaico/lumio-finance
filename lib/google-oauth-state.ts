@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 
-const DEFAULT_MOBILE_REDIRECT = 'lumio://google-drive-callback';
+const DEFAULT_MOBILE_REDIRECT = 'kolqi://google-drive-callback';
 const STATE_TTL_MS = 15 * 60 * 1000;
 
 export interface GoogleOAuthStatePayload {
@@ -32,7 +32,7 @@ export function sanitizeMobileRedirectUri(candidate?: string | null): string {
   const trimmed = candidate?.trim();
   if (!trimmed) return DEFAULT_MOBILE_REDIRECT;
   if (
-    trimmed.startsWith('lumio://') ||
+    trimmed.startsWith('kolqi://') ||
     trimmed.startsWith('exp://') ||
     trimmed.startsWith('http://localhost:') ||
     trimmed.startsWith('http://127.0.0.1:')

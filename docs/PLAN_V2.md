@@ -1,4 +1,4 @@
-# Lumio: plan v2 (web y app nativa)
+# Kolqi: plan v2 (web y app nativa)
 
 Fuente: tus capturas y observaciones, más una revisión del código y de la base (solo lectura). No se ha cambiado código.
 
@@ -38,13 +38,13 @@ Recomendación: **un solo motor de presupuesto**.
 - **Barra fija** sobre las pestañas (app y web móvil): micrófono "Dicta un gasto", teclado, escanear y chat.
 - **Chat "¿Qué pasó con tu dinero?"**: varios movimientos en un mensaje, lista para revisar, editar cada uno y confirmar todos. Hoy solo entiende uno.
 - **Chat que hace cosas**: crear presupuesto, recordatorio, meta, cuenta y regla, siempre con tarjeta de confirmación. Hoy solo registra movimientos y reglas; por eso "crear presupuesto" no hace nada.
-- **Accesos de Lumio AI en Inicio**: hoy llevan a la lista del módulo. Deben abrir directamente el formulario.
+- **Accesos de Kolqi AI en Inicio**: hoy llevan a la lista del módulo. Deben abrir directamente el formulario.
 - **Crear recordatorio**: abrir el registro con "Próximamente" ya elegido (la web ignora ese parámetro).
 
 ## 3. Diseño: propio y coherente
 
 - Tomar de la referencia la **estructura** (cabecera de color, tarjetas por moneda, barra de captura), no su aspecto.
-- Identidad Lumio: violeta, tipografía Outfit, sin mascota copiada. Los mismos colores, radios e iconos en web y app.
+- Identidad Kolqi: violeta, tipografía Outfit, sin mascota copiada. Los mismos colores, radios e iconos en web y app.
 - Un solo buscador por pantalla (en Movimientos hoy hay icono y barra).
 - **Ayuda "?"** en cada módulo: texto corto y un espacio para el video.
 - App nativa: listas virtualizadas, transiciones y vibración, no una web envuelta.

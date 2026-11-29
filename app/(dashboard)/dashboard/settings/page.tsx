@@ -50,7 +50,7 @@ function SettingsContent() {
         { id: "data", title: SECTIONS.data.title, subtitle: SECTIONS.data.description, icon: Download },
         {
             id: "about",
-            title: SECTIONS.about.title.replace("Lumio", branding.appName.split(" ")[0] || "Lumio"),
+            title: SECTIONS.about.title.replace("Kolqi", branding.appName.split(" ")[0] || "Kolqi"),
             subtitle: SECTIONS.about.description,
             icon: Info,
         },

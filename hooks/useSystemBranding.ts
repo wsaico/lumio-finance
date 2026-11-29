@@ -18,7 +18,7 @@ export interface SystemBranding {
 }
 
 const DEFAULT_BRANDING: SystemBranding = {
-    appName: "Lumio Finance",
+    appName: "Kolqi",
     tagline: "Claridad financiera para tu día a día",
     logoLightUrl: "/icons/icon-light.png",
     logoDarkUrl: "/icons/icon-dark.png",

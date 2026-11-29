@@ -16,7 +16,7 @@ export function CaptureBar() {
     const scanEnabled = useSettingsStore((s) => s.enableAIReceiptScanning)
 
     // En las pantallas de registro y chat estorbaría
-    if (pathname.startsWith("/dashboard/transactions/") || pathname.startsWith("/dashboard/lumio-ai")) {
+    if (pathname.startsWith("/dashboard/transactions/") || pathname.startsWith("/dashboard/kolqi-ai")) {
         return null
     }
 
@@ -54,7 +54,7 @@ export function CaptureBar() {
                         Escanear
                     </button>
                 )}
-                <Link href="/dashboard/lumio-ai" className={item}>
+                <Link href="/dashboard/kolqi-ai" className={item}>
                     <MessageCircle className="h-5 w-5 text-foreground" />
                     Chat
                 </Link>

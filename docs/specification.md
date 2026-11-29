@@ -1,4 +1,4 @@
-# LUMIO - PERSONAL FINANCE WEBAPP
+# KOLQI - PERSONAL FINANCE WEBAPP
 ## COMPLETE AI DEVELOPMENT SPECIFICATION
 
 ---
@@ -6,7 +6,7 @@
 ## PROJECT IDENTITY
 
 ```yaml
-application_name: "Lumio"
+application_name: "Kolqi"
 tagline: "by wsaico personal finance"
 company: "wsaico"
 website: "https://wsaico.com"
@@ -1175,7 +1175,7 @@ rules:
 ```json
 // package.json
 {
-  "name": "lumio",
+  "name": "kolqi",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -2140,7 +2140,7 @@ code_review_checklist:
   - "Are animations smooth?"
 
 remember:
-  - "Lumio is a PREMIUM product - quality over speed"
+  - "Kolqi is a PREMIUM product - quality over speed"
   - "Every component is reusable"
   - "Every API call is optimized"
   - "Every page is accessible"
@@ -2154,4 +2154,4 @@ remember:
 
 **END OF SPECIFICATION**
 
-This document provides complete, AI-readable instructions for building Lumio with NO duplication, professional design, optimal performance, and complete scalability using Supabase and Vercel.
+This document provides complete, AI-readable instructions for building Kolqi with NO duplication, professional design, optimal performance, and complete scalability using Supabase and Vercel.

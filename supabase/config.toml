@@ -218,31 +218,31 @@ otp_expiry = 600
 # user = "env(BREVO_SMTP_USER)"
 # pass = "env(BREVO_SMTP_PASS)"
 # admin_email = "no-reply@esaico.com"
-# sender_name = "Lumio Finance"
+# sender_name = "Kolqi"
 
-# Premium Lumio Finance Auth email templates
+# Premium Kolqi Auth email templates
 [auth.email.template.magic_link]
-subject = "{{ .Token }} es tu código de verificación — Lumio Finance"
+subject = "{{ .Token }} es tu código de verificación — Kolqi"
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.email.template.confirmation]
-subject = "Confirma tu cuenta ({{ .Token }}) — Lumio Finance"
+subject = "Confirma tu cuenta ({{ .Token }}) — Kolqi"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Restablece tu contraseña — Lumio Finance"
+subject = "Restablece tu contraseña — Kolqi"
 content_path = "./supabase/templates/recovery.html"
 
 [auth.email.template.email_change]
-subject = "Confirma tu cambio de correo — Lumio Finance"
+subject = "Confirma tu cambio de correo — Kolqi"
 content_path = "./supabase/templates/email_change.html"
 
 [auth.email.template.invite]
-subject = "Has sido invitado a Lumio Finance"
+subject = "Has sido invitado a Kolqi"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.reauthentication]
-subject = "{{ .Token }} es tu código de seguridad — Lumio Finance"
+subject = "{{ .Token }} es tu código de seguridad — Kolqi"
 content_path = "./supabase/templates/reauthentication.html"
 
 # Uncomment to customize notification email template

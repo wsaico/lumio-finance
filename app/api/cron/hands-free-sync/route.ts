@@ -129,7 +129,7 @@ export async function GET(req: Request) {
                         user_id: userId,
                         type: "INFO",
                         title: "Resumen diario · Modo Manos Libres",
-                        message: `Hoy Lumio registró automáticamente ${userCount} ${userCount === 1 ? "movimiento" : "movimientos"} desde tu correo (S/ ${userTotalPen.toFixed(2)}).`,
+                        message: `Hoy Kolqi registró automáticamente ${userCount} ${userCount === 1 ? "movimiento" : "movimientos"} desde tu correo (S/ ${userTotalPen.toFixed(2)}).`,
                         data: {
                             module: "transactions",
                             actionUrl: "/dashboard/transactions",

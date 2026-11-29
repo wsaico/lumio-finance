@@ -6,9 +6,9 @@ import { useTransactionFilters } from "@/hooks/useTransactionFilters"
 import { useSettingsStore } from "@/hooks/useSettingsStore"
 
 const USER_SCOPED_LOCAL_KEYS = [
-    "lumio_onboarding_seen",
-    "lumio_recent_categories",
-    "lumio_tour_completed",
+    "kolqi_onboarding_seen",
+    "kolqi_recent_categories",
+    "kolqi_tour_completed",
 ]
 
 /**
@@ -35,7 +35,7 @@ export async function performSafeSignOut(
     if (typeof window !== "undefined") {
         try {
             USER_SCOPED_LOCAL_KEYS.forEach((k) => window.localStorage.removeItem(k))
-            window.sessionStorage.removeItem("lumio_pin_unlocked")
+            window.sessionStorage.removeItem("kolqi_pin_unlocked")
         } catch {
             // ignore
         }

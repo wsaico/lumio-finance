@@ -78,7 +78,7 @@ interface LocalFallbackStore {
 
 export const DEFAULT_SYSTEM_SETTINGS: SystemBrandingSettings = {
     id: "global",
-    app_name: "Lumio Finance",
+    app_name: "Kolqi",
     tagline: "Claridad financiera para tu día a día",
     logo_light_url: "/icons/icon-light.png",
     logo_dark_url: "/icons/icon-dark.png",
@@ -95,7 +95,7 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemBrandingSettings = {
     updated_at: new Date().toISOString(),
 }
 
-const CACHE_FILE = path.join(process.cwd(), ".lumio-saas-state.json")
+const CACHE_FILE = path.join(process.cwd(), ".kolqi-saas-state.json")
 
 let memoryCache: LocalFallbackStore | null = null
 

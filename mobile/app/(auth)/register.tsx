@@ -228,7 +228,7 @@ export default function RegisterScreen() {
 
       showAppToast.success({
         title: 'Cuenta verificada con éxito',
-        description: 'Bienvenido a Lumio Finance. Tus 15 días de prueba están activos.',
+        description: 'Bienvenido a Kolqi. Tus 15 días de prueba están activos.',
       });
     } catch (err: any) {
       showAppToast.error({
@@ -303,7 +303,7 @@ export default function RegisterScreen() {
                   Crear cuenta
                 </Text>
                 <Text style={{ color: theme.textSecondary, fontFamily: theme.font('400'), fontSize: theme.sp(13.5) }}>
-                  Verificaremos tu correo con un código de 6 dígitos conectado al sistema principal de Lumio.
+                  Verificaremos tu correo con un código de 6 dígitos conectado al sistema principal de Kolqi.
                 </Text>
               </View>
 

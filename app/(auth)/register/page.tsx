@@ -267,7 +267,7 @@ export default function RegisterPage() {
 
             showAppToast.success({
                 title: "Correo verificado con éxito",
-                description: "Bienvenido a Lumio Finance. Tus 15 días de prueba están activos.",
+                description: "Bienvenido a Kolqi. Tus 15 días de prueba están activos.",
             })
 
             router.push("/dashboard")

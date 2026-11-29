@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
-const QUEUE_KEY = 'lumio-offline-tx-queue-v1';
+const QUEUE_KEY = 'kolqi-offline-tx-queue-v1';
 
 export interface OfflineTxItem {
   id: string;
@@ -32,7 +32,7 @@ export function subscribeOfflineQueue(cb: () => void): () => void {
 
 export function generateClientRequestId(): string {
   const rand = Math.random().toString(36).slice(2, 10);
-  return `lumio-${Date.now().toString(36)}-${rand}`;
+  return `kolqi-${Date.now().toString(36)}-${rand}`;
 }
 
 async function readRaw(): Promise<string | null> {

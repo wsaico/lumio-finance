@@ -44,7 +44,7 @@ export async function getUserEntitlementsServer(
                 full_name:
                     meta.full_name ||
                     meta.name ||
-                    (user.email ? user.email.split("@")[0] : "Usuario Lumio"),
+                    (user.email ? user.email.split("@")[0] : "Usuario Kolqi"),
                 avatar_url: meta.avatar_url || null,
                 default_currency: meta.currency || "PEN",
                 base_currency: meta.currency || "PEN",

@@ -206,7 +206,7 @@ export const useSettingsStore = create<SettingsState>()(
                 }),
         }),
         {
-            name: "lumio-settings-storage",
+            name: "kolqi-settings-storage",
             storage: createJSONStorage(() => localStorage),
         }
     )

@@ -1,7 +1,7 @@
 /** Abre una autorización (Google o Microsoft) y resuelve cuando la ventana avisa o se cierra. */
 export function openAuthPopup(authUrl: string, successMessage: string): Promise<boolean> {
     return new Promise((resolve) => {
-        const popup = window.open(authUrl, "lumio_oauth", "width=520,height=680")
+        const popup = window.open(authUrl, "kolqi_oauth", "width=520,height=680")
         if (!popup) return resolve(false)
         const finish = (ok: boolean) => {
             window.removeEventListener("message", onMessage)

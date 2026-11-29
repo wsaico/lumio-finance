@@ -145,7 +145,7 @@ export default function WelcomeScreen() {
             <View style={styles.brandBadge}>
               <Sparkles size={14} color="#FF5000" />
               <Text style={[styles.brandText, { fontFamily: theme.font('800') }]}>
-                LUMIO FINANCE
+                KOLQI
               </Text>
             </View>
 

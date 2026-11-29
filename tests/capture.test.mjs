@@ -74,7 +74,7 @@ test("cron cerrado sin secreto", () => {
 test("state de Google: web sin deep link, móvil con él", () => {
     process.env.GOOGLE_OAUTH_STATE_SECRET = "test-secret"
     assert.equal(verifyGoogleOAuthState(signGoogleOAuthState({ userId: "u" })).redirectUri, undefined)
-    const mobile = signGoogleOAuthState({ userId: "u", redirectUri: "lumio://google-drive-callback" })
-    assert.equal(verifyGoogleOAuthState(mobile).redirectUri, "lumio://google-drive-callback")
+    const mobile = signGoogleOAuthState({ userId: "u", redirectUri: "kolqi://google-drive-callback" })
+    assert.equal(verifyGoogleOAuthState(mobile).redirectUri, "kolqi://google-drive-callback")
     assert.equal(verifyGoogleOAuthState(mobile + "x"), null)
 })

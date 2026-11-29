@@ -25,13 +25,13 @@ function mix(hex: string, target: number, amount: number) {
 /** Degradado y onda salen del mismo color: suaves y sin contrastes que chirríen. */
 const tones = (base: string): CardColors => ({ base, deep: mix(base, 0, 0.36), wave: mix(base, 255, 0.16) })
 
-// El azul con naranja es la identidad elegida para Lumio y BCP: única excepción
-const LUMIO: CardColors = { base: "#0032A8", deep: "#001D63", wave: "#FF5000" }
+// El azul con naranja es la identidad elegida para Kolqi y BCP: única excepción
+const KOLQI: CardColors = { base: "#0032A8", deep: "#001D63", wave: "#FF5000" }
 
 const BRANDS: [RegExp, CardColors][] = [
     [/\byape\b/, tones("#7B2A8C")],
     [/\bplin\b/, tones("#00997A")],
-    [/\bbcp\b|credito del peru/, LUMIO],
+    [/\bbcp\b|credito del peru/, KOLQI],
     [/interbank/, tones("#008A3A")],
     [/\bbbva\b|continental/, tones("#0A5AA8")],
     [/scotia/, tones("#C81B24")],
@@ -74,7 +74,7 @@ export function resolveCardColors(account: {
     if (color && /^#[0-9a-f]{6}$/.test(color) && !["#0ea5e9", "#7c3aed", "#5b35d5", "#002a8d", "#0032a8"].includes(color)) {
         return tones(readable(color))
     }
-    return LUMIO
+    return KOLQI
 }
 
 export interface RingAccount {

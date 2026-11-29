@@ -19,7 +19,7 @@ const ROUTES: [string, HelpModule][] = [
     ["/dashboard/reports", "reports"],
     ["/dashboard/pending", "pending"],
     ["/dashboard/memory", "memory"],
-    ["/dashboard/lumio-ai", "chat"],
+    ["/dashboard/kolqi-ai", "chat"],
     ["/dashboard/settings/exchange-rates", "rates"],
     ["/dashboard/settings", "settings"],
 ]

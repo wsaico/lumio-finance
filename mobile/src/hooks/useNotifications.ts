@@ -129,7 +129,7 @@ export function useNotifications() {
 
     activeSubscribers += 1;
     if (!sharedChannel) {
-      const uniqueName = `lumio-notif-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const uniqueName = `kolqi-notif-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       try {
         sharedChannel = supabase
           .channel(uniqueName)

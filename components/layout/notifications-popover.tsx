@@ -74,13 +74,13 @@ export function NotificationsPopover() {
         async (force = false) => {
             try {
                 if (!force && typeof window !== "undefined") {
-                    const last = Number(sessionStorage.getItem("lumio_notif_last_sync") || 0)
+                    const last = Number(sessionStorage.getItem("kolqi_notif_last_sync") || 0)
                     if (Date.now() - last < SYNC_COOLDOWN_MS) return
                 }
                 setIsSyncing(true)
                 await fetch("/api/notifications/sync", { method: "POST" })
                 if (typeof window !== "undefined") {
-                    sessionStorage.setItem("lumio_notif_last_sync", String(Date.now()))
+                    sessionStorage.setItem("kolqi_notif_last_sync", String(Date.now()))
                 }
                 await fetchNotifications()
             } catch {

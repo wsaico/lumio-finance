@@ -105,7 +105,7 @@ export default function CleverCategoriesPage() {
 
                 <div className="flex items-center gap-2 shrink-0">
                     <Link
-                        href="/dashboard/lumio-ai"
+                        href="/dashboard/kolqi-ai"
                         className="h-9 w-9 rounded-full bg-white text-foreground flex items-center justify-center shadow-xs"
                     >
                         <HelpCircle className="h-4 w-4" />
@@ -159,7 +159,7 @@ export default function CleverCategoriesPage() {
                             <span className="text-primary ml-1">{customCategories.length}</span>
                         </p>
                         <p className="text-[11px] text-muted-foreground mt-0.5">
-                            Las que creaste tú. Lumio también puede crearlas desde el chat.
+                            Las que creaste tú. Kolqi también puede crearlas desde el chat.
                         </p>
                     </div>
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = "lumio-pwa-v1";
+const CACHE_NAME = "kolqi-pwa-v1";
 const STATIC_ASSETS = [
   "/manifest.webmanifest",
   "/icons/icon-192x192.png",

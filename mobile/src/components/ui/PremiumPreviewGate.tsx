@@ -48,7 +48,7 @@ export function PremiumPreviewGate({
                 { color: theme.textSecondary, fontFamily: theme.font('500'), fontSize: theme.sp(11) },
               ]}
             >
-              Activa Lumio Premium para crear, editar y sincronizar cambios.
+              Activa Kolqi Premium para crear, editar y sincronizar cambios.
             </Text>
           </View>
           <PremiumButton

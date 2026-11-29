@@ -132,7 +132,7 @@ export function PremiumPreviewGate({
                         </p>
                         <p className="text-xs text-muted-foreground leading-relaxed">
                             {summary ||
-                                "Activa Lumio Premium desde S/. 10 al mes (o pago único de por vida S/. 169) para crear, editar y exportar aquí."}
+                                "Activa Kolqi Premium desde S/. 10 al mes (o pago único de por vida S/. 169) para crear, editar y exportar aquí."}
                         </p>
                     </div>
                 </div>

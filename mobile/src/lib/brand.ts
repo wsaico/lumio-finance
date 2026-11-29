@@ -30,7 +30,7 @@ export function resolveBrand(color?: string | null): string {
 }
 
 export const ACCENT_COLORS = [
-    { name: "Azul Lumio", value: BRAND_BLUE },
+    { name: "Azul Kolqi", value: BRAND_BLUE },
     { name: "Violeta", value: "#6D3AE0" },
     { name: "Índigo", value: "#6366F1" },
     { name: "Azul cielo", value: "#0EA5E9" },

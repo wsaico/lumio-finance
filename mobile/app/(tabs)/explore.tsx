@@ -42,7 +42,7 @@ export default function ExploreScreen() {
   const planBadge = isTrial
     ? `Prueba · ${trialDaysRemaining}d restantes`
     : isPremium
-      ? entitlements?.planName || 'Lumio Premium'
+      ? entitlements?.planName || 'Kolqi Premium'
       : 'Plan Básico';
 
   const sections: { title: string; items: HubModule[] }[] = [
@@ -99,7 +99,7 @@ export default function ExploreScreen() {
             )}
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={{ color: '#FFFFFF', fontFamily: theme.font('800'), fontSize: theme.sp(19) }}>
-                {profile?.full_name || 'Usuario Lumio'}
+                {profile?.full_name || 'Usuario Kolqi'}
               </Text>
               <Text numberOfLines={1} style={{ color: 'rgba(255,255,255,0.75)', fontFamily: theme.font('500'), fontSize: theme.sp(12) }}>
                 {profile?.email || ''}

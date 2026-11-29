@@ -63,7 +63,7 @@ export function PWAProvider({ children }: { children: React.ReactNode }) {
         setIsIOS(iosDevice)
 
         // Check dismissal persistence (7 days)
-        const dismissedAt = localStorage.getItem("lumio-pwa-dismissed")
+        const dismissedAt = localStorage.getItem("kolqi-pwa-dismissed")
         if (dismissedAt) {
             const elapsed = Date.now() - Number(dismissedAt)
             setBannerDismissed(elapsed < 1000 * 60 * 60 * 24 * 7)
@@ -105,7 +105,7 @@ export function PWAProvider({ children }: { children: React.ReactNode }) {
     const dismissBanner = useCallback(() => {
         setBannerDismissed(true)
         try {
-            localStorage.setItem("lumio-pwa-dismissed", String(Date.now()))
+            localStorage.setItem("kolqi-pwa-dismissed", String(Date.now()))
         } catch {}
     }, [])
 
@@ -148,7 +148,7 @@ export function PWAInstallBanner({ className }: { className?: string }) {
                     <Smartphone className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                    <p className="font-bold text-foreground truncate">Instala Lumio en tu dispositivo</p>
+                    <p className="font-bold text-foreground truncate">Instala Kolqi en tu dispositivo</p>
                     <p className="text-xs text-muted-foreground truncate">
                         {showIOSHint
                             ? "Toca Compartir y luego «Añadir a pantalla de inicio»"

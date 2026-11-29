@@ -269,7 +269,7 @@ export const useSettingsStore = create<SettingsState>()(
         }),
     }),
     {
-      name: 'lumio-mobile-settings-v1',
+      name: 'kolqi-mobile-settings-v1',
       storage: createJSONStorage(() => safeStorage),
     }
   )

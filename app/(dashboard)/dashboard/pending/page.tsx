@@ -229,15 +229,15 @@ export default function PendingTransactionsPage() {
                                     Nada por aprobar
                                 </h2>
                                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                                    Cuando Lumio detecte un gasto en tu correo, te llegará aquí como una tarjeta para deslizar.
+                                    Cuando Kolqi detecte un gasto en tu correo, te llegará aquí como una tarjeta para deslizar.
                                 </p>
                             </div>
                             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                                 <Link
-                                    href="/dashboard/lumio-ai"
+                                    href="/dashboard/kolqi-ai"
                                     className="px-5 py-2.5 rounded-full bg-card border border-border/80 hover:border-primary/40 text-xs font-extrabold text-foreground shadow-xs"
                                 >
-                                    Hablar con Lumio
+                                    Hablar con Kolqi
                                 </Link>
                                 <Button
                                     type="button"
@@ -358,7 +358,7 @@ export default function PendingTransactionsPage() {
                                 </button>
 
                                 <Link
-                                    href={`/dashboard/lumio-ai?q=${encodeURIComponent(`Siempre que gaste en ${activeCard.vendor}, ponlo en ${activeCard.suggestedCategoryName}`)}`}
+                                    href={`/dashboard/kolqi-ai?q=${encodeURIComponent(`Siempre que gaste en ${activeCard.vendor}, ponlo en ${activeCard.suggestedCategoryName}`)}`}
                                     className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-primary/10 hover:bg-primary/20 text-primary text-[11px] font-extrabold transition-colors"
                                 >
                                     <Sparkles className="h-4 w-4" />
@@ -389,7 +389,7 @@ export default function PendingTransactionsPage() {
                         <div className="flex items-start gap-2.5">
                             <ArrowRight className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                             <p className="text-foreground font-medium leading-relaxed">
-                                Guarda el gasto tal como lo leyó Lumio.
+                                Guarda el gasto tal como lo leyó Kolqi.
                             </p>
                         </div>
 
@@ -410,7 +410,7 @@ export default function PendingTransactionsPage() {
                         <div className="flex items-start gap-2.5">
                             <Sparkles className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                             <p className="text-foreground font-medium leading-relaxed">
-                                Toca el chat de la tarjeta para corregirlo con Lumio, por texto o voz.
+                                Toca el chat de la tarjeta para corregirlo con Kolqi, por texto o voz.
                             </p>
                         </div>
                     </div>

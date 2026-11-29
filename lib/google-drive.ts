@@ -64,8 +64,8 @@ export class GoogleDriveService {
 
     /**
      * Sube un archivo con tipo de documento específico
-     * - TRANSACTION: Lumio/Año/Mes/Transacciones/
-     * - PETTY_CASH: Lumio/Año/Mes/[CódigoFondo]/
+     * - TRANSACTION: Kolqi/Año/Mes/Transacciones/
+     * - PETTY_CASH: Kolqi/Año/Mes/[CódigoFondo]/
      */
     async uploadFileWithType(
         file: File | Blob,
@@ -73,7 +73,7 @@ export class GoogleDriveService {
         documentType: 'TRANSACTION' | 'PETTY_CASH',
         fundCode?: string
     ): Promise<{ id: string; viewLink: string }> {
-        const rootId = await this.getOrCreateFolder('Lumio');
+        const rootId = await this.getOrCreateFolder('Kolqi');
         const monthNames = [
             'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
             'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
@@ -84,7 +84,7 @@ export class GoogleDriveService {
         let targetFolderId: string;
 
         if (documentType === 'PETTY_CASH') {
-            // Caja Chica: Lumio/Caja-Chica/Año/Mes/[CódigoFondo]
+            // Caja Chica: Kolqi/Caja-Chica/Año/Mes/[CódigoFondo]
             const pettyCashRootId = await this.getOrCreateFolder('Caja-Chica', rootId);
             const yearId = await this.getOrCreateFolder(currentYear, pettyCashRootId);
             const monthId = await this.getOrCreateFolder(currentMonth, yearId);
@@ -96,7 +96,7 @@ export class GoogleDriveService {
                 targetFolderId = monthId;
             }
         } else {
-            // Transacciones: Lumio/Transacciones/Mes
+            // Transacciones: Kolqi/Transacciones/Mes
             const transactionsRootId = await this.getOrCreateFolder('Transacciones', rootId);
             targetFolderId = await this.getOrCreateFolder(currentMonth, transactionsRootId);
         }
@@ -127,8 +127,8 @@ export class GoogleDriveService {
 
     /**
      * Sube un buffer (ej: PDF convertido) con tipo de documento específico
-     * - TRANSACTION: Lumio/Año/Mes/Transacciones/
-     * - PETTY_CASH: Lumio/Año/Mes/[CódigoFondo]/
+     * - TRANSACTION: Kolqi/Año/Mes/Transacciones/
+     * - PETTY_CASH: Kolqi/Año/Mes/[CódigoFondo]/
      */
     async uploadBufferWithType(
         buffer: Buffer,
@@ -137,7 +137,7 @@ export class GoogleDriveService {
         documentType: 'TRANSACTION' | 'PETTY_CASH',
         fundCode?: string
     ): Promise<{ id: string; viewLink: string }> {
-        const rootId = await this.getOrCreateFolder('Lumio');
+        const rootId = await this.getOrCreateFolder('Kolqi');
         const monthNames = [
             'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
             'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
