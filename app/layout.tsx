@@ -7,7 +7,7 @@ import { PWAProvider } from "@/components/pwa/pwa-provider";
 import { Toaster } from "sonner";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://lumio.esaico.com"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://kolqi.app"),
   title: {
     default: "Kolqi — Control de Finanzas Personales, Presupuestos y Metas",
     template: "%s | Kolqi",

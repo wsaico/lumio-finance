@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next"
 
 export default function sitemap(): MetadataRoute.Sitemap {
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://lumio.esaico.com"
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://kolqi.app"
     const now = new Date()
 
     return [

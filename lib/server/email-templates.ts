@@ -30,12 +30,13 @@ export function resolveEmailLogoUrl(logoUrl?: string, siteUrl?: string): string 
     ) {
         return candidate
     }
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, "")
-    if (supabaseUrl) {
-        return `${supabaseUrl}/storage/v1/object/public/branding/lumio-icon-white.png`
-    }
-    const cleanSiteUrl = (siteUrl || "https://lumio.esaico.com").trim().replace(/\/+$/, "")
-    return `${cleanSiteUrl}/icons/icon-white.png`
+    // El ícono nuevo vive en el dominio público; un correo no puede cargar imágenes de localhost
+    const cleanSiteUrl = (siteUrl || "").trim().replace(/\/+$/, "")
+    const publicSite =
+        /^https?:\/\//i.test(cleanSiteUrl) && !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(cleanSiteUrl)
+            ? cleanSiteUrl
+            : "https://kolqi.app"
+    return `${publicSite}/icons/icon-white.png`
 }
 
 export interface EmailTemplatePayload {
@@ -405,7 +406,7 @@ export function renderEmailTemplate(
     const siteUrl =
         brandInput?.siteUrl ||
         process.env.NEXT_PUBLIC_SITE_URL ||
-        "https://lumio.esaico.com"
+        "https://kolqi.app"
 
     const brand: EmailBrandContext = {
         appName: brandInput?.appName || "Kolqi",
@@ -427,7 +428,7 @@ export function renderEmailTemplate(
               <p style="margin:0 0 14px 0;">Hola,</p>
               <p style="margin:0 0 6px 0;">Estás a un paso de activar o acceder a tu cuenta en <strong>${brand.appName}</strong>. Ingresa el siguiente código de verificación en la pantalla donde lo solicitaste:</p>
               ${buildOtpSpotlightBlock(tokenVar, color)}
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#EEF3FF;border:1px solid #DDD6FE;border-radius:14px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#EEF3FF;border:1px solid #D9EBFF;border-radius:14px;">
                 <tr>
                   <td style="padding:14px 16px;font-size:12.5px;line-height:1.55;color:#001D63;">
                     <strong>¿Qué incluye tu cuenta?</strong> 15 días de acceso completo a todas las herramientas Premium sin tarjeta de crédito ni cobros automáticos.
@@ -637,7 +638,7 @@ export function renderEmailTemplate(
             const buildInviteBody = () => `
               <p style="margin:0 0 14px 0;">Has recibido una invitación exclusiva para unirte a <strong>${brand.appName}</strong>.</p>
               <p style="margin:0 0 18px 0;">Organiza tus cuentas, tarjetas, presupuestos, metas y reportes financieros desde un solo panel moderno, privado y sin complicaciones.</p>
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 4px 0;background-color:#EEF3FF;border:1px solid #DDD6FE;border-radius:14px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 4px 0;background-color:#EEF3FF;border:1px solid #D9EBFF;border-radius:14px;">
                 <tr>
                   <td style="padding:14px 18px;font-size:13px;line-height:1.6;color:#001D63;">
                     Haz clic en el botón inferior para aceptar tu invitación y configurar tu acceso personal.

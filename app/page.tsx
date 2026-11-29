@@ -43,7 +43,7 @@ export default async function HomePage() {
         name: settings.app_name || "Kolqi",
         applicationCategory: "FinanceApplication",
         operatingSystem: "Web, Android, iOS",
-        url: process.env.NEXT_PUBLIC_SITE_URL || "https://lumio.esaico.com",
+        url: process.env.NEXT_PUBLIC_SITE_URL || "https://kolqi.app",
         author: {
             "@type": "Person",
             name: "Wilber Saico",

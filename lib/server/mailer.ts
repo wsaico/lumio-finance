@@ -86,7 +86,7 @@ export async function sendTransactionalEmail(params: {
         appName: settings.app_name,
         tagline: settings.tagline,
         primaryColor: settings.primary_color,
-        siteUrl: resolved.siteUrl || "https://lumio.esaico.com",
+        siteUrl: resolved.siteUrl || "https://kolqi.app",
         supportEmail: resolved.replyTo || "willysaico@gmail.com",
         logoUrl: settings.logo_white_url,
     })

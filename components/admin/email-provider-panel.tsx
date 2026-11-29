@@ -406,7 +406,7 @@ export function EmailProviderPanel({
                     <Input
                         value={siteUrl}
                         onChange={(e) => setSiteUrl(e.target.value)}
-                        placeholder="https://lumio.esaico.com"
+                        placeholder="https://kolqi.app"
                         className="h-10 rounded-xl text-xs"
                     />
                 </div>

@@ -64,7 +64,7 @@ const DEFAULT_ROW: EmailSettingsRow = {
     from_name: "Kolqi",
     from_email: "no-reply@esaico.com",
     reply_to: "willysaico@gmail.com",
-    site_url: "https://lumio.esaico.com",
+    site_url: "https://kolqi.app",
     brevo_api_key: "",
     resend_api_key: "",
     sendgrid_api_key: "",
