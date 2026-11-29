@@ -86,11 +86,6 @@ export async function apiFetchRaw(
         },
       });
     }
-    // Ni con un token nuevo el servidor acepta la sesión: está cerrada. Se sale para volver a entrar
-    // en vez de dejar la app fallando en cada pantalla.
-    if (response.status === 401) {
-      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
-    }
   }
 
   return response;
