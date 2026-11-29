@@ -79,8 +79,6 @@ export function SettingsEffects() {
                 const user = data?.user
                 if (!user || cancelled) return
 
-                const meta = user.user_metadata || {}
-
                 // Detectar cambio de usuario en el mismo navegador
                 if (store.activeUserId && store.activeUserId !== user.id) {
                     store.resetUserPreferencesForSwitch(user.id)
@@ -88,45 +86,28 @@ export function SettingsEffects() {
                     store.setActiveUserId(user.id)
                 }
 
-                if (syncedUserRef.current !== user.id) {
-                    syncedUserRef.current = user.id
-                    const remoteCountry = meta.country_code as string | undefined
-                    const remoteCurrency = meta.currency as string | undefined
-                    const remoteTz = meta.timezone as string | undefined
+                if (syncedUserRef.current === user.id) return
+                // La fuente es el perfil (lo mismo que lee el teléfono), no la metadata de sesión:
+                // los cambios hechos desde el teléfono no siempre llegan a la metadata
+                const res = await fetch("/api/user/preferences")
+                if (!res.ok || cancelled) return
+                const profile = await res.json()
+                syncedUserRef.current = user.id
 
-                    if (remoteCountry && remoteCountry !== store.countryCode) {
-                        store.setCountryCode(remoteCountry)
-                    }
-                    if (remoteCurrency && remoteCurrency !== store.currencyCode) {
-                        store.setCurrencyCode(remoteCurrency)
-                    }
-                    if (remoteTz && remoteTz !== store.timezone) {
-                        store.setTimezone(remoteTz)
-                    } else if (remoteCountry && !remoteTz) {
-                        store.setTimezone(getRegionByCountry(remoteCountry).timezone)
-                    }
-                    return
+                const remoteCountry = profile.country_code as string | undefined
+                if (remoteCountry && remoteCountry !== store.countryCode) store.setCountryCode(remoteCountry)
+                if (profile.base_currency && profile.base_currency !== store.currencyCode) {
+                    store.setCurrencyCode(profile.base_currency)
                 }
-
-                // Empujar cambios locales al servidor
-                const needsSync =
-                    store.currencyCode !== meta.currency ||
-                    store.countryCode !== meta.country_code ||
-                    store.timezone !== meta.timezone
-
-                if (needsSync) {
-                    await fetch("/api/user/preferences", {
-                        method: "PATCH",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                            country_code: store.countryCode,
-                            base_currency: store.currencyCode,
-                            timezone: store.timezone,
-                        }),
-                    }).catch(() => null)
-                }
+                if (profile.timezone && profile.timezone !== store.timezone) store.setTimezone(profile.timezone)
+                // Mismo formato de números en la web y en el teléfono; si no se eligió, el de su país
+                const remoteFormat = (profile.number_format as string | null) ||
+                    (remoteCountry ? getRegionByCountry(remoteCountry).numberFormat : undefined)
+                if (remoteFormat && remoteFormat !== store.numberFormat) store.setNumberFormat(remoteFormat)
+                // Ya no se empujan valores locales al servidor: Ajustes guarda cada cambio al momento,
+                // y empujar copias viejas podía devolver la moneda a un valor anterior
             } catch {
-                // sin conexión: reintentará al cambiar
+                // sin conexión: se intentará en la próxima carga
             }
         }
 
@@ -134,7 +115,7 @@ export function SettingsEffects() {
         return () => {
             cancelled = true
         }
-    }, [store.currencyCode, store.countryCode, store.timezone, store.activeUserId])
+    }, [store.activeUserId])
 
     return null
 }

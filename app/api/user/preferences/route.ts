@@ -6,6 +6,8 @@ import { CURRENCIES } from "@/lib/currencies"
 import { getRegionByCountry } from "@/lib/regions"
 import { resolveTimezone } from "@/lib/timezone"
 
+const NUMBER_FORMATS = ["1,234.56", "1.234,56"]
+
 export async function PATCH(req: Request) {
     try {
         const supabase = await createClient()
@@ -26,7 +28,12 @@ export async function PATCH(req: Request) {
             onboarding_completed,
             full_name,
             enabled_currencies,
+            number_format,
         } = body
+
+        if (number_format !== undefined && !NUMBER_FORMATS.includes(number_format)) {
+            return NextResponse.json({ error: "Formato numérico no válido" }, { status: 400 })
+        }
 
         if (enabled_currencies !== undefined) {
             const known = new Set(CURRENCIES.map((c) => c.code))
@@ -65,6 +72,16 @@ export async function PATCH(req: Request) {
                 profileUpdate.timezone = region.timezone
                 metaUpdate.timezone = region.timezone
             }
+            // El país trae su forma de escribir números, salvo que el usuario elija otra
+            if (number_format === undefined) {
+                profileUpdate.number_format = region.numberFormat
+                metaUpdate.number_format = region.numberFormat
+            }
+        }
+
+        if (number_format !== undefined) {
+            profileUpdate.number_format = number_format
+            metaUpdate.number_format = number_format
         }
 
         if (base_currency) {
@@ -251,6 +268,7 @@ export async function GET() {
             country_code: data?.country_code || meta.country_code || "PE",
             timezone: data?.timezone || meta.timezone || "America/Lima",
             base_currency: data?.base_currency || meta.currency || "PEN",
+            number_format: data?.number_format || meta.number_format || null,
             onboarding_completed: Boolean(
                 data?.onboarding_completed ?? meta.onboarding_completed ?? false
             ),

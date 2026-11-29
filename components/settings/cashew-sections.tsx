@@ -942,38 +942,45 @@ export function LocalizationSettingsSection() {
 
     const [currencyAsk, setCurrencyAsk] = useState<string | null>(null)
 
+    /** Guarda primero en el servidor; si falla, la pantalla no muestra un cambio que no existe. */
+    const save = async (payload: Record<string, string>): Promise<boolean> => {
+        try {
+            const res = await fetch("/api/user/preferences", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            })
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}))
+                throw new Error(data.error || "Intenta de nuevo en un momento.")
+            }
+            await mutateProfile()
+            return true
+        } catch (error: any) {
+            toast.error("No se pudo guardar", { description: error?.message })
+            return false
+        }
+    }
+
     const applyCurrency = async (code: string) => {
+        if (!(await save({ base_currency: code }))) return
         store.setCurrencyCode(code)
-        await fetch("/api/user/preferences", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ base_currency: code }),
-        }).catch(() => null)
-        await mutateProfile()
-        toast.success(`Tu moneda principal ahora es ${code}`, {
+        toast.success(`Tu moneda principal ahora es ${getCurrencyName(code)}`, {
             description: "Los montos que ya registraste conservan su moneda; no se convierten.",
         })
     }
 
     const handleCountryChange = async (code: string) => {
         const region = getRegionByCountry(code)
+        const ok = await save({ country_code: region.code, timezone: region.timezone, number_format: region.numberFormat })
+        if (!ok) return
         store.setCountryCode(region.code)
         store.setTimezone(region.timezone)
         store.setNumberFormat(region.numberFormat)
-
-        await fetch("/api/user/preferences", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                country_code: region.code,
-                timezone: region.timezone,
-            }),
-        }).catch(() => null)
-        await mutateProfile()
-
         toast.success(`Región actualizada a ${region.name}`, {
-            description: `Zona horaria ${region.timezone}. Tu moneda sigue siendo ${store.currencyCode}.`,
+            description: `Zona horaria y formato de números de ${region.name}.`,
         })
+        // La moneda no cambia sola: los montos ya registrados no se convierten
         if (region.currencyCode !== store.currencyCode) setCurrencyAsk(region.currencyCode)
     }
 
@@ -983,8 +990,8 @@ export function LocalizationSettingsSection() {
                 open={Boolean(currencyAsk)}
                 onOpenChange={(open) => !open && setCurrencyAsk(null)}
                 variant="info"
-                title={`¿Usar ${currencyAsk} como moneda principal?`}
-                description={`Hoy es ${store.currencyCode}. Los montos que ya registraste conservan su moneda; no se convierten.`}
+                title={`¿Usar ${currencyAsk ? getCurrencyName(currencyAsk) : ""} como moneda principal?`}
+                description={`Hoy es ${getCurrencyName(store.currencyCode)} (${store.currencyCode}). Tus resúmenes se mostrarán en ${currencyAsk}. Los montos que ya registraste conservan su moneda; no se convierten.`}
                 confirmLabel={`Cambiar a ${currencyAsk}`}
                 onConfirm={async () => {
                     const code = currencyAsk!
@@ -998,7 +1005,7 @@ export function LocalizationSettingsSection() {
                         grouped
                         icon={Globe}
                         title="País / Región"
-                        description="Ajusta tu zona horaria y formato de números"
+                        description="Define tu zona horaria y cómo se escriben los números"
                         action={
                             <SettingsSelect
                                 value={store.countryCode}
@@ -1014,20 +1021,12 @@ export function LocalizationSettingsSection() {
                         grouped
                         icon={DollarSign}
                         title="Moneda principal"
-                        description={`Vista previa: ${formatMoney(1234.56, store.currencyCode)}`}
+                        description={`Tus resúmenes se muestran en ${getCurrencyName(store.currencyCode)}. Así: ${formatMoney(1234.56, store.currencyCode)}`}
                         action={
                             <SettingsSelect
                                 value={store.currencyCode}
-                                onValueChange={async (v) => {
-                                    store.setCurrencyCode(v)
-                                    toast.success(`Moneda cambiada a ${getCurrencyName(v)}`)
-                                    await fetch("/api/user/preferences", {
-                                        method: "PATCH",
-                                        headers: { "Content-Type": "application/json" },
-                                        body: JSON.stringify({ base_currency: v }),
-                                    }).catch(() => null)
-                                    await mutateProfile()
-                                }}
+                                // Siempre se confirma: igual que al cambiar de país
+                                onValueChange={(v) => v !== store.currencyCode && setCurrencyAsk(v)}
                                 options={CURRENCIES.map((c) => ({
                                     label: `${c.symbol} ${c.name}`,
                                     value: c.code,
@@ -1044,16 +1043,16 @@ export function LocalizationSettingsSection() {
                             <SettingsSelect
                                 value={store.timezone}
                                 onValueChange={async (tz) => {
+                                    if (!(await save({ timezone: tz }))) return
                                     store.setTimezone(tz)
                                     toast.success(`Zona horaria: ${tz}`)
-                                    await fetch("/api/user/preferences", {
-                                        method: "PATCH",
-                                        headers: { "Content-Type": "application/json" },
-                                        body: JSON.stringify({ timezone: tz }),
-                                    }).catch(() => null)
-                                    await mutateProfile()
                                 }}
-                                options={COMMON_TIMEZONES}
+                                options={
+                                    // La zona actual siempre aparece, aunque no esté entre las comunes
+                                    COMMON_TIMEZONES.some((tz) => tz.value === store.timezone)
+                                        ? COMMON_TIMEZONES
+                                        : [{ value: store.timezone, label: store.timezone }, ...COMMON_TIMEZONES]
+                                }
                             />
                         }
                     />
@@ -1073,7 +1072,7 @@ export function LocalizationSettingsSection() {
                         grouped
                         icon={PenTool}
                         title="Formato de números"
-                        description="Separadores de miles y decimales"
+                        description={`Así se ven tus montos: ${formatMoney(1234.56)}`}
                         action={
                             <SettingsSelect
                                 value={
@@ -1081,13 +1080,15 @@ export function LocalizationSettingsSection() {
                                         ? "1.234,56"
                                         : "1,234.56"
                                 }
-                                onValueChange={(v) => {
+                                onValueChange={async (v) => {
+                                    // Se guarda en tu perfil: el mismo formato en la web y en el teléfono
+                                    if (!(await save({ number_format: v }))) return
                                     store.setNumberFormat(v)
-                                    toast.success("Formato numérico actualizado")
+                                    toast.success("Formato numérico guardado")
                                 }}
                                 options={[
-                                    { label: "1,234.56", value: "1,234.56" },
-                                    { label: "1.234,56", value: "1.234,56" },
+                                    { label: "1,234.56 (miles con coma)", value: "1,234.56" },
+                                    { label: "1.234,56 (miles con punto)", value: "1.234,56" },
                                 ]}
                             />
                         }

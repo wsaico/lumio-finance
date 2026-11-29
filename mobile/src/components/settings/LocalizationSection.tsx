@@ -9,10 +9,14 @@ import { SettingsGroup, SettingsRow } from './SettingsShared';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useUser } from '@/hooks/useUser';
 import { apiPatch } from '@/lib/api-client';
-import { COMMON_TIMEZONES, REGIONS, getRegionByCountry } from '@/lib/regions';
-import { CURRENCIES } from '@/lib/currencies';
+import { COMMON_TIMEZONES, REGIONS, getRegionByCountry, type RegionInfo } from '@/lib/regions';
+import { CURRENCIES, getCurrencyName, getCurrencySymbol } from '@/lib/currencies';
+import { formatMoneyValue } from '@/lib/format';
 import { alphaHex } from '@/lib/color-math';
 import { showAppToast } from '@/stores/toast-store';
+
+const FORMATS = ['1,234.56', '1.234,56'] as const;
+const SAMPLE = 1234.56;
 
 export function LocalizationSection() {
   const theme = useAppTheme();
@@ -20,19 +24,53 @@ export function LocalizationSection() {
   const { mutateProfile } = useUser();
   const store = useSettingsStore();
 
-  const [picker, setPicker] = useState<'COUNTRY' | 'CURRENCY' | 'TIMEZONE' | null>(null);
-  const currentRegion = getRegionByCountry(store.countryCode);
+  const [picker, setPicker] = useState<'COUNTRY' | 'CURRENCY' | 'TIMEZONE' | 'FORMAT' | null>(null);
   const [currencyAsk, setCurrencyAsk] = useState<string | null>(null);
+  const currentRegion = getRegionByCountry(store.countryCode);
+  const base = store.currencyCode;
+  const sample = (format: string, code = base) => formatMoneyValue(SAMPLE, code, format);
 
-  const syncPrefs = async (payload: Record<string, string>) => {
+  // La zona actual siempre aparece, aunque no esté entre las comunes
+  const timezones = COMMON_TIMEZONES.some((tz) => tz.value === store.timezone)
+    ? COMMON_TIMEZONES
+    : [{ value: store.timezone, label: store.timezone }, ...COMMON_TIMEZONES];
+  const timezoneLabel = timezones.find((tz) => tz.value === store.timezone)?.label || store.timezone;
+
+  /** Guarda primero en el servidor; si falla, la pantalla no muestra un cambio que no existe. */
+  const save = async (payload: Record<string, string>, apply: () => void, okTitle: string) => {
     try {
       await apiPatch('/api/user/preferences', payload);
+      apply();
       mutateProfile();
-      showAppToast.success({ title: 'Preferencia regional sincronizada' });
+      showAppToast.success({ title: okTitle });
+      return true;
     } catch (err: any) {
-      showAppToast.error({ title: 'No se pudo sincronizar', description: err?.message });
+      showAppToast.error({ title: 'No se pudo guardar', description: err?.message });
+      return false;
     }
   };
+
+  const pickCountry = async (region: RegionInfo) => {
+    setPicker(null);
+    const ok = await save(
+      { country_code: region.code, timezone: region.timezone, number_format: region.numberFormat },
+      () => {
+        store.setCountryCode(region.code);
+        store.setTimezone(region.timezone);
+        store.setNumberFormat(region.numberFormat);
+      },
+      `Región: ${region.name}`
+    );
+    // La moneda no cambia sola: los montos ya registrados no se convierten
+    if (ok && region.currencyCode !== base) setCurrencyAsk(region.currencyCode);
+  };
+
+  const rowStyle = (active: boolean) => [
+    styles.pickRow,
+    { backgroundColor: active ? alphaHex(theme.brand, 0.12) : theme.muted, borderColor: active ? theme.brand : theme.border },
+  ];
+  const strong = { color: theme.text, fontFamily: theme.font('700'), fontSize: 14 };
+  const muted = { color: theme.textMuted, fontFamily: theme.font('500'), fontSize: 11.5 };
 
   return (
     <View style={{ gap: 18 }}>
@@ -40,56 +78,42 @@ export function LocalizationSection() {
         open={Boolean(currencyAsk)}
         onOpenChange={(open) => !open && setCurrencyAsk(null)}
         variant="info"
-        title={`¿Usar ${currencyAsk} como moneda principal?`}
-        description={`Hoy es ${store.currencyCode}. Los montos que ya registraste conservan su moneda; no se convierten.`}
+        title={`¿Usar ${currencyAsk ? getCurrencyName(currencyAsk) : ''} como moneda principal?`}
+        description={`Hoy es ${getCurrencyName(base)} (${base}). Tus resúmenes se mostrarán en ${currencyAsk}. Los montos que ya registraste conservan su moneda; no se convierten.`}
         confirmLabel={`Cambiar a ${currencyAsk}`}
         onConfirm={async () => {
           const code = currencyAsk!;
           setCurrencyAsk(null);
-          store.setCurrencyCode(code);
-          await syncPrefs({ base_currency: code });
+          await save({ base_currency: code }, () => store.setCurrencyCode(code), `Moneda principal: ${code}`);
         }}
       />
       <SettingsGroup title="Región y moneda principal">
         <SettingsRow
           Icon={Globe}
           title="País o región"
-          description={`${currentRegion.name} (${currentRegion.code})`}
+          description={`${currentRegion.name} · moneda local ${currentRegion.currencyCode}`}
           onPress={() => setPicker('COUNTRY')}
         />
         <SettingsRow
           Icon={DollarSign}
           title="Moneda principal"
-          description={`Todos los resúmenes consolidan a ${store.currencyCode}`}
+          description={`${getCurrencyName(base)} · tus resúmenes se muestran en ${base}`}
           onPress={() => setPicker('CURRENCY')}
           right={
             <View style={[styles.badge, { backgroundColor: theme.brandSoft }]}>
-              <Text style={{ color: theme.brand, fontFamily: theme.font('800'), fontSize: 12 }}>
-                {store.currencyCode}
-              </Text>
+              <Text style={{ color: theme.brand, fontFamily: theme.font('800'), fontSize: 12 }}>{base}</Text>
             </View>
           }
         />
-        <SettingsRow
-          Icon={Clock}
-          title="Zona horaria"
-          description={store.timezone}
-          onPress={() => setPicker('TIMEZONE')}
-        />
+        <SettingsRow Icon={Clock} title="Zona horaria" description={timezoneLabel} onPress={() => setPicker('TIMEZONE')} />
         <SettingsRow
           Icon={Hash}
           title="Formato numérico"
-          description={store.numberFormat}
-          onPress={() =>
-            store.setNumberFormat(
-              store.numberFormat === '1,234.56' ? '1.234,56' : '1,234.56'
-            )
-          }
+          description="Cómo se escriben miles y decimales"
+          onPress={() => setPicker('FORMAT')}
           right={
             <View style={[styles.badge, { backgroundColor: theme.muted }]}>
-              <Text style={{ color: theme.text, fontFamily: theme.font('700'), fontSize: 12 }}>
-                {store.numberFormat}
-              </Text>
+              <Text style={{ color: theme.text, fontFamily: theme.font('700'), fontSize: 12 }}>{sample(store.numberFormat)}</Text>
             </View>
           }
           isLast
@@ -113,8 +137,10 @@ export function LocalizationSection() {
           picker === 'COUNTRY'
             ? 'Seleccionar país'
             : picker === 'CURRENCY'
-              ? 'Seleccionar moneda base'
-              : 'Seleccionar zona horaria'
+              ? 'Moneda principal'
+              : picker === 'FORMAT'
+                ? 'Formato numérico'
+                : 'Zona horaria'
         }
       >
         <View style={{ gap: 8, paddingBottom: 14 }}>
@@ -122,30 +148,11 @@ export function LocalizationSection() {
             REGIONS.map((r) => {
               const active = store.countryCode === r.code;
               return (
-                <Pressable
-                  key={r.code}
-                  onPress={async () => {
-                    store.setCountryCode(r.code);
-                    store.setTimezone(r.timezone);
-                    store.setNumberFormat(r.numberFormat);
-                    setPicker(null);
-                    await syncPrefs({
-                      country_code: r.code,
-                      timezone: r.timezone,
-                    });
-                    if (r.currencyCode !== store.currencyCode) setCurrencyAsk(r.currencyCode);
-                  }}
-                  style={[
-                    styles.pickRow,
-                    { backgroundColor: active ? alphaHex(theme.brand, 0.12) : theme.muted, borderColor: active ? theme.brand : theme.border },
-                  ]}
-                >
+                <Pressable key={r.code} accessibilityRole="button" onPress={() => pickCountry(r)} style={rowStyle(active)}>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font('700'), fontSize: 14 }}>
-                      {r.name}
-                    </Text>
-                    <Text style={{ color: theme.textMuted, fontSize: 11.5 }}>
-                      {r.currencyCode} · {r.timezone}
+                    <Text style={strong}>{r.name}</Text>
+                    <Text style={muted}>
+                      {getCurrencyName(r.currencyCode)} ({getCurrencySymbol(r.currencyCode)}) · {r.numberFormat}
                     </Text>
                   </View>
                   {active ? <Check size={16} color={theme.brand} /> : null}
@@ -155,23 +162,18 @@ export function LocalizationSection() {
 
           {picker === 'CURRENCY' &&
             CURRENCIES.map((c) => {
-              const active = store.currencyCode === c.code;
+              const active = base === c.code;
               return (
                 <Pressable
                   key={c.code}
-                  onPress={async () => {
-                    store.setCurrencyCode(c.code);
+                  accessibilityRole="button"
+                  onPress={() => {
                     setPicker(null);
-                    await syncPrefs({ base_currency: c.code });
+                    if (!active) setCurrencyAsk(c.code);
                   }}
-                  style={[
-                    styles.pickRow,
-                    { backgroundColor: active ? alphaHex(theme.brand, 0.12) : theme.muted, borderColor: active ? theme.brand : theme.border },
-                  ]}
+                  style={rowStyle(active)}
                 >
-                  <Text style={{ color: theme.brand, fontFamily: theme.font('800'), fontSize: 15, width: 48 }}>
-                    {c.code}
-                  </Text>
+                  <Text style={{ color: theme.brand, fontFamily: theme.font('800'), fontSize: 15, width: 48 }}>{c.code}</Text>
                   <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font('600'), fontSize: 13.5 }}>
                     {c.name} ({c.symbol})
                   </Text>
@@ -180,25 +182,44 @@ export function LocalizationSection() {
               );
             })}
 
+          {picker === 'FORMAT' &&
+            FORMATS.map((format) => {
+              const active = store.numberFormat === format;
+              return (
+                <Pressable
+                  key={format}
+                  accessibilityRole="button"
+                  onPress={async () => {
+                    setPicker(null);
+                    if (!active) await save({ number_format: format }, () => store.setNumberFormat(format), 'Formato numérico guardado');
+                  }}
+                  style={rowStyle(active)}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={[strong, { fontVariant: ['tabular-nums'] }]}>{sample(format)}</Text>
+                    <Text style={muted}>
+                      {format === '1,234.56' ? 'Miles con coma, decimales con punto' : 'Miles con punto, decimales con coma'}
+                    </Text>
+                  </View>
+                  {active ? <Check size={16} color={theme.brand} /> : null}
+                </Pressable>
+              );
+            })}
+
           {picker === 'TIMEZONE' &&
-            COMMON_TIMEZONES.map((tz) => {
+            timezones.map((tz) => {
               const active = store.timezone === tz.value;
               return (
                 <Pressable
                   key={tz.value}
+                  accessibilityRole="button"
                   onPress={async () => {
-                    store.setTimezone(tz.value);
                     setPicker(null);
-                    await syncPrefs({ timezone: tz.value });
+                    if (!active) await save({ timezone: tz.value }, () => store.setTimezone(tz.value), 'Zona horaria guardada');
                   }}
-                  style={[
-                    styles.pickRow,
-                    { backgroundColor: active ? alphaHex(theme.brand, 0.12) : theme.muted, borderColor: active ? theme.brand : theme.border },
-                  ]}
+                  style={rowStyle(active)}
                 >
-                  <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font('600'), fontSize: 13.5 }}>
-                    {tz.label}
-                  </Text>
+                  <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font('600'), fontSize: 13.5 }}>{tz.label}</Text>
                   {active ? <Check size={16} color={theme.brand} /> : null}
                 </Pressable>
               );

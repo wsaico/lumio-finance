@@ -36,6 +36,7 @@ import {
   Montserrat_800ExtraBold,
 } from '@expo-google-fonts/montserrat';
 import { supabase } from '@/lib/supabase';
+import { getRegionByCountry } from '@/lib/regions';
 import { ThemeProvider, useAppTheme } from '@/theme/ThemeProvider';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useUser } from '@/hooks/useUser';
@@ -74,6 +75,7 @@ function RootNavigator() {
   const setCountryCode = useSettingsStore((s) => s.setCountryCode);
   const setCurrencyCode = useSettingsStore((s) => s.setCurrencyCode);
   const setTimezone = useSettingsStore((s) => s.setTimezone);
+  const setNumberFormat = useSettingsStore((s) => s.setNumberFormat);
 
   const { profile, isLoading: profileLoading } = useUser();
   const syncPhase = useStartupSync(hasSession, profile?.id || activeUserId);
@@ -131,7 +133,10 @@ function RootNavigator() {
     if (profile.country_code) setCountryCode(profile.country_code);
     if (profile.base_currency) setCurrencyCode(profile.base_currency);
     if (profile.timezone) setTimezone(profile.timezone);
-  }, [profile, setCountryCode, setCurrencyCode, setTimezone]);
+    // Mismo formato de números en el teléfono y en la web; si no se eligió, el de su país
+    const format = profile.number_format || (profile.country_code ? getRegionByCountry(profile.country_code).numberFormat : null);
+    if (format) setNumberFormat(format);
+  }, [profile, setCountryCode, setCurrencyCode, setTimezone, setNumberFormat]);
 
   useEffect(() => {
     if (!sessionChecked) return;

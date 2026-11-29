@@ -42,7 +42,9 @@ export async function getDashboardData(): Promise<DashboardData> {
             type: acc.account_type
         }));
 
-        const targetCurrency = user.user_metadata?.currency || DEFAULT_CURRENCY;
+        // La moneda principal vive en el perfil; la metadata puede quedar desactualizada
+        const { data: profile } = await supabase.from('profiles').select('base_currency').eq('id', userId).maybeSingle();
+        const targetCurrency = profile?.base_currency || user.user_metadata?.currency || DEFAULT_CURRENCY;
         const rateMap = await getExchangeRatesMap(supabase, userId);
 
         const availableMoney = accounts.reduce((sum, acc) => {

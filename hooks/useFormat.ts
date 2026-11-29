@@ -17,7 +17,8 @@ function toNumber(amount: Amount): number | null {
 export function useFormat() {
     const { numberFormat, currencyCode } = useSettingsStore()
     const baseCurrency = currencyCode || DEFAULT_CURRENCY
-    const locale = numberFormat.includes("1.234,56") ? "es-ES" : "en-US"
+    // "es-ES" no separa miles en números de 4 cifras (sale 1234,56); "de-DE" sí: 1.234,56
+    const locale = numberFormat.includes("1.234,56") ? "de-DE" : "en-US"
 
     const formatMoney = useCallback((amount: Amount, overrideCurrency?: string) => {
         const num = toNumber(amount)

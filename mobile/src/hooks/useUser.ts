@@ -17,6 +17,7 @@ export type UserProfile = {
   country_code?: string;
   timezone?: string;
   base_currency?: string;
+  number_format?: '1,234.56' | '1.234,56' | null;
   budgeting_method?: string;
   onboarding_completed?: boolean;
   demo_mode_active?: boolean;

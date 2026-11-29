@@ -39,8 +39,10 @@ export async function GET(request: Request) {
 
         const db = getServiceRoleClient() || supabase
         const now = new Date()
+        // La moneda principal vive en el perfil; la metadata puede quedar desactualizada
+        const { data: profile } = await db.from("profiles").select("base_currency").eq("id", user.id).maybeSingle()
         const targetCurrency =
-            searchParams.get("currency") || user.user_metadata?.currency || "PEN"
+            searchParams.get("currency") || profile?.base_currency || user.user_metadata?.currency || "PEN"
 
         // 0. Fetch Exchange Rates, Accounts, and Categories in parallel
         const [rateMap, accountsRes, userExp, sysExp, userInc, sysInc] = await Promise.all([

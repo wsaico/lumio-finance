@@ -76,7 +76,7 @@ export function getCurrencyInfo(code?: string | null): CurrencyInfo | undefined 
 /** Estilos de número disponibles en Ajustes. */
 export const NUMBER_FORMATS = [
     { id: "us", label: "1,234.56", locale: "en-US" },
-    { id: "eu", label: "1.234,56", locale: "es-ES" },
+    { id: "eu", label: "1.234,56", locale: "de-DE" },
 ] as const
 
 export type NumberFormatId = (typeof NUMBER_FORMATS)[number]["id"]
