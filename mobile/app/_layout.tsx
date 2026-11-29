@@ -181,6 +181,9 @@ function RootNavigator() {
         <Stack.Screen name="settings/index" />
         <Stack.Screen name="settings/[section]" />
         <Stack.Screen name="settings/categories" />
+        <Stack.Screen name="chat/index" />
+        <Stack.Screen name="pending/index" />
+        <Stack.Screen name="memory/index" />
       </Stack>
 
       <OnboardingWizardModal visible={showOnboarding} />

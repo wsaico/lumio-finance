@@ -35,6 +35,7 @@ import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { useAccountsPayable } from '@/hooks/useLoans';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
+import { HomeShortcuts } from '@/components/capture/HomeShortcuts';
 import { useUser } from '@/hooks/useUser';
 import { useFormat } from '@/hooks/useFormat';
 import { useManualRefresh } from '@/hooks/useManualRefresh';
@@ -332,6 +333,8 @@ export default function DashboardScreen() {
               </Pressable>
             </View>
           ) : null}
+
+          <HomeShortcuts />
 
           {/* Demo Mode Banner */}
           {profile?.demo_mode_active ? (

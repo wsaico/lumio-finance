@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   View,
+  TextInput,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -32,6 +33,8 @@ import { EmptyStateCard } from '@/components/ui/EmptyStateCard';
 import { ShimmerSkeleton } from '@/components/ui/ShimmerSkeleton';
 import { ConfirmAlertModal } from '@/components/alerts/ConfirmAlertModal';
 import { useSubscriptions, type ScheduledItem } from '@/hooks/useSubscriptions';
+import { useSettingsStore } from '@/stores/settings-store';
+import { showAppToast } from '@/stores/toast-store';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { useFormat } from '@/hooks/useFormat';
 import { alphaHex } from '@/lib/color-math';
@@ -45,6 +48,9 @@ export default function SubscriptionsScreen() {
   const { formatMaskedMoney, baseCurrency, isBalanceVisible } = useFormat();
   const { convert } = useExchangeRates();
   const { items, isLoading, refetch, executeAction } = useSubscriptions();
+  const confirmAmountMode = useSettingsStore((s) => s.confirmAmountMode);
+  const manualPayDateMode = useSettingsStore((s) => s.manualPayDateMode);
+  const [payAmount, setPayAmount] = useState('');
 
   const [filter, setFilter] = useState<FilterTab>('ALL');
   const [confirmState, setConfirmState] = useState<{
@@ -268,6 +274,7 @@ export default function SubscriptionsScreen() {
                           <Pressable
                             onPress={() => {
                               triggerHaptic('medium');
+                              setPayAmount(item.amount > 0 ? String(item.amount) : '');
                               setConfirmState({ action: 'pay', item });
                             }}
                             style={[styles.actionBtn, { backgroundColor: theme.brand, flex: 1.4 }]}
@@ -355,14 +362,42 @@ export default function SubscriptionsScreen() {
         isLoading={executeAction.isPending}
         onConfirm={async () => {
           if (!confirmState) return;
+          const paying = confirmState.action === 'pay';
+          if (paying && !(Number(payAmount) > 0)) {
+            showAppToast.warning({ title: 'Indica el monto a registrar' });
+            return;
+          }
           await executeAction.mutateAsync({
             action: confirmState.action,
             id: confirmState.item.id,
             source: confirmState.item.source,
+            ...(paying ? { amount: Number(payAmount), dateMode: manualPayDateMode } : {}),
           });
           setConfirmState(null);
         }}
-      />
+      >
+        {confirmState?.action === 'pay' &&
+        (confirmAmountMode === 'always' || !(confirmState.item.amount > 0)) ? (
+          <TextInput
+            accessibilityLabel="Monto a registrar"
+            value={payAmount}
+            onChangeText={(v) => setPayAmount(v.replace(',', '.').replace(/[^0-9.]/g, ''))}
+            keyboardType="decimal-pad"
+            placeholder="Monto"
+            placeholderTextColor={theme.textMuted}
+            style={{
+              height: 48,
+              borderRadius: 24,
+              paddingHorizontal: 18,
+              textAlign: 'center',
+              backgroundColor: theme.muted,
+              color: theme.text,
+              fontFamily: theme.font('800'),
+              fontSize: 18,
+            }}
+          />
+        ) : null}
+      </ConfirmAlertModal>
     </View>
   );
 }

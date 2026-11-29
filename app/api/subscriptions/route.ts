@@ -233,6 +233,9 @@ export async function POST(req: NextRequest) {
         const db = getServiceRoleClient() || supabase
         const body = await req.json()
         const { action, id, source } = body
+        // Opciones de los ajustes "monto" y "fecha al confirmar"
+        const amountOverride = Number(body?.amount) > 0 ? Number(body.amount) : null
+        const useScheduledDate = body?.dateMode === "scheduled"
 
         // ACTION 1: PAY / DEPOSIT A PENDING SUBSCRIPTION OR SCHEDULED ITEM (Cashew "¿Pagar?")
         if (action === "pay") {
@@ -263,7 +266,8 @@ export async function POST(req: NextRequest) {
                     .from("transactions")
                     .update({
                         metadata: nextMeta,
-                        transaction_date: new Date().toISOString(),
+                        transaction_date: useScheduledDate ? tx.transaction_date : new Date().toISOString(),
+                        ...(amountOverride ? { amount: amountOverride } : {}),
                     })
                     .eq("id", id)
                     .eq("user_id", user.id)
@@ -298,9 +302,12 @@ export async function POST(req: NextRequest) {
                 userId: user.id,
                 accountId: rule.account_id,
                 type: rule.transaction_type as any,
-                amount: Number(rule.amount),
+                amount: amountOverride ?? Number(rule.amount),
                 currency: rule.currency_code || "PEN",
-                transactionDate: nowIso,
+                transactionDate:
+                    useScheduledDate && rule.next_occurrence
+                        ? `${String(rule.next_occurrence).slice(0, 10)}T17:00:00.000Z`
+                        : nowIso,
                 description: rule.description || rule.rule_name || "Suscripción",
                 notes:
                     parsed.mode === "UPCOMING"

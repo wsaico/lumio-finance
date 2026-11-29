@@ -8,14 +8,13 @@ import {
   PieChart,
   Repeat,
   Sparkles,
-  Zap,
 } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { SettingsGroup, SettingsRow, SettingsSwitch } from './SettingsShared';
 import {
   useSettingsStore,
   type ConfirmAmountMode,
-  type NewTxInitialEntry,
+  
 } from '@/stores/settings-store';
 import { alphaHex } from '@/lib/color-math';
 
@@ -26,37 +25,6 @@ export function TransactionsSection() {
   return (
     <View style={{ gap: 18 }}>
       <SettingsGroup title="Registro rápido y autocompletado">
-        <View style={styles.padded}>
-          <Text style={{ color: theme.textSecondary, fontFamily: theme.font('700'), fontSize: theme.sp(12), marginBottom: 8 }}>
-            Al presionar el botón + iniciar en:
-          </Text>
-          <View style={styles.chipWrap}>
-            {([
-              { id: 'express_title', label: 'Título guiado' },
-              { id: 'express_amount', label: 'Teclado monto' },
-              { id: 'express_category', label: 'Categoría' },
-              { id: 'full_form', label: 'Formulario completo' },
-            ] as { id: NewTxInitialEntry; label: string }[]).map((opt) => {
-              const active = store.newTxInitialEntry === opt.id;
-              return (
-                <Pressable
-                  key={opt.id}
-                  onPress={() => store.setNewTxInitialEntry(opt.id)}
-                  style={[
-                    styles.pill,
-                    { backgroundColor: active ? theme.brand : theme.muted, borderColor: active ? theme.brand : theme.border },
-                  ]}
-                >
-                  <Zap size={12} color={active ? '#FFFFFF' : theme.textMuted} />
-                  <Text style={{ color: active ? '#FFFFFF' : theme.text, fontFamily: theme.font('700'), fontSize: 12 }}>
-                    {opt.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
         <SettingsRow
           Icon={Sparkles}
           title="Sugerir títulos y categorías"

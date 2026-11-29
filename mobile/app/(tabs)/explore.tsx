@@ -14,6 +14,10 @@ import {
   Repeat,
   Settings,
   Tags,
+  Sparkles,
+  Inbox,
+  Brain,
+  PlusCircle,
 } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { CurvedHeroHeader } from '@/components/ui/CurvedHeroHeader';
@@ -44,6 +48,15 @@ export default function ExploreScreen() {
       : 'Plan Básico';
 
   const sections: { title: string; items: HubModule[] }[] = [
+    {
+      title: 'Asistente',
+      items: [
+        { title: 'Lumio AI', subtitle: 'Chat y dictado', href: '/chat', color: theme.brand, Icon: Sparkles },
+        { title: 'Por aprobar', subtitle: 'Gastos del correo', href: '/pending', color: '#0EA5E9', Icon: Inbox },
+        { title: 'Memoria', subtitle: 'Reglas y manos libres', href: '/memory', color: '#8B5CF6', Icon: Brain },
+        { title: 'Registrar', subtitle: 'Dictar, escanear o escribir', href: '/transactions/new', color: theme.income, Icon: PlusCircle },
+      ],
+    },
     {
       title: 'Inteligencia y Control',
       items: [

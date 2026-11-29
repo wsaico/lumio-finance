@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api-client';
 import { useAppTheme } from '@/theme/ThemeProvider';
-import { TransactionEditorView } from '@/components/transactions/TransactionEditorView';
+import { TransactionComposer } from '@/components/transactions/TransactionComposer';
 import { EmptyStateCard } from '@/components/ui/EmptyStateCard';
 import { AlertCircle } from 'lucide-react-native';
 
@@ -41,5 +41,5 @@ export default function EditTransactionScreen() {
     );
   }
 
-  return <TransactionEditorView initialData={data} />;
+  return <TransactionComposer initialData={data} />;
 }

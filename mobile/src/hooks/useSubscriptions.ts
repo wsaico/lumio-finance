@@ -45,6 +45,8 @@ export function useSubscriptions() {
       action: 'pay' | 'skip' | 'delete';
       id: string;
       source: 'RULE' | 'TRANSACTION';
+      amount?: number;
+      dateMode?: 'scheduled' | 'today';
     }) => apiPost('/api/subscriptions', payload),
     onSuccess: (_res, vars) => {
       invalidateFinancialGraph(queryClient);

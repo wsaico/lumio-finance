@@ -1,23 +1,14 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, {
-  FadeIn,
-  FadeOut,
-  useAnimatedStyle,
-  withSpring,
-} from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   ArrowRightLeft,
-  Camera,
   Compass,
   Home,
   Plus,
-  TrendingDown,
-  TrendingUp,
   Wallet,
 } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -34,61 +25,12 @@ const RIGHT_TABS = [
   { key: 'transactions', label: 'Movimientos', href: '/(tabs)/transactions', match: '/transactions', Icon: ArrowRightLeft },
 ] as const;
 
-const SPEED_DIAL = [
-  {
-    label: 'Gasto',
-    href: '/transactions/new?type=EXPENSE',
-    color: '#F43F5E',
-    Icon: TrendingDown,
-    left: 4,
-    bottom: 80,
-  },
-  {
-    label: 'Ingreso',
-    href: '/transactions/new?type=INCOME',
-    color: '#10B981',
-    Icon: TrendingUp,
-    left: 74,
-    bottom: 146,
-  },
-  {
-    label: 'Transferir',
-    href: '/transactions/new?type=TRANSFER',
-    color: '#6366F1',
-    Icon: ArrowRightLeft,
-    left: 164,
-    bottom: 146,
-  },
-  {
-    label: 'Escanear',
-    href: '/transactions/new?type=EXPENSE&scan=1',
-    color: '#FF7A33',
-    Icon: Camera,
-    left: 234,
-    bottom: 80,
-  },
-] as const;
-
 export function FloatingTabBar() {
   const theme = useAppTheme();
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const leftHandedMode = useSettingsStore((s) => s.leftHandedMode);
-  const [quickOpen, setQuickOpen] = useState(false);
-
-  const plusIconStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        rotate:
-          theme.motion === 'none'
-            ? quickOpen
-              ? '45deg'
-              : '0deg'
-            : withSpring(quickOpen ? '45deg' : '0deg', { damping: 24, stiffness: 260 }),
-      },
-    ],
-  }), [quickOpen, theme.motion]);
 
   const isRouteActive = (match: string) => {
     if (match === '/') {
@@ -107,7 +49,6 @@ export function FloatingTabBar() {
       <Pressable
         key={tab.key}
         onPress={() => {
-          setQuickOpen(false);
           triggerHaptic('selection');
           router.push(tab.href as any);
         }}
@@ -141,16 +82,6 @@ export function FloatingTabBar() {
 
   return (
     <>
-      {quickOpen ? (
-        <Animated.View
-          entering={FadeIn.duration(150)}
-          exiting={FadeOut.duration(120)}
-          style={styles.backdrop}
-        >
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setQuickOpen(false)} />
-        </Animated.View>
-      ) : null}
-
       <View
         pointerEvents="box-none"
         style={[
@@ -208,9 +139,14 @@ export function FloatingTabBar() {
           <Pressable
             onPress={() => {
               triggerHaptic('medium');
-              setQuickOpen((v) => !v);
+              router.push('/transactions/new' as any);
             }}
-            accessibilityLabel="Abrir registro rápido"
+            onLongPress={() => {
+              triggerHaptic('heavy');
+              router.push('/transactions/new?capture=voice' as any);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Registrar movimiento. Mantén pulsado para dictar"
             style={({ pressed }) => [
               styles.fabOuter,
               {
@@ -220,106 +156,22 @@ export function FloatingTabBar() {
             ]}
           >
             <LinearGradient
-              colors={quickOpen ? theme.coralGradient : [theme.brandLight, theme.brandDark]}
+              colors={[theme.brandLight, theme.brandDark]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.fabGradient}
             >
-              <Animated.View style={plusIconStyle}>
-                <Plus size={28} color="#FFFFFF" strokeWidth={2.8} />
-              </Animated.View>
+              <Plus size={28} color="#FFFFFF" strokeWidth={2.8} />
             </LinearGradient>
           </Pressable>
         </View>
       </View>
 
-      {/* Full-screen overlay for Radial Speed-Dial so Android never clips touches and Reanimated ZoomIn never resets position */}
-      {quickOpen ? (
-        <View pointerEvents="box-none" style={styles.dialOverlay}>
-          <View
-            pointerEvents="box-none"
-            style={[
-              styles.dialStage,
-              { marginBottom: Math.max(insets.bottom, 10) + 18 },
-            ]}
-          >
-            {SPEED_DIAL.map((item, idx) => {
-              const Icon = item.Icon;
-              return (
-                <View
-                  key={item.label}
-                  pointerEvents="box-none"
-                  style={[
-                    styles.dialItem,
-                    {
-                      left: item.left,
-                      bottom: item.bottom,
-                    },
-                  ]}
-                >
-                  <Animated.View
-                    entering={
-                      theme.motion === 'none'
-                        ? undefined
-                        : FadeIn.delay(idx * 25).duration(130)
-                    }
-                    exiting={theme.motion === 'none' ? undefined : FadeOut.duration(100)}
-                  >
-                    <Pressable
-                      onPress={() => {
-                        setQuickOpen(false);
-                        triggerHaptic('medium');
-                        router.push(item.href as any);
-                      }}
-                      style={styles.dialBtnWrap}
-                    >
-                      <View
-                        style={[
-                          styles.dialCircle,
-                          { backgroundColor: item.color, shadowColor: item.color },
-                        ]}
-                      >
-                        <Icon size={21} color="#FFFFFF" strokeWidth={2.3} />
-                      </View>
-                      <View
-                        style={[
-                          styles.dialLabelPill,
-                          { backgroundColor: theme.card, borderColor: theme.border },
-                        ]}
-                      >
-                        <Text
-                          numberOfLines={1}
-                          style={{
-                            color: theme.text,
-                            fontFamily: theme.font('800'),
-                            fontSize: 10.5,
-                          }}
-                        >
-                          {item.label}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  </Animated.View>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-      ) : null}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: 'rgba(10, 12, 22, 0.5)',
-    zIndex: 40,
-  },
   wrapper: {
     position: 'absolute',
     left: 14,
@@ -386,48 +238,5 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  dialOverlay: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    zIndex: 70,
-  },
-  dialStage: {
-    position: 'relative',
-    width: 320,
-    height: 230,
-  },
-  dialItem: {
-    position: 'absolute',
-    width: 82,
-    alignItems: 'center',
-  },
-  dialBtnWrap: {
-    alignItems: 'center',
-    gap: 4,
-  },
-  dialCircle: {
-    width: 50,
-    height: 50,
-    borderRadius: 99,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.35)',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 10,
-  },
-  dialLabelPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 99,
-    borderWidth: 1,
   },
 });
