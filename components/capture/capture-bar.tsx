@@ -6,12 +6,14 @@ import { usePathname, useRouter } from "next/navigation"
 import { Keyboard, MessageCircle, Mic, ScanLine } from "lucide-react"
 import { toast } from "sonner"
 import { PENDING_SCAN_KEY, RECEIPT_ACCEPT, receiptToDataUrl } from "@/lib/capture/media"
+import { useSettingsStore } from "@/hooks/useSettingsStore"
 
 /** Barra fija de captura: dictar, escribir, escanear y chat. La misma en todas las pantallas. */
 export function CaptureBar() {
     const pathname = usePathname() || ""
     const router = useRouter()
     const fileRef = useRef<HTMLInputElement>(null)
+    const scanEnabled = useSettingsStore((s) => s.enableAIReceiptScanning)
 
     // En las pantallas de registro y chat estorbaría
     if (pathname.startsWith("/dashboard/transactions/") || pathname.startsWith("/dashboard/lumio-ai")) {
@@ -45,10 +47,13 @@ export function CaptureBar() {
                     <Keyboard className="h-5 w-5 text-foreground" />
                     Escribir
                 </Link>
-                <button type="button" onClick={() => fileRef.current?.click()} className={item}>
-                    <ScanLine className="h-5 w-5 text-foreground" />
-                    Escanear
-                </button>
+                {/* Ajustes › Transacciones › Escáner de comprobantes con IA (igual que en la app) */}
+                {scanEnabled && (
+                    <button type="button" onClick={() => fileRef.current?.click()} className={item}>
+                        <ScanLine className="h-5 w-5 text-foreground" />
+                        Escanear
+                    </button>
+                )}
                 <Link href="/dashboard/lumio-ai" className={item}>
                     <MessageCircle className="h-5 w-5 text-foreground" />
                     Chat

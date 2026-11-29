@@ -6,6 +6,7 @@ import { Camera, Loader2, MessageCircle, Mic, Square } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { PENDING_SCAN_KEY, RECEIPT_ACCEPT, receiptToDataUrl } from "@/lib/capture/media"
+import { useSettingsStore } from "@/hooks/useSettingsStore"
 import { useVoiceRecorder, type RecordedAudio } from "@/hooks/useVoiceRecorder"
 
 export interface CaptureDraft {
@@ -33,6 +34,7 @@ export function SmartCapture({
     autoStartVoice?: boolean
 }) {
     const [busy, setBusy] = useState<"voice" | "scan" | null>(null)
+    const scanEnabled = useSettingsStore((s) => s.enableAIReceiptScanning)
     const fileRef = useRef<HTMLInputElement>(null)
     const autoStarted = useRef(false)
 
@@ -144,12 +146,13 @@ export function SmartCapture({
                 <p className="text-xs text-muted-foreground">“Gasté 25 soles en la farmacia”</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 mt-4">
+            <div className={cn("grid gap-2.5 mt-4", scanEnabled ? "grid-cols-2" : "grid-cols-1")}>
                 <Link href="/dashboard/lumio-ai" className={secondary}>
                     <MessageCircle className="h-4 w-4 text-primary" />
                     Chat
                 </Link>
-                <button
+                {/* Ajustes › Transacciones › Escáner de comprobantes con IA */}
+                {scanEnabled && <button
                     type="button"
                     disabled={busy !== null || recording}
                     onClick={() => fileRef.current?.click()}
@@ -161,7 +164,7 @@ export function SmartCapture({
                         <Camera className="h-4 w-4 text-primary" />
                     )}
                     {busy === "scan" ? "Leyendo..." : "Foto o PDF"}
-                </button>
+                </button>}
             </div>
             <input
                 ref={fileRef}

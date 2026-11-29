@@ -8,15 +8,12 @@ import { TransactionsSection } from '@/components/settings/TransactionsSection';
 import { LocalizationSection } from '@/components/settings/LocalizationSection';
 import { DataSection } from '@/components/settings/DataSection';
 import { AboutSection } from '@/components/settings/AboutSection';
+import { SECTIONS } from '@/lib/settings-catalog';
 
-const META: Record<string, { title: string; subtitle: string }> = {
-  general: { title: 'General y Seguridad', subtitle: 'Cuenta, PIN, widgets y demostración' },
-  appearance: { title: 'Apariencia y Tema', subtitle: 'Colores, fuente y animaciones' },
-  transactions: { title: 'Transacciones', subtitle: 'Registro rápido, IA y reglas' },
-  localization: { title: 'Regional y Moneda', subtitle: 'País, divisa y zona horaria' },
-  data: { title: 'Datos y Backups', subtitle: 'CSV, Excel, JSON y Google Drive' },
-  about: { title: 'Acerca de Lumio', subtitle: 'Versión y estado del sistema' },
-};
+// Mismo nombre que en el menú de Ajustes y en la web (catálogo compartido)
+const META: Record<string, { title: string; subtitle: string }> = Object.fromEntries(
+  Object.entries(SECTIONS).map(([id, s]) => [id, { title: s.title, subtitle: s.description }])
+);
 
 export default function SettingsSectionScreen() {
   const { section } = useLocalSearchParams<{ section: string }>();

@@ -18,6 +18,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useFormat } from "@/hooks/useFormat"
 import { useSettingsStore } from "@/hooks/useSettingsStore"
+import { goalFigure } from "@/lib/settings-catalog"
 
 interface GoalCardProps {
     goal: any
@@ -36,6 +37,8 @@ const GOAL_ICON_MAP: Record<string, any> = {
 export function GoalCard({ goal, onQuickContribute }: GoalCardProps) {
     const { formatMoney } = useFormat()
     const { isBalanceVisible, goalTotalType } = useSettingsStore()
+    // Lo que falta o lo ahorrado (el antiguo "porcentaje" pasa a lo que falta; el % ya está en la barra)
+    const figure = goalFigure(goalTotalType)
 
     const currentAmount = Number(goal.current_amount || 0)
     const targetAmount = Number(goal.target_amount || 0)
@@ -140,14 +143,12 @@ export function GoalCard({ goal, onQuickContribute }: GoalCardProps) {
                         <span className="text-xl sm:text-2xl font-black tracking-tight tabular-nums text-foreground">
                             {!isBalanceVisible
                                 ? "••••••"
-                                : goalTotalType === "percentage"
-                                  ? `${progress.toFixed(0)}%`
-                                  : goalTotalType === "remaining" && !isCompleted
-                                    ? formatMoney(remainingAmount, currency)
-                                    : formatMoney(currentAmount, currency)}
+                                : figure === "remaining" && !isCompleted
+                                  ? formatMoney(remainingAmount, currency)
+                                  : formatMoney(currentAmount, currency)}
                         </span>
                         <span className="text-xs font-semibold text-muted-foreground tabular-nums">
-                            {goalTotalType === "remaining" && !isCompleted
+                            {figure === "remaining" && !isCompleted
                                 ? `por ahorrar · meta ${isBalanceVisible ? formatMoney(targetAmount, currency) : "••••"}`
                                 : `de ${isBalanceVisible ? formatMoney(targetAmount, currency) : "••••"}`}
                         </span>

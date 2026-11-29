@@ -48,10 +48,11 @@ interface SettingsState {
     setActiveScope: (scope: "PERSONAL" | "BUSINESS") => void
 
     // PRESUPUESTOS & OBJETIVOS
+    // "percentage" solo existe en datos guardados antiguos: se lee como "remaining"
     budgetTotalType: "remaining" | "spent" | "percentage"
-    setBudgetTotalType: (t: "remaining" | "spent" | "percentage") => void
+    setBudgetTotalType: (t: "remaining" | "spent") => void
     goalTotalType: "remaining" | "saved" | "percentage"
-    setGoalTotalType: (t: "remaining" | "saved" | "percentage") => void
+    setGoalTotalType: (t: "remaining" | "saved") => void
 
     // PERSONALIZACIÓN (TEMA Y ESTILO CASHEW)
     accentColor: string
@@ -123,7 +124,8 @@ const USER_DEFAULT_PREFS = {
     iconStyle: "rounded" as IconStyle,
     txListDensity: "comfortable" as TxListDensity,
     txAmountTotalStyle: "colorful" as TxAmountTotalStyle,
-    progressBarStyle: "simple" as ProgressBarStyle,
+    // Igual que en la app
+    progressBarStyle: "gradient" as ProgressBarStyle,
     motionMode: "full" as MotionMode,
     leftHandedMode: false,
     fontFamily: "Outfit",

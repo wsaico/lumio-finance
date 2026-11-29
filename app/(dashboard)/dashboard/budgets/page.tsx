@@ -21,10 +21,15 @@ import { ModuleHelp } from "@/components/layout/module-help"
 import { useEnabledCurrencies } from "@/hooks/useEnabledCurrencies"
 import { EnableCurrencyDialog } from "@/components/currency/enable-currency-dialog"
 import { toast } from "sonner"
+import { Progress } from "@/components/ui/progress"
+import { useSettingsStore } from "@/hooks/useSettingsStore"
+import { budgetText } from "@/lib/settings-catalog"
 
 
 export default function CleverBudgetsPage() {
     const { formatMoney } = useFormat()
+    // Ajustes › Transacciones › Cifra de los presupuestos (igual que en la app)
+    const budgetTotalType = useSettingsStore((s) => s.budgetTotalType)
     const { accounts } = useAccounts()
     const { expense: expenseCategories } = useCategories()
 
@@ -141,8 +146,8 @@ export default function CleverBudgetsPage() {
                                                 />
                                             </div>
                                             <p className="text-xs text-white/85 font-semibold">
-                                                Gastado: {formatMoney(budget.stats?.spent || 0, code)} (
-                                                {Math.round(budget.stats?.percentage || 0)}%)
+                                                {budgetText(budgetTotalType, budget.stats?.spent || 0, Number(budget.amount), (n) => formatMoney(n, code))} ·{" "}
+                                                {Math.round(budget.stats?.percentage || 0)}%
                                             </p>
                                             <p className="text-xs text-white font-extrabold">
                                                 {(budget.stats?.remaining ?? 0) < 0
@@ -251,14 +256,14 @@ export default function CleverBudgetsPage() {
                                                 <span className="truncate">{b.name}</span>
                                                 <span className={percent > 100 ? "text-rose-500" : "text-muted-foreground"}>{percent}%</span>
                                             </span>
-                                            <span className="block h-2 overflow-hidden rounded-full bg-muted">
-                                                <span
-                                                    className={`block h-full rounded-full transition-all duration-700 ${percent > 100 ? "bg-rose-500" : percent >= 80 ? "bg-brand-orange" : "bg-primary"}`}
-                                                    style={{ width: `${Math.min(100, percent)}%` }}
-                                                />
-                                            </span>
+                                            {/* Respeta Ajustes › Tema y estilo › Barras de progreso */}
+                                            <Progress
+                                                value={Math.min(100, percent)}
+                                                indicatorColor={percent > 100 ? "#F43F5E" : percent >= 80 ? "#ED3900" : "#0032A8"}
+                                                className="bg-muted"
+                                            />
                                             <span className="block text-[11px] text-muted-foreground">
-                                                {formatMoney(b.stats?.spent || 0, b.currencyCode)} de {formatMoney(b.amount, b.currencyCode)}
+                                                {budgetText(budgetTotalType, b.stats?.spent || 0, Number(b.amount), (n) => formatMoney(n, b.currencyCode))}
                                             </span>
                                         </button>
                                         <button

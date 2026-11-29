@@ -75,10 +75,11 @@ interface SettingsState {
   setActiveScope: (scope: 'PERSONAL' | 'BUSINESS') => void;
 
   // PRESUPUESTOS & OBJETIVOS
+  // "percentage" solo existe en datos guardados antiguos: se lee como "remaining"
   budgetTotalType: 'remaining' | 'spent' | 'percentage';
-  setBudgetTotalType: (t: 'remaining' | 'spent' | 'percentage') => void;
+  setBudgetTotalType: (t: 'remaining' | 'spent') => void;
   goalTotalType: 'remaining' | 'saved' | 'percentage';
-  setGoalTotalType: (t: 'remaining' | 'saved' | 'percentage') => void;
+  setGoalTotalType: (t: 'remaining' | 'saved') => void;
 
   // PERSONALIZACIÓN
   accentColor: string;

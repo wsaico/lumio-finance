@@ -41,6 +41,7 @@ import { apiDelete, apiPatch, apiPost, apiUploadFormData } from '@/lib/api-clien
 import { invalidateFinancialGraph } from '@/lib/query-keys';
 import { supabase } from '@/lib/supabase';
 import { triggerHaptic } from '@/lib/haptics';
+import { HOME_BLOCKS, SETTINGS } from '@/lib/settings-catalog';
 import { showAppToast } from '@/stores/toast-store';
 
 export function GeneralSection() {
@@ -369,7 +370,7 @@ export function GeneralSection() {
         <SettingsRow
           Icon={Home}
           title="Editar página de inicio"
-          description="Elige los widgets visibles en tu Dashboard"
+          description={SETTINGS.homeWidgets.description}
           onPress={() => setHomeModalOpen(true)}
         />
         <SettingsRow
@@ -487,51 +488,26 @@ export function GeneralSection() {
       <PremiumBottomSheet
         open={homeModalOpen}
         onClose={() => setHomeModalOpen(false)}
-        title="Bloques de Inicio"
-        subtitle="Elige qué bloques ves en Inicio"
+        title={SETTINGS.homeWidgets.title}
+        subtitle={SETTINGS.homeWidgets.description}
       >
+        {/* Mismos bloques, nombres y orden que en la web */}
         <View style={{ gap: 4, paddingBottom: 12 }}>
-          <SettingsRow
-            Icon={Sparkles}
-            title="Colchón financiero"
-            right={
-              <SettingsSwitch
-                value={store.homeWidgets.kpis}
-                onValueChange={(v) => store.setHomeWidgets({ kpis: v })}
-              />
-            }
-          />
-          <SettingsRow
-            Icon={Home}
-            title="Ingresos vs gastos"
-            right={
-              <SettingsSwitch
-                value={store.homeWidgets.charts}
-                onValueChange={(v) => store.setHomeWidgets({ charts: v })}
-              />
-            }
-          />
-          <SettingsRow
-            Icon={PiggyBank}
-            title="En qué se fue"
-            right={
-              <SettingsSwitch
-                value={store.homeWidgets.budgets}
-                onValueChange={(v) => store.setHomeWidgets({ budgets: v })}
-              />
-            }
-          />
-          <SettingsRow
-            Icon={Wallet}
-            title="Necesita tu atención"
-            right={
-              <SettingsSwitch
-                value={store.homeWidgets.recentTx}
-                onValueChange={(v) => store.setHomeWidgets({ recentTx: v })}
-              />
-            }
-            isLast
-          />
+          {HOME_BLOCKS.map((block, index) => (
+            <SettingsRow
+              key={block.key}
+              Icon={{ charts: Home, kpis: Sparkles, recentTx: Wallet, budgets: PiggyBank }[block.key]}
+              title={block.title}
+              description={block.description}
+              right={
+                <SettingsSwitch
+                  value={store.homeWidgets[block.key]}
+                  onValueChange={(v) => store.setHomeWidgets({ [block.key]: v })}
+                />
+              }
+              isLast={index === HOME_BLOCKS.length - 1}
+            />
+          ))}
         </View>
       </PremiumBottomSheet>
 

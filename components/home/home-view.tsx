@@ -3,6 +3,7 @@
 import { CardFace } from "@/components/accounts/card-face"
 import { ScopeSwitch } from "@/components/business/scope-switch"
 import { useScope } from "@/hooks/useScope"
+import { useSettingsStore } from "@/hooks/useSettingsStore"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
@@ -33,10 +34,21 @@ const monthName = (month: string) =>
 const card = "rounded-[1.75rem] bg-card border border-border/70 shadow-sm p-5"
 
 export function HomeView() {
-    const [hidden, setHidden] = useState(false)
+    // El ojo de Inicio es el mismo ajuste "Mostrar saldos y montos" de toda la app
+    const isBalanceVisible = useSettingsStore((s) => s.isBalanceVisible)
+    const setIsBalanceVisible = useSettingsStore((s) => s.setIsBalanceVisible)
+    const numberFormat = useSettingsStore((s) => s.numberFormat)
+    const hidden = !isBalanceVisible
+    const setHidden = (next: (v: boolean) => boolean) => setIsBalanceVisible(!next(hidden))
+    // Mismo formato numérico que el resto de la app ("de-DE" separa miles con punto)
+    const locale = numberFormat.includes("1.234,56") ? "de-DE" : "en-US"
+    const amountText = (value: number, decimals: number) =>
+        value.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
     const [importOpen, setImportOpen] = useState(false)
 
     const { scope } = useScope()
+    // Los bloques elegidos en Ajustes › Editar página de inicio (igual que en la app)
+    const widgets = useSettingsStore((s) => s.homeWidgets)
 
     const { data, isLoading, isError, refetch } = useQuery<HomeData>({
         // Prefijo "transactions": se refresca con cualquier cambio de movimientos
@@ -98,16 +110,13 @@ export function HomeView() {
         color: a.color,
     }))
     const cardMoney = (amount: number, code: string) =>
-        hidden ? "••••" : `${getCurrencySymbol(code)} ${amount.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+        hidden ? "••••" : `${getCurrencySymbol(code)} ${amountText(amount, 2)}`
 
     const symbol = getCurrencySymbol(data.currency)
     const money = (value: number, decimals = 0) =>
         hidden
             ? `${symbol} ••••`
-            : `${value < 0 ? "-" : ""}${symbol} ${Math.abs(value).toLocaleString("es-PE", {
-                  minimumFractionDigits: decimals,
-                  maximumFractionDigits: decimals,
-              })}`
+            : `${value < 0 ? "-" : ""}${symbol} ${amountText(Math.abs(value), decimals)}`
     const barTotal = Math.max(data.income, data.spent + data.toPay, 1)
     const share = (value: number) => `${Math.max(0, (value / barTotal) * 100)}%`
     const chartMax = Math.max(1, ...data.history.flatMap((h) => [h.income, h.expense]))
@@ -183,7 +192,7 @@ export function HomeView() {
                 {data.otherCurrencies.length > 0 && (
                     <ul className="mt-3 flex flex-wrap gap-2">
                         {data.otherCurrencies.map((other) => {
-                            const value = (amount: number) => `${getCurrencySymbol(other.code)} ${hidden ? "••••" : amount.toFixed(2)}`
+                            const value = (amount: number) => `${getCurrencySymbol(other.code)} ${hidden ? "••••" : amountText(amount, 2)}`
                             return (
                                 <li key={other.code} className="rounded-full bg-black/20 px-3.5 py-1.5 text-xs font-bold">
                                     {other.code}: tienes {value(other.inAccounts)} · gastaste {value(other.spent)}
@@ -227,6 +236,7 @@ export function HomeView() {
 
             <div className="grid gap-4 lg:grid-cols-2">
                 {/* INGRESOS VS GASTOS */}
+                {widgets.charts !== false && (
                 <section className={card}>
                     <div className="flex items-center justify-between">
                         <h2 className="font-black">Ingresos vs gastos</h2>
@@ -261,8 +271,10 @@ export function HomeView() {
                         </p>
                     )}
                 </section>
+                )}
 
                 {/* COLCHÓN */}
+                {widgets.kpis !== false && (
                 <section className={card}>
                     <div className="flex items-center gap-3">
                         <span className="h-11 w-11 rounded-2xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
@@ -294,9 +306,10 @@ export function HomeView() {
                         </>
                     )}
                 </section>
+                )}
 
                 {/* ATENCIÓN */}
-                {(pending > 0 || nextPayment) && (
+                {widgets.recentTx !== false && (pending > 0 || nextPayment) && (
                 <section className={cn(card, "space-y-3")}>
                     <h2 className="font-black">Necesita tu atención</h2>
                     {pending > 0 && (
@@ -328,6 +341,7 @@ export function HomeView() {
                 )}
 
                 {/* EN QUÉ SE FUE */}
+                {widgets.budgets !== false && (
                 <section className={cn(card, "space-y-3")}>
                     <div className="flex items-center justify-between">
                         <h2 className="font-black">En qué se fue</h2>
@@ -374,6 +388,7 @@ export function HomeView() {
                         )
                     })}
                 </section>
+                )}
             </div>
 
             <EmailImportReviewModal open={importOpen} onOpenChange={setImportOpen} />

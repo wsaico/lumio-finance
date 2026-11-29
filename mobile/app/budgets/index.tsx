@@ -43,6 +43,7 @@ import { useFinancialAnalysis } from '@/hooks/useFinancialAnalysis';
 import { useSettingsStore } from '@/stores/settings-store';
 import { alphaHex } from '@/lib/color-math';
 import { triggerHaptic } from '@/lib/haptics';
+import { budgetText } from '@/lib/settings-catalog';
 import type { Budget } from '@/types/budget';
 
 const MONTH_NAMES = [
@@ -378,7 +379,6 @@ export default function BudgetsScreen() {
                 const cur = b.currencyCode || b.currency_code || baseCurrency;
                 const limit = Number(b.amount) || 0;
                 const spent = Number(b.stats?.spent ?? b.spent ?? 0);
-                const rem = Math.max(0, limit - spent);
                 const pct = limit > 0 ? (spent / limit) * 100 : 0;
                 const barColor =
                   pct > 100 ? theme.expense : pct >= 85 ? theme.warning : b.color || theme.brand;
@@ -474,15 +474,23 @@ export default function BudgetsScreen() {
                           ]}
                         />
                       )}
+                      {/* "Segmentada": cinco tramos, igual que en la web */}
+                      {progressBarStyle === 'segmented' ? (
+                        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
+                          {[0, 1, 2, 3, 4].map((seg) => (
+                            <View
+                              key={seg}
+                              style={{ flex: 1, borderRightWidth: seg < 4 ? 2 : 0, borderRightColor: theme.card }}
+                            />
+                          ))}
+                        </View>
+                      ) : null}
                     </View>
 
                     <View style={styles.budgetFooter}>
                       <Text style={{ color: theme.textSecondary, fontFamily: theme.font('600'), fontSize: theme.sp(12), fontVariant: ['tabular-nums'] }}>
-                        {budgetTotalType === 'spent'
-                          ? `${formatMaskedMoney(spent, cur)} de ${formatMaskedMoney(limit, cur)}`
-                          : spent > limit
-                            ? `Excedido por ${formatMaskedMoney(spent - limit, cur)}`
-                            : `Quedan ${formatMaskedMoney(rem, cur)} de ${formatMaskedMoney(limit, cur)}`}
+                        {/* Mismo texto que en la web (catálogo compartido) */}
+                        {budgetText(budgetTotalType, spent, limit, (n) => formatMaskedMoney(n, cur))}
                       </Text>
                       <Text style={{ color: barColor, fontFamily: theme.font('800'), fontSize: theme.sp(12.5), fontVariant: ['tabular-nums'] }}>
                         {Math.round(pct)}%

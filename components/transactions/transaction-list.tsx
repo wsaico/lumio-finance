@@ -104,8 +104,15 @@ export function TransactionList({ limit, overrideFilters, hideMonthSelector }: {
         txListDensity,
         txAmountTotalStyle,
         timezone,
+        numberFormat,
     } = useSettingsStore()
     const { convert } = useExchangeRates()
+    // Formato numérico elegido en Ajustes ("de-DE" separa miles con punto)
+    const amountText = (value: number) =>
+        value.toLocaleString(numberFormat.includes("1.234,56") ? "de-DE" : "en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        })
 
     // Infinite Scroll Intersection Observer
     const { ref, inView } = useInView()
@@ -292,12 +299,12 @@ export function TransactionList({ limit, overrideFilters, hideMonthSelector }: {
                                 <div className="flex items-center gap-2.5 text-[11px] font-bold tabular-nums">
                                     {dailyIncome > 0 && (
                                         <span className={txAmountTotalStyle === "neutral" ? "text-muted-foreground" : "text-emerald-600 dark:text-emerald-400"}>
-                                            +{isBalanceVisible ? dailyIncome.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '•••'}
+                                            +{isBalanceVisible ? amountText(dailyIncome) : '•••'}
                                         </span>
                                     )}
                                     {dailyExpense > 0 && (
                                         <span className={txAmountTotalStyle === "neutral" ? "text-muted-foreground" : "text-rose-500"}>
-                                            -{isBalanceVisible ? dailyExpense.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '•••'}
+                                            -{isBalanceVisible ? amountText(dailyExpense) : '•••'}
                                         </span>
                                     )}
                                 </div>
@@ -450,11 +457,11 @@ export function TransactionList({ limit, overrideFilters, hideMonthSelector }: {
                                                               : "text-primary dark:text-primary"
                                                     )}
                                                 >
-                                                    {isExpense ? '-' : '+'}{symbol}{isBalanceVisible ? originalAmount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '•••'}
+                                                    {isExpense ? '-' : '+'}{symbol}{isBalanceVisible ? amountText(originalAmount) : '•••'}
                                                 </span>
                                                 {showConversion && (
                                                     <span className="text-[10px] font-medium text-muted-foreground tabular-nums">
-                                                        ≈ {userSymbol}{isBalanceVisible ? convertedAmount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '•••'}
+                                                        ≈ {userSymbol}{isBalanceVisible ? amountText(convertedAmount) : '•••'}
                                                     </span>
                                                 )}
                                             </div>

@@ -19,53 +19,49 @@ import { PremiumCard } from '@/components/ui/PremiumCard';
 import { useSubscription } from '@/hooks/useSubscription';
 import { alphaHex } from '@/lib/color-math';
 import { triggerHaptic } from '@/lib/haptics';
+import { SECTIONS as SECTION_NAMES } from '@/lib/settings-catalog';
 
 const SECTIONS = [
+  // Nombres del catálogo compartido: iguales en la web y en el título de cada pantalla
   {
     id: 'general',
-    title: 'General y Seguridad',
-    description: 'Perfil, PIN 4 dígitos, biometría, widgets y modo demostración',
-    keywords: 'perfil avatar pin biometria haptica saldo widgets demo sesion',
+    ...SECTION_NAMES.general,
+    keywords: 'perfil avatar pin biometria haptica saldo widgets inicio demo sesion',
     color: '#0032A8',
     Icon: Settings2,
   },
   {
     id: 'appearance',
-    title: 'Apariencia y Tema',
-    description: 'Colores 2027, Material You, tipografía, contraste y animaciones',
-    keywords: 'tema oscuro claro material you colores fuente escala animaciones zurdo',
+    ...SECTION_NAMES.appearance,
+    keywords: 'tema oscuro claro material you colores fuente escala animaciones zurdo iconos barras',
     color: '#FF5000',
     Icon: Palette,
   },
   {
     id: 'transactions',
-    title: 'Transacciones y Reglas',
-    description: 'Registro rápido, escáner IA Gemini, recurrencia y validaciones',
-    keywords: 'transacciones escaner ai gemini recurrente confirmar presupuesto meta',
+    ...SECTION_NAMES.transactions,
+    keywords: 'transacciones escaner ia recurrente pago confirmar presupuesto meta lista densidad',
     color: '#0EA5E9',
     Icon: ArrowRightLeft,
   },
   {
     id: 'localization',
-    title: 'Regional, Moneda y Zona',
-    description: 'País, moneda principal, zona horaria y formato de números',
+    ...SECTION_NAMES.localization,
     keywords: 'pais moneda pen usd eur zona horaria formato decimales',
     color: '#10B981',
     Icon: Globe,
   },
   {
     id: 'data',
-    title: 'Datos, Backups y Drive',
-    description: 'Exportar Excel/CSV, respaldo JSON, Google Drive y reinicio',
-    keywords: 'csv excel backup json google drive importar reiniciar datos',
+    ...SECTION_NAMES.data,
+    keywords: 'csv excel backup json google drive importar reiniciar datos copias',
     color: '#2A5BD0',
     Icon: Database,
   },
   {
     id: 'about',
-    title: 'Acerca de Lumio',
-    description: 'Versión 2027, sincronización de correos y estado del servidor',
-    keywords: 'acerca version servidor correos otp soporte',
+    ...SECTION_NAMES.about,
+    keywords: 'acerca version servidor correos soporte ayuda',
     color: '#64748B',
     Icon: Info,
   },

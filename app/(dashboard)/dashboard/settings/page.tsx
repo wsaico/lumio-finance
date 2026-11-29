@@ -13,6 +13,7 @@ import {
     Settings as SettingsIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { SECTIONS } from "@/lib/settings-catalog"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
 import { useSystemBranding } from "@/hooks/useSystemBranding"
 import {
@@ -41,40 +42,16 @@ function SettingsContent() {
     const isDesktop = useMediaQuery("(min-width: 1024px)")
 
     const sections: SectionMeta[] = [
-        {
-            id: "general",
-            title: "Configuración general",
-            subtitle: "Perfil, bloqueo con PIN, respuesta háptica, edición de datos",
-            icon: SettingsIcon,
-        },
-        {
-            id: "appearance",
-            title: "Tema y estilo",
-            subtitle: "Color del tema, Material You, íconos, animaciones, fuente",
-            icon: Palette,
-        },
-        {
-            id: "transactions",
-            title: "Transacciones",
-            subtitle: "Nueva transacción, adjuntos, transacciones programadas",
-            icon: ListOrdered,
-        },
-        {
-            id: "localization",
-            title: "Localización y formato",
-            subtitle: "País, moneda principal, zona horaria y formato numérico",
-            icon: Globe,
-        },
-        {
-            id: "data",
-            title: "Importar y exportar datos",
-            subtitle: "Importar CSV, copias de seguridad JSON, Google Drive",
-            icon: Download,
-        },
+        // Nombres del catálogo compartido: iguales en la app
+        { id: "general", title: SECTIONS.general.title, subtitle: SECTIONS.general.description, icon: SettingsIcon },
+        { id: "appearance", title: SECTIONS.appearance.title, subtitle: SECTIONS.appearance.description, icon: Palette },
+        { id: "transactions", title: SECTIONS.transactions.title, subtitle: SECTIONS.transactions.description, icon: ListOrdered },
+        { id: "localization", title: SECTIONS.localization.title, subtitle: SECTIONS.localization.description, icon: Globe },
+        { id: "data", title: SECTIONS.data.title, subtitle: SECTIONS.data.description, icon: Download },
         {
             id: "about",
-            title: `Acerca de ${branding.appName.split(" ")[0] || "Lumio"}`,
-            subtitle: "Información, guía de inicio y desarrollador",
+            title: SECTIONS.about.title.replace("Lumio", branding.appName.split(" ")[0] || "Lumio"),
+            subtitle: SECTIONS.about.description,
             icon: Info,
         },
     ]

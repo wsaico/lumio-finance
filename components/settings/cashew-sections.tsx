@@ -78,6 +78,7 @@ import { CURRENCIES, getCurrencyName } from "@/lib/currencies"
 import { COMMON_TIMEZONES, REGIONS, getRegionByCountry } from "@/lib/regions"
 import { formatTimeNowInTimezone } from "@/lib/timezone"
 import { triggerHaptic } from "@/lib/haptics"
+import { GROUPS, HOME_BLOCKS, SETTINGS, budgetFigure, goalFigure } from "@/lib/settings-catalog"
 import { resetUserData } from "@/app/actions/settings/reset-data"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
@@ -378,7 +379,7 @@ export function GeneralSettingsSection({
                         grouped
                         icon={Home}
                         title="Editar página de inicio"
-                        description="Elige qué bloques se muestran en tu Dashboard"
+                        description={SETTINGS.homeWidgets.description}
                         onClick={() => setHomeModalOpen(true)}
                     />
                     <SettingsRow
@@ -501,18 +502,11 @@ export function GeneralSettingsSection({
             <Dialog open={homeModalOpen} onOpenChange={setHomeModalOpen}>
                 <DialogContent className="sm:max-w-md rounded-3xl">
                     <DialogHeader>
-                        <DialogTitle className="font-black">Editar página de inicio</DialogTitle>
-                        <DialogDescription className="text-xs">
-                            Activa u oculta los módulos visibles en tu Dashboard principal.
-                        </DialogDescription>
+                        <DialogTitle className="font-black">{SETTINGS.homeWidgets.title}</DialogTitle>
+                        <DialogDescription className="text-xs">{SETTINGS.homeWidgets.description}</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-2 py-2">
-                        {[
-                            { key: "kpis", title: "Indicadores principales y flujo neto", desc: "Patrimonio, ingresos, gastos y liquidez" },
-                            { key: "charts", title: "Gráficos de tendencia y categorías", desc: "Comparativa de 6 meses y dona de gastos" },
-                            { key: "budgets", title: "Tarjetas de progreso y resumen diario", desc: "Gasto promedio, ritmo mensual y presupuesto" },
-                            { key: "recentTx", title: "Últimos movimientos", desc: "Lista rápida de movimientos recientes" },
-                        ].map((item) => (
+                        {HOME_BLOCKS.map((block) => ({ key: block.key, title: block.title, desc: block.description })).map((item) => (
                             <div
                                 key={item.key}
                                 className="flex items-center justify-between p-3 rounded-2xl border border-border/60 bg-muted/20"
@@ -549,10 +543,12 @@ export function GeneralSettingsSection({
 export function AppearanceSettingsSection() {
     const store = useSettingsStore()
     const { theme, setTheme } = useTheme()
+    // Sin color propio manda el de la marca: se marca el primero
+    const currentAccent = store.hasCustomAccent ? store.accentColor : ACCENT_COLORS[0].value
 
     return (
         <div className="space-y-6">
-            <SettingsSection title="Tema">
+            <SettingsSection title={GROUPS.look}>
                 <SettingsGroupCard>
                     <div className="p-4 space-y-3">
                         <div className="flex items-center gap-3">
@@ -560,202 +556,112 @@ export function AppearanceSettingsSection() {
                                 <Palette className="h-[18px] w-[18px]" />
                             </div>
                             <div>
-                                <p className="text-sm font-semibold text-foreground">Color de énfasis</p>
-                                <p className="text-xs text-muted-foreground">
-                                    Selecciona el color principal para toda la interfaz
-                                </p>
+                                <p className="text-sm font-semibold text-foreground">{SETTINGS.accent.title}</p>
+                                <p className="text-xs text-muted-foreground">{SETTINGS.accent.description}</p>
                             </div>
                         </div>
                         <div className="flex flex-wrap gap-2.5 pl-12">
-                            {ACCENT_COLORS.map((c) => (
-                                <button
-                                    key={c.value}
-                                    type="button"
-                                    onClick={() => {
-                                        store.setAccentColor(c.value)
-                                        toast.success(`Color aplicado: ${c.name}`)
-                                    }}
-                                    className={cn(
-                                        "h-8 w-8 rounded-full flex items-center justify-center transition-transform hover:scale-110",
-                                        store.accentColor === c.value &&
-                                            "ring-2 ring-offset-2 ring-foreground ring-offset-background"
-                                    )}
-                                    style={{ backgroundColor: c.value }}
-                                    title={c.name}
-                                >
-                                    {store.accentColor === c.value && (
-                                        <Check className="h-4 w-4 text-white" />
-                                    )}
-                                </button>
-                            ))}
+                            {ACCENT_COLORS.map((c) => {
+                                const active = currentAccent.toLowerCase() === c.value.toLowerCase()
+                                return (
+                                    <button
+                                        key={c.value}
+                                        type="button"
+                                        aria-label={c.name}
+                                        aria-pressed={active}
+                                        onClick={() => {
+                                            store.setAccentColor(c.value)
+                                            toast.success(`Color aplicado: ${c.name}`)
+                                        }}
+                                        className={cn(
+                                            "h-8 w-8 rounded-full flex items-center justify-center transition-transform hover:scale-110 cursor-pointer",
+                                            active && "ring-2 ring-offset-2 ring-foreground ring-offset-background"
+                                        )}
+                                        style={{ backgroundColor: c.value }}
+                                        title={c.name}
+                                    >
+                                        {active && <Check className="h-4 w-4 text-white" />}
+                                    </button>
+                                )
+                            })}
                         </div>
                     </div>
-
-                    <SettingsRow
-                        grouped
-                        icon={Sparkles}
-                        title="Material You"
-                        description="Usa una interfaz colorida tiñendo fondos y superficies con tu color"
-                        action={
-                            <SettingsSwitch
-                                checked={store.materialYou}
-                                onCheckedChange={store.setMaterialYou}
-                            />
-                        }
-                    />
-
                     <SettingsRow
                         grouped
                         icon={theme === "dark" ? Moon : theme === "light" ? Sun : MonitorIcon}
-                        title="Tema"
-                        description="Apariencia clara, oscura o automática según tu equipo"
+                        title={SETTINGS.theme.title}
+                        description={SETTINGS.theme.description}
                         action={
                             <SettingsSelect
                                 value={theme || "system"}
                                 onValueChange={(v) => setTheme(v)}
-                                options={[
-                                    { label: "Sistema", value: "system" },
-                                    { label: "Claro", value: "light" },
-                                    { label: "Oscuro", value: "dark" },
-                                ]}
+                                options={SETTINGS.theme.options}
                             />
                         }
+                    />
+                    <SettingsRow
+                        grouped
+                        icon={Sparkles}
+                        title={SETTINGS.materialYou.title}
+                        description={SETTINGS.materialYou.description}
+                        action={<SettingsSwitch checked={store.materialYou} onCheckedChange={store.setMaterialYou} />}
+                    />
+                    <SettingsRow
+                        grouped
+                        icon={Contrast}
+                        title={SETTINGS.highContrast.title}
+                        description={SETTINGS.highContrast.description}
+                        action={<SettingsSwitch checked={store.highContrast} onCheckedChange={store.setHighContrast} />}
                     />
                 </SettingsGroupCard>
             </SettingsSection>
 
-            <SettingsSection title="Estilo">
+            <SettingsSection title={GROUPS.style}>
                 <SettingsGroupCard>
                     <SettingsRow
                         grouped
                         icon={LayoutGrid}
-                        title="Estilo de ícono"
-                        description="Forma de los contenedores de categorías y ajustes"
+                        title={SETTINGS.iconStyle.title}
+                        description={SETTINGS.iconStyle.description}
                         action={
                             <SettingsSelect
                                 value={store.iconStyle}
                                 onValueChange={(v: any) => store.setIconStyle(v)}
-                                options={[
-                                    { label: "Redondeado", value: "rounded" },
-                                    { label: "Suave", value: "soft" },
-                                    { label: "Circular", value: "circle" },
-                                ]}
-                            />
-                        }
-                    />
-                    <SettingsRow
-                        grouped
-                        icon={ListFilter}
-                        title="Lista de transacciones y diseño"
-                        description="Densidad de filas en la lista de movimientos"
-                        action={
-                            <SettingsSelect
-                                value={store.txListDensity}
-                                onValueChange={(v: any) => store.setTxListDensity(v)}
-                                options={[
-                                    { label: "Cómoda", value: "comfortable" },
-                                    { label: "Compacta", value: "compact" },
-                                ]}
-                            />
-                        }
-                    />
-                    <SettingsRow
-                        grouped
-                        icon={DollarSign}
-                        title="Estilo del total del importe"
-                        description="Color de los subtotales diarios de ingresos y gastos"
-                        action={
-                            <SettingsSelect
-                                value={store.txAmountTotalStyle}
-                                onValueChange={(v: any) => store.setTxAmountTotalStyle(v)}
-                                options={[
-                                    { label: "Colorido", value: "colorful" },
-                                    { label: "Neutro", value: "neutral" },
-                                ]}
+                                options={SETTINGS.iconStyle.options}
                             />
                         }
                     />
                     <SettingsRow
                         grouped
                         icon={SlidersHorizontal}
-                        title="Estilo de barra de progreso"
-                        description="Visualización de avance en presupuestos y metas"
+                        title={SETTINGS.progressBarStyle.title}
+                        description={SETTINGS.progressBarStyle.description}
                         action={
                             <SettingsSelect
                                 value={store.progressBarStyle}
                                 onValueChange={(v: any) => store.setProgressBarStyle(v)}
-                                options={[
-                                    { label: "Simple", value: "simple" },
-                                    { label: "Segmentada", value: "segmented" },
-                                    { label: "Degradado", value: "gradient" },
-                                ]}
+                                options={SETTINGS.progressBarStyle.options}
                             />
                         }
                     />
                 </SettingsGroupCard>
             </SettingsSection>
 
-            <SettingsSection title="Animaciones y Diseño">
-                <SettingsGroupCard>
-                    <SettingsRow
-                        grouped
-                        icon={Zap}
-                        title="Animaciones y movimiento"
-                        description="Controla la velocidad o desactiva animaciones"
-                        action={
-                            <SettingsSelect
-                                value={store.motionMode}
-                                onValueChange={(v: any) => store.setMotionMode(v)}
-                                options={[
-                                    { label: "Todo", value: "full" },
-                                    { label: "Reducido", value: "reduced" },
-                                    { label: "Sin movimiento", value: "none" },
-                                ]}
-                            />
-                        }
-                    />
-                    <SettingsRow
-                        grouped
-                        icon={Smartphone}
-                        title="Acceso para zurdos"
-                        description="Mejora la ergonomía de acciones rápidas en móvil"
-                        action={
-                            <SettingsSwitch
-                                checked={store.leftHandedMode}
-                                onCheckedChange={store.setLeftHandedMode}
-                            />
-                        }
-                    />
-                </SettingsGroupCard>
-            </SettingsSection>
-
-            <SettingsSection title="Texto">
+            <SettingsSection title={GROUPS.text}>
                 <SettingsGroupCard>
                     <SettingsRow
                         grouped
                         icon={Type}
-                        title="Fuente"
-                        description="Tipografía principal de la interfaz"
+                        title={SETTINGS.fontFamily.title}
+                        description={SETTINGS.fontFamily.description}
                         action={
                             <SettingsSelect
                                 value={store.fontFamily}
                                 onValueChange={(v) => {
                                     store.setFontFamily(v)
-                                    toast.success(`Tipografía cambiada a ${v}`)
+                                    toast.success(`Fuente: ${v}`)
                                 }}
                                 options={FONT_OPTIONS.map((f) => ({ label: f.name, value: f.name }))}
-                            />
-                        }
-                    />
-                    <SettingsRow
-                        grouped
-                        icon={Contrast}
-                        title="Texto de alto contraste"
-                        description="Aumenta el contraste de etiquetas y bordes"
-                        action={
-                            <SettingsSwitch
-                                checked={store.highContrast}
-                                onCheckedChange={store.setHighContrast}
                             />
                         }
                     />
@@ -766,11 +672,9 @@ export function AppearanceSettingsSection() {
                                     <Type className="h-[18px] w-[18px]" />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold text-foreground">
-                                        Tamaño de fuente
-                                    </p>
+                                    <p className="text-sm font-semibold text-foreground">{SETTINGS.fontScale.title}</p>
                                     <p className="text-xs text-muted-foreground">
-                                        Escala global: {store.fontScale}%
+                                        {SETTINGS.fontScale.description} · {store.fontScale}%
                                     </p>
                                 </div>
                             </div>
@@ -778,7 +682,7 @@ export function AppearanceSettingsSection() {
                                 <button
                                     type="button"
                                     onClick={() => store.setFontScale(100)}
-                                    className="text-xs font-bold text-primary hover:underline"
+                                    className="text-xs font-bold text-primary hover:underline cursor-pointer"
                                 >
                                     Restablecer
                                 </button>
@@ -786,6 +690,7 @@ export function AppearanceSettingsSection() {
                         </div>
                         <div className="px-2">
                             <Slider
+                                aria-label={SETTINGS.fontScale.title}
                                 min={90}
                                 max={115}
                                 step={5}
@@ -794,6 +699,19 @@ export function AppearanceSettingsSection() {
                             />
                         </div>
                     </div>
+                    <SettingsRow
+                        grouped
+                        icon={Zap}
+                        title={SETTINGS.motionMode.title}
+                        description={SETTINGS.motionMode.description}
+                        action={
+                            <SettingsSelect
+                                value={store.motionMode}
+                                onValueChange={(v: any) => store.setMotionMode(v)}
+                                options={SETTINGS.motionMode.options}
+                            />
+                        }
+                    />
                 </SettingsGroupCard>
             </SettingsSection>
         </div>
@@ -809,46 +727,58 @@ export function TransactionsSettingsSection() {
 
     return (
         <div className="space-y-6">
-            <SettingsSection title="Diseño">
+            <SettingsSection title={GROUPS.list}>
                 <SettingsGroupCard>
                     <SettingsRow
                         grouped
                         icon={ListFilter}
-                        title="Lista de transacciones y diseño"
-                        description="Densidad al listar movimientos diarios"
+                        title={SETTINGS.txListDensity.title}
+                        description={SETTINGS.txListDensity.description}
                         action={
                             <SettingsSelect
                                 value={store.txListDensity}
                                 onValueChange={(v: any) => store.setTxListDensity(v)}
-                                options={[
-                                    { label: "Cómoda", value: "comfortable" },
-                                    { label: "Compacta", value: "compact" },
-                                ]}
+                                options={SETTINGS.txListDensity.options}
+                            />
+                        }
+                    />
+                    <SettingsRow
+                        grouped
+                        icon={DollarSign}
+                        title={SETTINGS.txAmountTotalStyle.title}
+                        description={SETTINGS.txAmountTotalStyle.description}
+                        action={
+                            <SettingsSelect
+                                value={store.txAmountTotalStyle}
+                                onValueChange={(v: any) => store.setTxAmountTotalStyle(v)}
+                                options={SETTINGS.txAmountTotalStyle.options}
                             />
                         }
                     />
                 </SettingsGroupCard>
             </SettingsSection>
 
-            <SettingsSection title="Añadir nuevas transacciones">
+            <SettingsSection title={GROUPS.adding}>
                 <SettingsGroupCard>
                     <SettingsRow
                         grouped
+                        icon={Tags}
+                        title={SETTINGS.autoSuggestTitles.title}
+                        description={SETTINGS.autoSuggestTitles.description}
+                        action={<SettingsSwitch checked={store.autoSuggestTitles} onCheckedChange={store.setAutoSuggestTitles} />}
+                    />
+                    <SettingsRow
+                        grouped
                         icon={Paperclip}
-                        title="Botón Agregar archivos adjuntos"
-                        description="Mostrar debajo de la sección de notas al registrar"
-                        action={
-                            <SettingsSwitch
-                                checked={store.showAttachmentsButton}
-                                onCheckedChange={store.setShowAttachmentsButton}
-                            />
-                        }
+                        title={SETTINGS.showAttachmentsButton.title}
+                        description={SETTINGS.showAttachmentsButton.description}
+                        action={<SettingsSwitch checked={store.showAttachmentsButton} onCheckedChange={store.setShowAttachmentsButton} />}
                     />
                     <SettingsRow
                         grouped
                         icon={Sparkles}
-                        title="Escáner de comprobantes con IA"
-                        description="Extrae datos de boletas y facturas automáticamente"
+                        title={SETTINGS.enableAIReceiptScanning.title}
+                        description={SETTINGS.enableAIReceiptScanning.description}
                         action={
                             <SettingsSwitch
                                 checked={store.enableAIReceiptScanning}
@@ -856,28 +786,16 @@ export function TransactionsSettingsSection() {
                             />
                         }
                     />
-                    <SettingsRow
-                        grouped
-                        icon={Tags}
-                        title="Agregar títulos y sugerencias automáticamente"
-                        description="Autocompleta descripciones y predice categoría al escribir"
-                        action={
-                            <SettingsSwitch
-                                checked={store.autoSuggestTitles}
-                                onCheckedChange={store.setAutoSuggestTitles}
-                            />
-                        }
-                    />
                 </SettingsGroupCard>
             </SettingsSection>
 
-            <SettingsSection title="Transacciones programadas y suscripciones">
+            <SettingsSection title={GROUPS.scheduled}>
                 <SettingsGroupCard>
                     <SettingsRow
                         grouped
                         icon={RefreshCw}
-                        title="Auto-registrar suscripciones por defecto"
-                        description="Las nuevas suscripciones nacen con ejecución automática activada"
+                        title={SETTINGS.defaultAutoPayRecurring.title}
+                        description={SETTINGS.defaultAutoPayRecurring.description}
                         action={
                             <SettingsSwitch
                                 checked={store.defaultAutoPayRecurring}
@@ -888,42 +806,66 @@ export function TransactionsSettingsSection() {
                     <SettingsRow
                         grouped
                         icon={Calendar}
-                        title="Fecha de pago"
-                        description="Cuando una transacción programada se marca manualmente como pagada"
+                        title={SETTINGS.manualPayDateMode.title}
+                        description={SETTINGS.manualPayDateMode.description}
                         action={
                             <SettingsSelect
                                 value={store.manualPayDateMode}
                                 onValueChange={(v: any) => store.setManualPayDateMode(v)}
-                                options={[
-                                    { label: "Fecha de Transacción", value: "scheduled" },
-                                    { label: "Fecha de Hoy", value: "today" },
-                                ]}
+                                options={SETTINGS.manualPayDateMode.options}
                             />
                         }
                     />
                     <SettingsRow
                         grouped
                         icon={Calculator}
-                        title="Confirmar importe"
-                        description="Pedir confirmación de monto al registrar un pago programado"
+                        title={SETTINGS.confirmAmountMode.title}
+                        description={SETTINGS.confirmAmountMode.description}
                         action={
                             <SettingsSelect
                                 value={store.confirmAmountMode}
                                 onValueChange={(v: any) => store.setConfirmAmountMode(v)}
-                                options={[
-                                    { label: "Siempre", value: "always" },
-                                    { label: "Si el importe es 0", value: "if_zero" },
-                                    { label: "Nunca", value: "never" },
-                                ]}
+                                options={SETTINGS.confirmAmountMode.options}
                             />
                         }
                     />
                     <SettingsRow
                         grouped
                         icon={Bell}
-                        title="Gestionar suscripciones y alertas"
-                        description="Revisa tus reglas recurrentes y vencimientos activos"
-                        onClick={() => router.push("/dashboard/planning")}
+                        title="Ver mis pagos programados"
+                        description="Suscripciones y recordatorios activos"
+                        onClick={() => router.push("/dashboard/subscriptions")}
+                    />
+                </SettingsGroupCard>
+            </SettingsSection>
+
+            <SettingsSection title={GROUPS.figures}>
+                <SettingsGroupCard>
+                    <SettingsRow
+                        grouped
+                        icon={PieChart}
+                        title={SETTINGS.budgetTotalType.title}
+                        description={SETTINGS.budgetTotalType.description}
+                        action={
+                            <SettingsSelect
+                                value={budgetFigure(store.budgetTotalType)}
+                                onValueChange={(v: any) => store.setBudgetTotalType(v)}
+                                options={SETTINGS.budgetTotalType.options}
+                            />
+                        }
+                    />
+                    <SettingsRow
+                        grouped
+                        icon={PiggyBank}
+                        title={SETTINGS.goalTotalType.title}
+                        description={SETTINGS.goalTotalType.description}
+                        action={
+                            <SettingsSelect
+                                value={goalFigure(store.goalTotalType)}
+                                onValueChange={(v: any) => store.setGoalTotalType(v)}
+                                options={SETTINGS.goalTotalType.options}
+                            />
+                        }
                     />
                 </SettingsGroupCard>
             </SettingsSection>
@@ -999,12 +941,12 @@ export function LocalizationSettingsSection() {
                     await applyCurrency(code)
                 }}
             />
-            <SettingsSection title="País, Moneda y Zona Horaria">
+            <SettingsSection title="Región y moneda principal">
                 <SettingsGroupCard>
                     <SettingsRow
                         grouped
                         icon={Globe}
-                        title="País / Región"
+                        title="País o región"
                         description="Define tu zona horaria y cómo se escriben los números"
                         action={
                             <SettingsSelect
@@ -1059,19 +1001,19 @@ export function LocalizationSettingsSection() {
                     <SettingsRow
                         grouped
                         icon={Coins}
-                        title="Tipos de cambio"
-                        description="Sincroniza o fija tasas personalizadas para cuentas multimoneda"
+                        title="Conversor y tipos de cambio"
+                        description="Consulta tasas en vivo y personaliza conversiones"
                         onClick={() => router.push("/dashboard/settings/exchange-rates")}
                     />
                 </SettingsGroupCard>
             </SettingsSection>
 
-            <SettingsSection title="Formato y Visualización">
+            <SettingsSection title="Formato">
                 <SettingsGroupCard>
                     <SettingsRow
                         grouped
                         icon={PenTool}
-                        title="Formato de números"
+                        title="Formato numérico"
                         description={`Así se ven tus montos: ${formatMoney(1234.56)}`}
                         action={
                             <SettingsSelect
@@ -1089,40 +1031,6 @@ export function LocalizationSettingsSection() {
                                 options={[
                                     { label: "1,234.56 (miles con coma)", value: "1,234.56" },
                                     { label: "1.234,56 (miles con punto)", value: "1.234,56" },
-                                ]}
-                            />
-                        }
-                    />
-                    <SettingsRow
-                        grouped
-                        icon={PieChart}
-                        title="Cifra principal en Presupuestos"
-                        description="Qué dato se resalta en tus tarjetas de presupuesto"
-                        action={
-                            <SettingsSelect
-                                value={store.budgetTotalType}
-                                onValueChange={(v: any) => store.setBudgetTotalType(v)}
-                                options={[
-                                    { label: "Saldo disponible", value: "remaining" },
-                                    { label: "Monto gastado", value: "spent" },
-                                    { label: "Porcentaje", value: "percentage" },
-                                ]}
-                            />
-                        }
-                    />
-                    <SettingsRow
-                        grouped
-                        icon={PiggyBank}
-                        title="Cifra principal en Metas"
-                        description="Qué cifra destaca en tus objetivos de ahorro"
-                        action={
-                            <SettingsSelect
-                                value={store.goalTotalType}
-                                onValueChange={(v: any) => store.setGoalTotalType(v)}
-                                options={[
-                                    { label: "Por ahorrar", value: "remaining" },
-                                    { label: "Total ahorrado", value: "saved" },
-                                    { label: "Porcentaje", value: "percentage" },
                                 ]}
                             />
                         }

@@ -46,6 +46,7 @@ import { useFormat } from '@/hooks/useFormat';
 import { useSettingsStore } from '@/stores/settings-store';
 import { alphaHex } from '@/lib/color-math';
 import { triggerHaptic } from '@/lib/haptics';
+import { goalText } from '@/lib/settings-catalog';
 
 const PAY_FIRST_PCTS = [5, 10, 15, 20];
 
@@ -379,7 +380,6 @@ export default function SavingsGoalsScreen() {
                 {goals.map((g, idx) => {
                   const target = Number(g.target_amount) || 0;
                   const saved = Number(g.current_amount) || 0;
-                  const remaining = Math.max(0, target - saved);
                   const pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 0;
                   const accent = g.color || (idx % 2 === 1 ? theme.coral : theme.brand);
                   const isFeatured = idx === 1 && g.status === 'ACTIVE';
@@ -442,9 +442,8 @@ export default function SavingsGoalsScreen() {
                                 marginTop: 4,
                               }}
                             >
-                              {goalTotalType === 'remaining'
-                                ? `Faltan ${formatMaskedMoney(remaining, g.currency)} de ${formatMaskedMoney(target, g.currency)}`
-                                : `${formatMaskedMoney(saved, g.currency)} / ${formatMaskedMoney(target, g.currency)}`}
+                              {/* Mismo texto que en la web (catálogo compartido) */}
+                              {goalText(goalTotalType, saved, target, (n) => formatMaskedMoney(n, g.currency))}
                             </Text>
 
                             <View style={styles.metaLine}>

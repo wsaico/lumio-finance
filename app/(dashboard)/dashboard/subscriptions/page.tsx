@@ -17,6 +17,10 @@ import { NotificationsPopover } from "@/components/layout/notifications-popover"
 import { useFormat } from "@/hooks/useFormat"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
+import { useSettingsStore } from "@/hooks/useSettingsStore"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
 
 export default function CleverRemindersPage() {
     const queryClient = useQueryClient()
@@ -45,7 +49,22 @@ export default function CleverRemindersPage() {
         [rawItems]
     )
 
-    const handleMarkPaid = async (item: any) => {
+    // Ajustes › Transacciones › Pagos programados (igual que en la app)
+    const manualPayDateMode = useSettingsStore((s) => s.manualPayDateMode)
+    const confirmAmountMode = useSettingsStore((s) => s.confirmAmountMode)
+    const [asking, setAsking] = useState<{ item: any; amount: string } | null>(null)
+
+    const startPay = (item: any) => {
+        const hasAmount = Number(item.amount) > 0
+        // Sin monto siempre se pregunta: no se registra un pago en cero
+        if (confirmAmountMode === "always" || !hasAmount) {
+            setAsking({ item, amount: hasAmount ? String(Math.abs(Number(item.amount))) : "" })
+            return
+        }
+        void handleMarkPaid(item)
+    }
+
+    const handleMarkPaid = async (item: any, amount?: number) => {
         if (processingId) return
         setProcessingId(item.id)
         try {
@@ -56,6 +75,8 @@ export default function CleverRemindersPage() {
                     action: "pay",
                     id: item.id,
                     source: item.source,
+                    dateMode: manualPayDateMode,
+                    ...(amount ? { amount } : {}),
                 }),
             })
             if (!res.ok) throw new Error("No se pudo marcar como pagado")
@@ -215,7 +236,7 @@ export default function CleverRemindersPage() {
                                         <button
                                             type="button"
                                             disabled={busy}
-                                            onClick={() => handleMarkPaid(item)}
+                                            onClick={() => startPay(item)}
                                             className="h-8 w-8 rounded-full border border-border hover:border-primary hover:bg-primary hover:text-primary-foreground flex items-center justify-center text-muted-foreground transition-colors cursor-pointer"
                                             title="Marcar como pagado"
                                         >
@@ -239,6 +260,43 @@ export default function CleverRemindersPage() {
                     </span>
                 </p>
             </div>
+
+            <Dialog open={Boolean(asking)} onOpenChange={(open) => !open && setAsking(null)}>
+                <DialogContent className="sm:max-w-sm rounded-3xl">
+                    <DialogHeader>
+                        <DialogTitle className="font-black">¿Cuánto pagaste?</DialogTitle>
+                        <DialogDescription className="text-xs">
+                            Se registrará "{asking?.item.title}" con este monto.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <Input
+                        autoFocus
+                        aria-label="Monto a registrar"
+                        inputMode="decimal"
+                        type="number"
+                        min="0"
+                        value={asking?.amount ?? ""}
+                        onChange={(e) => setAsking((prev) => (prev ? { ...prev, amount: e.target.value } : prev))}
+                        placeholder="0.00"
+                        className="h-12 rounded-2xl text-center text-lg font-black"
+                    />
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            disabled={!(Number(asking?.amount) > 0)}
+                            onClick={() => {
+                                if (!asking) return
+                                const { item, amount } = asking
+                                setAsking(null)
+                                void handleMarkPaid(item, Number(amount))
+                            }}
+                            className="rounded-xl font-bold"
+                        >
+                            Registrar pago
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     )
 }
