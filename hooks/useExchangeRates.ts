@@ -2,8 +2,12 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { useMemo, useCallback } from "react"
-import { convertAmount, getEffectiveRate, ExchangeRateMap } from "@/lib/currency"
+import { useMemo, useCallback, useEffect } from "react"
+import { buildRateMap, convertAmount, getEffectiveRate, type ExchangeRateMap } from "@/lib/currency"
+
+/** Pasado este tiempo, las tasas se actualizan solas al abrir la app */
+const STALE_MS = 20 * 60 * 60 * 1000
+let autoSyncTried = false
 
 export interface ExchangeRateRecord {
     id: string
@@ -12,6 +16,7 @@ export interface ExchangeRateRecord {
     rate: number
     source?: string
     effective_date: string
+    user_id?: string | null
 }
 
 export function useExchangeRates() {
@@ -28,16 +33,21 @@ export function useExchangeRates() {
     })
 
     const rateMap = useMemo<ExchangeRateMap>(() => {
-        if (!rates) return {}
-        const map: ExchangeRateMap = {}
-        rates.forEach((r) => {
-            const key = `${r.from_currency}_${r.to_currency}`
-            if (!map[key] && Number(r.rate) > 0) {
-                map[key] = Number(r.rate)
-            }
-        })
-        return map
+        return buildRateMap(rates || [])
     }, [rates])
+
+    // Sin una tasa propia reciente, se pide la del día en silencio (una vez por sesión)
+    useEffect(() => {
+        if (!rates || autoSyncTried) return
+        const newest = Math.max(0, ...rates.filter((r) => r.user_id && r.source === "API").map((r) => Date.parse(r.effective_date)))
+        if (Date.now() - newest < STALE_MS) return
+        autoSyncTried = true
+        fetch("/api/exchange-rates/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
+            .then((res) => {
+                if (res.ok) void queryClient.invalidateQueries({ queryKey: ["exchange-rates"] })
+            })
+            .catch(() => undefined)
+    }, [rates, queryClient])
 
     const convert = useCallback(
         (amount: number, from: string, to: string) => {

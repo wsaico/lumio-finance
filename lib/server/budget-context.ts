@@ -17,7 +17,7 @@ export async function loadBudgetContext(supabase: SupabaseClient, userId: string
         own('income_categories'),
         system('income_categories'),
         supabase.from('subcategories').select('id, name, parent_category_id'),
-        getExchangeRatesMap(supabase),
+        getExchangeRatesMap(supabase, userId),
         supabase
             .from('transactions')
             .select(

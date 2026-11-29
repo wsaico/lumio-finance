@@ -141,6 +141,7 @@ export async function POST(req: Request) {
             insertData.interest_rate_annual = parsed.interestRateAnnual
             insertData.min_payment_percent = parsed.minPaymentPercent || 5
             insertData.current_balance = 0 // Credit cards don't have initial balance
+            insertData.initial_balance = 0
         }
 
         const { data: account, error } = await supabase

@@ -46,53 +46,12 @@ export async function POST(
         const newInitialBalance = validData.newInitialBalance
         const difference = newInitialBalance - oldInitialBalance
 
-        // Get all transactions for this account to recalculate the current balance
-        const { data: transactions, error: txError } = await supabase
-            .from('transactions')
-            .select('amount, type, from_account_id, to_account_id')
-            .or(`from_account_id.eq.${id},to_account_id.eq.${id}`)
-
-        if (txError) {
-            console.error('[ADJUST_BALANCE_TX_FETCH]', txError)
-            return new NextResponse(JSON.stringify({
-                error: 'Error al obtener transacciones',
-                details: txError.message
-            }), {
-                status: 500,
-                headers: { 'Content-Type': 'application/json' }
-            })
-        }
-
-        // Calculate the net effect of all transactions
-        let transactionsTotal = 0
-        transactions?.forEach((tx: any) => {
-            const amount = Number(tx.amount)
-
-            if (tx.type === 'INCOME') {
-                // Income always adds to the account
-                transactionsTotal += amount
-            } else if (tx.type === 'EXPENSE') {
-                // Expense always subtracts from the account
-                transactionsTotal -= amount
-            } else if (tx.type === 'TRANSFER') {
-                // Transfer: add if this is the destination, subtract if source
-                if (tx.to_account_id === id) {
-                    transactionsTotal += amount
-                } else if (tx.from_account_id === id) {
-                    transactionsTotal -= amount
-                }
-            }
-        })
-
-        // New current balance = new initial balance + all transactions
-        const newCurrentBalance = newInitialBalance + transactionsTotal
-
+        // Solo cambia el saldo inicial; la diferencia la aplica el movimiento de
+        // ajuste de abajo (el trigger de la base mueve el saldo actual).
+        // Antes se consultaban columnas inexistentes y la operación siempre fallaba.
         const { error: updateError } = await supabase
             .from('accounts')
-            .update({
-                initial_balance: newInitialBalance,
-                current_balance: newCurrentBalance,
-            })
+            .update({ initial_balance: newInitialBalance })
             .eq('id', id)
             .eq('user_id', user.id)
 
@@ -150,10 +109,12 @@ export async function POST(
                     account_id: id,
                     transaction_type: transactionType,
                     amount: Math.abs(difference),
+                    currency_code: account.currency_code,
                     transaction_date: new Date().toISOString(),
                     description: 'Ajuste de Saldo Inicial',
                     income_category_id: transactionType === 'INCOME' ? categoryId : null,
-                    expense_category_id: transactionType === 'EXPENSE' ? categoryId : null,
+                    // La categoría es de ingresos: un ajuste a la baja va sin categoría
+                    expense_category_id: null,
                     metadata: {
                         isBalanceAdjustment: true,
                         oldInitialBalance: oldInitialBalance,
@@ -214,7 +175,7 @@ export async function POST(
                 oldInitialBalance,
                 newInitialBalance,
                 difference,
-                newCurrentBalance,
+                newCurrentBalance: Number(updatedAccount.current_balance),
                 transactionCreated: adjustmentTransaction !== null
             },
             account: mappedAccount,

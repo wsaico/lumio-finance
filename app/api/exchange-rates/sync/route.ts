@@ -56,6 +56,8 @@ export async function POST(req: NextRequest) {
             .from('exchange_rates')
             .select('from_currency, to_currency, source, effective_date')
             .eq('from_currency', 'USD')
+            // Solo se respetan las tasas manuales del propio usuario
+            .eq('user_id', user.id)
             .order('effective_date', { ascending: false })
 
         const latestSourceByTarget: Record<string, string> = {}
@@ -72,6 +74,7 @@ export async function POST(req: NextRequest) {
 
         const nowIso = new Date().toISOString()
         const recordsToInsert: Array<{
+            user_id: string
             from_currency: string
             to_currency: string
             rate: number
@@ -92,6 +95,7 @@ export async function POST(req: NextRequest) {
             }
 
             recordsToInsert.push({
+                user_id: user.id,
                 from_currency: 'USD',
                 to_currency: code,
                 rate,

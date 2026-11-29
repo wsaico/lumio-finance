@@ -1,6 +1,7 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useSettingsStore } from "@/hooks/useSettingsStore"
 
 export interface EnabledCurrencies {
     base: string
@@ -10,8 +11,10 @@ export interface EnabledCurrencies {
 
 export function useEnabledCurrencies() {
     const queryClient = useQueryClient()
+    // Al cambiar la moneda principal se vuelve a leer la lista
+    const localBase = useSettingsStore((s) => s.currencyCode)
     const { data } = useQuery({
-        queryKey: ["enabled-currencies"],
+        queryKey: ["enabled-currencies", localBase],
         queryFn: async (): Promise<EnabledCurrencies> => {
             const res = await fetch("/api/user/preferences")
             if (!res.ok) throw new Error("No se pudieron cargar tus monedas")

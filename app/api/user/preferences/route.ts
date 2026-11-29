@@ -69,6 +69,20 @@ export async function PATCH(req: Request) {
 
         if (base_currency) {
             const upper = String(base_currency).toUpperCase()
+            if (!CURRENCIES.some((c) => c.code === upper)) {
+                return NextResponse.json({ error: "Moneda no válida" }, { status: 400 })
+            }
+            // La moneda anterior sigue activa: sus cuentas y movimientos no desaparecen
+            const { data: current } = await supabase
+                .from("profiles")
+                .select("base_currency, enabled_currencies")
+                .eq("id", user.id)
+                .maybeSingle()
+            const previous = current?.base_currency
+            if (previous && previous !== upper) {
+                const list: string[] = current?.enabled_currencies || []
+                profileUpdate.enabled_currencies = Array.from(new Set([upper, previous, ...list])).slice(0, 10)
+            }
             profileUpdate.base_currency = upper
             profileUpdate.default_currency = upper
             metaUpdate.currency = upper

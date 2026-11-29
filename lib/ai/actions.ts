@@ -1,4 +1,5 @@
 import * as z from "zod"
+import { CURRENCIES } from "@/lib/currencies"
 
 /** Cosas que el chat puede crear, siempre después de que el usuario confirme. */
 
@@ -8,7 +9,7 @@ export const createSchema = z.object({
     kind: z.enum(["budget", "goal", "reminder", "account"]),
     name: z.string().trim().max(80).nullable().catch(null),
     amount: z.coerce.number().positive().max(100_000_000).nullable().catch(null),
-    currency: z.enum(["PEN", "USD", "EUR"]).catch("PEN"),
+    currency: z.string().refine((code) => CURRENCIES.some((c) => c.code === code)).catch("PEN"),
     categoryName: z.string().trim().max(60).nullable().catch(null),
     date: isoDay.nullable().catch(null),
     repeat: z.enum(["NONE", "WEEKLY", "MONTHLY", "YEARLY"]).catch("NONE"),

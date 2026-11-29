@@ -1,7 +1,11 @@
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost } from '@/lib/api-client';
-import { convertAmount, getEffectiveRate, type ExchangeRateMap } from '@/lib/currency';
+import { buildRateMap, convertAmount, getEffectiveRate, type ExchangeRateMap } from '@/lib/currency';
+
+/** Pasado este tiempo, las tasas se actualizan solas al abrir la app */
+const STALE_MS = 20 * 60 * 60 * 1000;
+let autoSyncTried = false;
 import { showAppToast } from '@/stores/toast-store';
 
 export interface ExchangeRateRecord {
@@ -11,6 +15,7 @@ export interface ExchangeRateRecord {
   rate: number;
   source?: string;
   effective_date: string;
+  user_id?: string | null;
 }
 
 export function useExchangeRates() {
@@ -22,17 +27,21 @@ export function useExchangeRates() {
     staleTime: 1000 * 60 * 5,
   });
 
-  const rateMap = useMemo<ExchangeRateMap>(() => {
-    if (!rates) return {};
-    const map: ExchangeRateMap = {};
-    rates.forEach((r) => {
-      const key = `${r.from_currency}_${r.to_currency}`;
-      if (!map[key] && Number(r.rate) > 0) {
-        map[key] = Number(r.rate);
-      }
-    });
-    return map;
-  }, [rates]);
+  const rateMap = useMemo<ExchangeRateMap>(() => buildRateMap(rates || []), [rates]);
+
+  // Sin una tasa propia reciente, se pide la del día en silencio (una vez por sesión)
+  useEffect(() => {
+    if (!rates || autoSyncTried) return;
+    const newest = Math.max(
+      0,
+      ...rates.filter((r) => r.user_id && r.source === 'API').map((r) => Date.parse(r.effective_date))
+    );
+    if (Date.now() - newest < STALE_MS) return;
+    autoSyncTried = true;
+    apiPost('/api/exchange-rates/sync', {})
+      .then(() => queryClient.invalidateQueries({ queryKey: ['exchange-rates'] }))
+      .catch(() => undefined);
+  }, [rates, queryClient]);
 
   const convert = useCallback(
     (amount: number, from: string, to: string) => convertAmount(amount, from, to, rateMap),

@@ -5,6 +5,8 @@ export interface BankPreset {
   type: 'BANK' | 'DIGITAL' | 'INVESTMENT' | 'CUSTOM';
   countries: string[];
   isCustom?: boolean;
+  /** Banco al que pertenece una billetera (Yape es del BCP) */
+  parent?: string;
 }
 
 export const BANK_PRESETS: BankPreset[] = [
@@ -21,11 +23,11 @@ export const BANK_PRESETS: BankPreset[] = [
   { id: 'gnb', name: 'Banco GNB', color: '#B91C1C', type: 'BANK', countries: ['PE', 'CO', 'PY'] },
   { id: 'mibanco', name: 'Mibanco', color: '#009E49', type: 'BANK', countries: ['PE', 'CO'] },
   { id: 'caja-arequipa', name: 'Caja Arequipa', color: '#004A8F', type: 'BANK', countries: ['PE'] },
-  { id: 'yape', name: 'Yape', color: '#742384', type: 'DIGITAL', countries: ['PE', 'BO'] },
+  { id: 'yape', name: 'Yape', color: '#742384', type: 'DIGITAL', countries: ['PE', 'BO'], parent: 'bcp' },
   { id: 'plin', name: 'Plin', color: '#00B2A9', type: 'DIGITAL', countries: ['PE'] },
   { id: 'agora', name: 'Agora Pay', color: '#009FE3', type: 'DIGITAL', countries: ['PE'] },
   { id: 'ligo', name: 'Ligo', color: '#0F172A', type: 'DIGITAL', countries: ['PE'] },
-  { id: 'tunki', name: 'Tunki', color: '#EA580C', type: 'DIGITAL', countries: ['PE'] },
+  { id: 'tunki', name: 'Tunki', color: '#EA580C', type: 'DIGITAL', countries: ['PE'], parent: 'interbank' },
   { id: 'prex', name: 'Prex', color: '#5B35D5', type: 'DIGITAL', countries: ['PE', 'AR', 'UY', 'CL'] },
   { id: 'tyba', name: 'tyba', color: '#0EA5E9', type: 'INVESTMENT', countries: ['PE', 'CO'] },
 
@@ -43,8 +45,8 @@ export const BANK_PRESETS: BankPreset[] = [
   { id: 'bancolombia', name: 'Bancolombia', color: '#FDDA24', type: 'BANK', countries: ['CO'] },
   { id: 'davivienda', name: 'Davivienda', color: '#ED1C24', type: 'BANK', countries: ['CO', 'CR'] },
   { id: 'bogota', name: 'Banco de Bogotá', color: '#003B73', type: 'BANK', countries: ['CO'] },
-  { id: 'nequi', name: 'Nequi', color: '#DA0081', type: 'DIGITAL', countries: ['CO', 'PA'] },
-  { id: 'daviplata', name: 'Daviplata', color: '#DC2626', type: 'DIGITAL', countries: ['CO'] },
+  { id: 'nequi', name: 'Nequi', color: '#DA0081', type: 'DIGITAL', countries: ['CO', 'PA'], parent: 'bancolombia' },
+  { id: 'daviplata', name: 'Daviplata', color: '#DC2626', type: 'DIGITAL', countries: ['CO'], parent: 'davivienda' },
   { id: 'lulo', name: 'Lulo Bank', color: '#059669', type: 'DIGITAL', countries: ['CO'] },
 
   // Chile / Argentina / Ecuador / Bolivia / España / Global
@@ -57,7 +59,7 @@ export const BANK_PRESETS: BankPreset[] = [
   { id: 'brubank', name: 'Brubank', color: '#6366F1', type: 'DIGITAL', countries: ['AR'] },
   { id: 'guayaquil', name: 'Banco Guayaquil', color: '#DB2777', type: 'BANK', countries: ['EC'] },
   { id: 'produbanco', name: 'Produbanco', color: '#15803D', type: 'BANK', countries: ['EC'] },
-  { id: 'deuna', name: 'Deuna!', color: '#7C3AED', type: 'DIGITAL', countries: ['EC'] },
+  { id: 'deuna', name: 'Deuna!', color: '#7C3AED', type: 'DIGITAL', countries: ['EC'], parent: 'pichincha' },
   { id: 'bnb', name: 'BNB', color: '#059669', type: 'BANK', countries: ['BO'] },
   { id: 'bisa', name: 'Banco Bisa', color: '#1D4ED8', type: 'BANK', countries: ['BO'] },
   { id: 'caixabank', name: 'CaixaBank', color: '#0284C7', type: 'BANK', countries: ['ES'] },

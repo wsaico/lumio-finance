@@ -254,14 +254,7 @@ export async function POST(req: Request) {
             })
             if (txError) console.error('Error creating loan transaction:', txError)
 
-            // Update Balance
-            const { data: acc } = await supabase.from('accounts').select('current_balance').eq('id', validData.accountId).eq('user_id', user.id).single()
-            if (acc) {
-                let newBal = Number(acc.current_balance)
-                if (validData.loanType === 'LENT') newBal -= validData.principalAmount
-                else newBal += validData.principalAmount
-                await supabase.from('accounts').update({ current_balance: newBal }).eq('id', validData.accountId)
-            }
+            // El saldo de la cuenta lo actualiza el trigger de la base
         }
 
         return NextResponse.json({ success: true })

@@ -29,6 +29,7 @@ import { TopAppHeader } from '@/components/navigation/TopAppHeader';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { EmptyStateCard } from '@/components/ui/EmptyStateCard';
 import { AccountStack } from '@/components/accounts/AccountStack';
+import { AccountGroups } from '@/components/accounts/AccountGroups';
 import { AccountFormModal } from '@/components/accounts/AccountFormModal';
 import { alphaHex } from '@/lib/color-math';
 import { triggerHaptic } from '@/lib/haptics';
@@ -278,6 +279,8 @@ export default function AccountsScreen() {
               <AccountStack accounts={filteredRegular} allAccounts={accounts} onOpen={(acc) => router.push(`/accounts/${acc.id}` as any)} />
             )}
           </View>
+
+          <AccountGroups accounts={accounts} onOpen={(acc) => router.push(`/accounts/${acc.id}` as any)} />
         </View>
       </ScrollView>
 

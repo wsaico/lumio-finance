@@ -8,24 +8,46 @@ export type ExchangeRateMap = Record<string, number>
  * Key format: "FROM_TO" (e.g. "USD_PEN", "USD_COP", "USD_BOB")
  * Value: The latest rate for that pair
  */
-export async function getExchangeRatesMap(supabase: SupabaseClient): Promise<ExchangeRateMap> {
-    const { data: rates } = await supabase
+export async function getExchangeRatesMap(supabase: SupabaseClient, userId?: string): Promise<ExchangeRateMap> {
+    let query = supabase
         .from('exchange_rates')
-        .select('from_currency, to_currency, rate')
+        .select('from_currency, to_currency, rate, effective_date, user_id')
         .order('effective_date', { ascending: false })
+    // Con la llave de servicio se ven las tasas de todos: solo las propias y las comunes
+    if (userId) query = query.or(`user_id.is.null,user_id.eq.${userId}`)
+    const { data: rates } = await query
+    return buildRateMap(rates || [])
+}
 
-    const rateMap: ExchangeRateMap = {}
+export interface RateRecord {
+    from_currency: string
+    to_currency: string
+    rate: number | string
+    effective_date?: string
+    user_id?: string | null
+}
 
-    if (rates) {
-        rates.forEach((r) => {
-            const key = `${r.from_currency}_${r.to_currency}`
-            if (!rateMap[key] && Number(r.rate) > 0) {
-                rateMap[key] = Number(r.rate)
-            }
-        })
+/**
+ * Una tasa por par, la más reciente. Si existen A→B y B→A, gana la más nueva:
+ * así una tasa manual vieja en sentido inverso no pisa a la actualizada.
+ * Las tasas propias del usuario van antes que las comunes. Copia idéntica en la app.
+ */
+export function buildRateMap(records: RateRecord[]): ExchangeRateMap {
+    const sorted = [...records].sort((a, b) => {
+        const own = Number(Boolean(b.user_id)) - Number(Boolean(a.user_id))
+        if (own !== 0) return own
+        return Date.parse(b.effective_date || '') - Date.parse(a.effective_date || '') || 0
+    })
+    const map: ExchangeRateMap = {}
+    for (const r of sorted) {
+        const rate = Number(r.rate)
+        if (!(rate > 0)) continue
+        const key = `${r.from_currency}_${r.to_currency}`
+        const inverse = `${r.to_currency}_${r.from_currency}`
+        if (key in map || inverse in map) continue
+        map[key] = rate
     }
-
-    return rateMap
+    return map
 }
 
 /**

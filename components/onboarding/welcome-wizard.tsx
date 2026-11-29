@@ -25,8 +25,9 @@ import { PERU_BANK_EMAIL_CATALOG } from "@/lib/server/bank-email-parser"
 import { useUser } from "@/hooks/useUser"
 import { toast } from "sonner"
 import { openGoogleAuthPopup } from "@/lib/google-popup"
+import { FirstQuestions } from "@/components/onboarding/first-questions"
 
-type CleverOnboardingStep = "BANKS" | "CONNECT_EMAIL" | "WELCOME_DASHBOARD"
+type CleverOnboardingStep = "QUESTIONS" | "BANKS" | "CONNECT_EMAIL" | "WELCOME_DASHBOARD"
 
 export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) {
     const router = useRouter()
@@ -34,7 +35,7 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
     const { user, mutateProfile } = useUser()
 
     const [open, setOpen] = useState(false)
-    const [step, setStep] = useState<CleverOnboardingStep>("BANKS")
+    const [step, setStep] = useState<CleverOnboardingStep>("QUESTIONS")
     const [searchQuery, setSearchQuery] = useState("")
     const [selectedBanks, setSelectedBanks] = useState<string[]>([
         "bcp",
@@ -172,6 +173,8 @@ export function WelcomeWizard({ shouldShow = false }: { shouldShow?: boolean }) 
                     step === "WELCOME_DASHBOARD" ? "sm:max-w-[780px]" : "sm:max-w-[460px]"
                 )}
             >
+                {step === "QUESTIONS" && <FirstQuestions onDone={() => setStep("BANKS")} />}
+
                 {/* STEP 1: ¿Qué bancos usas? (Clever Screenshot 1) */}
                 {step === "BANKS" && (
                     <div className="p-6 sm:p-8 space-y-5 text-center">

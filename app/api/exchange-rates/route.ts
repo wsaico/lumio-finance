@@ -22,8 +22,9 @@ export async function GET(req: Request) {
 
         // Group by currency pair and get latest
         const latestRates = rates?.reduce((acc: any[], rate: any) => {
-            const key = `${rate.from_currency}_${rate.to_currency}`
-            if (!acc.find((r: any) => `${r.from_currency}_${r.to_currency}` === key)) {
+            // La última propia y la última común de cada par; la app elige la propia
+            const key = (r: any) => `${r.from_currency}_${r.to_currency}_${r.user_id ? "own" : "common"}`
+            if (!acc.find((r: any) => key(r) === key(rate))) {
                 acc.push(rate)
             }
             return acc
@@ -53,9 +54,11 @@ export async function POST(req: Request) {
         }
 
         const body = await req.json()
-        const { from_currency, to_currency, rate, source = 'MANUAL' } = body
+        const { from_currency, to_currency } = body
+        const rate = Number(body.rate)
+        const source = body.source === 'API' ? 'API' : 'MANUAL'
 
-        if (!from_currency || !to_currency || !rate) {
+        if (!from_currency || !to_currency || !Number.isFinite(rate)) {
             return new NextResponse('Missing required fields', { status: 400 })
         }
 
@@ -71,8 +74,9 @@ export async function POST(req: Request) {
         const { data: newRate, error } = await supabase
             .from('exchange_rates')
             .insert({
-                from_currency,
-                to_currency,
+                user_id: user.id,
+                from_currency: String(from_currency).toUpperCase(),
+                to_currency: String(to_currency).toUpperCase(),
                 rate,
                 source,
                 effective_date: new Date().toISOString()

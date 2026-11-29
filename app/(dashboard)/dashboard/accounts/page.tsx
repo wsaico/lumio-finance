@@ -28,6 +28,9 @@ import { useAccounts } from "@/hooks/useAccounts"
 import { useTransactions } from "@/hooks/useTransactions"
 import { flowOf } from "@/lib/finance/overview"
 import { useFormat } from "@/hooks/useFormat"
+import { useEnabledCurrencies } from "@/hooks/useEnabledCurrencies"
+import { getCurrencySymbol } from "@/lib/currencies"
+import { AccountGroups } from "@/components/accounts/account-groups"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 
@@ -44,7 +47,14 @@ export default function CleverCardsAndAccountsPage() {
     const { transactions } = useTransactions({ limit: 1000 })
 
     const [modeTab, setModeTab] = useState<"DEBIT_AND_ACCOUNTS" | "CREDIT">("DEBIT_AND_ACCOUNTS")
-    const [currencyFilter, setCurrencyFilter] = useState<"PEN" | "USD">("PEN")
+    const { base } = useEnabledCurrencies()
+    const [pickedCurrency, setPickedCurrency] = useState<string | null>(null)
+    const currencyFilter = pickedCurrency || base
+    // Solo las monedas en que tienes cuentas (la principal siempre)
+    const currencyOptions = useMemo(
+        () => Array.from(new Set([base, ...(accounts || []).map((a: any) => a.currencyCode).filter(Boolean)])),
+        [base, accounts]
+    )
     const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null)
 
     // null = cerrado; account null = alta
@@ -53,8 +63,7 @@ export default function CleverCardsAndAccountsPage() {
     const visibleAccounts = useMemo(() => {
         const list = accounts || []
         if (modeTab === "CREDIT") {
-            const creds = list.filter((a) => a.accountType === "CREDIT_CARD")
-            return creds.length > 0 ? creds : list
+            return list.filter((a) => a.accountType === "CREDIT_CARD")
         }
         const debits = list.filter((a) => a.accountType !== "CREDIT_CARD")
         return debits.length > 0 ? debits : list
@@ -285,12 +294,12 @@ export default function CleverCardsAndAccountsPage() {
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs text-muted-foreground font-semibold truncate">Salió en {currentMonthName}</span>
                                 <div className="inline-flex bg-muted p-0.5 rounded-full text-[10px] font-black shrink-0">
-                                    {(["PEN", "USD"] as const).map((cur) => (
+                                    {currencyOptions.length > 1 && currencyOptions.map((cur) => (
                                         <button
                                             key={cur}
                                             type="button"
                                             aria-pressed={currencyFilter === cur}
-                                            onClick={() => setCurrencyFilter(cur)}
+                                            onClick={() => setPickedCurrency(cur)}
                                             className={cn(
                                                 "px-2 py-1 rounded-full transition-colors cursor-pointer",
                                                 currencyFilter === cur ? "bg-brand-gradient text-white" : "text-muted-foreground"
@@ -302,7 +311,7 @@ export default function CleverCardsAndAccountsPage() {
                                 </div>
                             </div>
                             <p className="text-3xl font-black tracking-tight tabular-nums text-primary leading-none">
-                                {currencyFilter === "USD" ? "USD " : "S/ "}
+                                {getCurrencySymbol(currencyFilter)}{" "}
                                 {outWhole}
                                 <span className="opacity-45">.{outDec}</span>
                             </p>
@@ -311,6 +320,15 @@ export default function CleverCardsAndAccountsPage() {
                     </div>
 
                     <div className="flex-1 min-w-0">
+                        {visibleAccounts.length === 0 ? (
+                            <button
+                                type="button"
+                                onClick={() => setForm({ account: null })}
+                                className="w-full h-full min-h-[160px] rounded-3xl border-2 border-dashed border-white/40 hover:bg-white/10 text-white font-extrabold text-sm cursor-pointer"
+                            >
+                                {modeTab === "CREDIT" ? "+ Agregar tarjeta de crédito" : "+ Agregar cuenta"}
+                            </button>
+                        ) : (
                         <CardStack
                             accounts={visibleAccounts as any}
                             allAccounts={(accounts || []) as any}
@@ -318,6 +336,7 @@ export default function CleverCardsAndAccountsPage() {
                             onSelect={setSelectedAccountId}
                             money={(amount, currency) => formatMoney(amount, currency)}
                         />
+                        )}
                     </div>
                 </div>
             </section>
@@ -501,6 +520,16 @@ export default function CleverCardsAndAccountsPage() {
                     </div>
                 </div>
             )}
+
+            <AccountGroups
+                accounts={accounts || []}
+                onOpen={(id) => {
+                    const account = (accounts || []).find((a: any) => a.id === id)
+                    setModeTab(account?.accountType === "CREDIT_CARD" ? "CREDIT" : "DEBIT_AND_ACCOUNTS")
+                    setSelectedAccountId(id)
+                    window.scrollTo({ top: 0, behavior: "smooth" })
+                }}
+            />
 
             {form && (
                 <AccountFormDialog

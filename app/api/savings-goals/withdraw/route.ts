@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { z } from 'zod'
+import { TransactionService } from '@/lib/services/transaction-service'
 
 const withdrawSchema = z.object({
     goalId: z.string().uuid(),
@@ -69,6 +70,15 @@ export async function POST(request: NextRequest) {
 
         const transactionDate = validatedData.date || new Date().toISOString().split('T')[0]
 
+        // Entre cuentas de distinta moneda, el destino recibe el monto convertido
+        const money = await TransactionService.alignMoney(supabase, user.id, {
+            type: 'TRANSFER',
+            accountId: fromAccountId,
+            transferToAccountId: validatedData.toAccountId,
+            amount: validatedData.amount,
+            currency: goal.currency || null,
+        })
+
         // Create transaction (TRANSFER: Goal Account -> Destination Account)
         const { data: transaction, error: transactionError } = await supabase
             .from('transactions')
@@ -81,7 +91,9 @@ export async function POST(request: NextRequest) {
                 notes: validatedData.notes,
                 account_id: fromAccountId,
                 transfer_to_account_id: validatedData.toAccountId,
-                currency_code: goal.currency || 'PEN',
+                currency_code: money.currency,
+                exchange_rate: money.exchangeRate,
+                metadata: money.metadata,
                 savings_goal_id: goal.id
             })
             .select()

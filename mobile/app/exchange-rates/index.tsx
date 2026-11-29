@@ -15,10 +15,10 @@ import { TopAppHeader } from '@/components/navigation/TopAppHeader';
 import { PremiumCard } from '@/components/ui/PremiumCard';
 import { PremiumButton } from '@/components/ui/PremiumButton';
 import { PremiumBottomSheet } from '@/components/ui/PremiumBottomSheet';
-import { MiniSparkline } from '@/components/charts/MiniSparkline';
+import { useEnabledCurrencies } from '@/hooks/useEnabledCurrencies';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { useSettingsStore } from '@/stores/settings-store';
-import { CURRENCIES, getCurrencyName, getCurrencySymbol } from '@/lib/currencies';
+import { CURRENCIES, getCurrencyName } from '@/lib/currencies';
 import { alphaHex } from '@/lib/color-math';
 import { triggerHaptic } from '@/lib/haptics';
 import { showAppToast } from '@/stores/toast-store';
@@ -40,39 +40,28 @@ export default function ExchangeRatesScreen() {
   const converted = convert(inputAmount, fromCurrency, toCurrency);
   const effectiveRate = getRate(fromCurrency, toCurrency).rate;
 
+  const { enabled } = useEnabledCurrencies();
+  // Tus monedas primero; luego las más usadas. Sin cifras inventadas: si no hay
+  // tasa guardada se marca como referencial.
   const popularPairs = useMemo(() => {
-    const targets = ['USD', 'EUR', 'PEN', 'MXN', 'COP', 'CLP', 'BRL', 'GBP'].filter(
-      (c) => c !== baseCurrency
-    );
-    return targets.map((code, idx) => {
-      const rate = getRate(baseCurrency, code).rate;
-      const inverseRate = getRate(code, baseCurrency).rate;
+    const targets = Array.from(new Set([...enabled, 'USD', 'EUR'])).filter((c) => c !== baseCurrency);
+    return targets.map((code) => {
+      const { rate: inverseRate, isFallback } = getRate(code, baseCurrency);
       const record = rates.find(
         (r) =>
           (r.from_currency === code && r.to_currency === baseCurrency) ||
-          (r.from_currency === baseCurrency && r.to_currency === code)
+          (r.from_currency === baseCurrency && r.to_currency === code) ||
+          (r.from_currency === 'USD' && r.to_currency === (code === 'USD' ? baseCurrency : code))
       );
-      const sparkBase = inverseRate || rate || 1;
-      const spark = [
-        sparkBase * 0.992,
-        sparkBase * 0.997,
-        sparkBase * 0.995,
-        sparkBase * 1.003,
-        sparkBase * 0.999,
-        sparkBase,
-      ];
       return {
         code,
         name: getCurrencyName(code),
-        symbol: getCurrencySymbol(code),
         inverseRate,
-        rate,
-        source: record?.source || 'LIVE',
-        spark,
-        color: idx % 2 === 0 ? theme.coral : theme.brand,
+        source: isFallback ? 'REF' : record?.source === 'MANUAL' ? 'MANUAL' : 'API',
+        updated: record?.effective_date ? new Date(record.effective_date).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' }) : null,
       };
     });
-  }, [baseCurrency, getRate, rates, theme.coral, theme.brand]);
+  }, [baseCurrency, enabled, getRate, rates]);
 
   const handleSwap = () => {
     triggerHaptic('selection');
@@ -197,7 +186,7 @@ export default function ExchangeRatesScreen() {
                 fontVariant: ['tabular-nums'],
               }}
             >
-              +{converted.toFixed(2)}
+              {converted.toFixed(2)}
             </Text>
           </View>
 
@@ -219,7 +208,7 @@ export default function ExchangeRatesScreen() {
                 Tasas frente a {baseCurrency}
               </Text>
               <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: theme.font('500'), fontSize: theme.sp(11.5) }}>
-                Toca cualquier divisa para fijar una tasa manual
+                Toca una moneda para fijar tu propia tasa
               </Text>
             </View>
           </View>
@@ -247,7 +236,6 @@ export default function ExchangeRatesScreen() {
                   </Text>
                 </View>
 
-                <MiniSparkline values={pair.spark} width={58} height={24} color={pair.color} />
 
                 <View style={{ alignItems: 'flex-end', minWidth: 92 }}>
                   <View style={styles.rateEditRow}>
@@ -258,7 +246,7 @@ export default function ExchangeRatesScreen() {
                   </View>
                   <View style={[styles.srcBadge, { backgroundColor: pair.source === 'MANUAL' ? alphaHex(theme.coral, 0.14) : theme.brandSoft }]}>
                     <Text style={{ color: pair.source === 'MANUAL' ? theme.coral : theme.brand, fontFamily: theme.font('800'), fontSize: 9.5 }}>
-                      {pair.source === 'MANUAL' ? 'MANUAL' : 'EN VIVO'} · {baseCurrency}
+                      {pair.source === 'MANUAL' ? 'Manual' : pair.source === 'REF' ? 'Referencial' : 'Oficial'}{pair.updated ? ` · ${pair.updated}` : ''}
                     </Text>
                   </View>
                 </View>

@@ -44,7 +44,7 @@ export async function GET(request: Request) {
 
         // 0. Fetch Exchange Rates, Accounts, and Categories in parallel
         const [rateMap, accountsRes, userExp, sysExp, userInc, sysInc] = await Promise.all([
-            getExchangeRatesMap(db),
+            getExchangeRatesMap(db, user.id),
             db
                 .from("accounts")
                 .select(

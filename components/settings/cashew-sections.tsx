@@ -998,7 +998,7 @@ export function LocalizationSettingsSection() {
                         grouped
                         icon={Globe}
                         title="País / Región"
-                        description="Sincroniza automáticamente tu moneda y zona horaria local"
+                        description="Ajusta tu zona horaria y formato de números"
                         action={
                             <SettingsSelect
                                 value={store.countryCode}

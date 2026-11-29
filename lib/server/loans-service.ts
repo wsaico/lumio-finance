@@ -202,16 +202,7 @@ export async function createLoanAccount(
 
     if (txError) throw txError
 
-    // 4. Update account balance
-    const nextBalance = isReceivable
-        ? Math.round((currentBalance - validated.amount) * 100) / 100
-        : Math.round((currentBalance + validated.amount) * 100) / 100
-
-    await supabase
-        .from('accounts')
-        .update({ current_balance: nextBalance })
-        .eq('id', validated.accountId)
-        .eq('user_id', userId)
+    // 4. El saldo de la cuenta lo actualiza el trigger de la base al insertar el movimiento
 
     // 5. Generate installment schedule (same formula as UI preview)
     const schedule = buildInstallmentSchedule({
@@ -437,16 +428,7 @@ export async function registerLoanPayment(
         interestTransactionId = iTx.id
     }
 
-    // 5. Update account balance
-    const nextAccBalance = isReceivable
-        ? Math.round((currentAccBalance + validated.paymentAmount) * 100) / 100
-        : Math.round((currentAccBalance - validated.paymentAmount) * 100) / 100
-
-    await supabase
-        .from('accounts')
-        .update({ current_balance: nextAccBalance })
-        .eq('id', validated.accountId)
-        .eq('user_id', userId)
+    // 5. El saldo de la cuenta lo actualiza el trigger de la base al insertar los movimientos
 
     // 6. Insert payment record
     const { error: paymentError } = await supabase.from('loan_payments').insert({
@@ -571,45 +553,10 @@ export async function deleteLoanAccount(
         if (meta?.interestTransactionId) txIdsToDelete.add(meta.interestTransactionId)
     }
 
-    // 3. Revert balance PER ACCOUNT based on each actual transaction
+    // 3. Al borrar los movimientos, el trigger de la base devuelve los saldos.
+    // (Antes además se revertían aquí a mano: el saldo se devolvía dos veces.)
     if (txIdsToDelete.size > 0) {
         const txIdList = Array.from(txIdsToDelete)
-        const { data: txs } = await supabase
-            .from('transactions')
-            .select('id, account_id, amount, transaction_type')
-            .in('id', txIdList)
-            .eq('user_id', userId)
-
-        // Aggregate net delta per account_id
-        const accountDeltas: Record<string, number> = {}
-        for (const tx of txs || []) {
-            if (!tx.account_id) continue
-            const amt = Number(tx.amount || 0)
-            // Reverting EXPENSE adds money back (+amt); reverting INCOME deducts money (-amt)
-            const delta = tx.transaction_type === 'EXPENSE' ? amt : -amt
-            accountDeltas[tx.account_id] = (accountDeltas[tx.account_id] || 0) + delta
-        }
-
-        for (const [accountId, delta] of Object.entries(accountDeltas)) {
-            if (Math.abs(delta) < 0.001) continue
-            const { data: acc } = await supabase
-                .from('accounts')
-                .select('current_balance')
-                .eq('id', accountId)
-                .eq('user_id', userId)
-                .single()
-
-            if (acc) {
-                const reverted = Math.round((Number(acc.current_balance || 0) + delta) * 100) / 100
-                await supabase
-                    .from('accounts')
-                    .update({ current_balance: reverted })
-                    .eq('id', accountId)
-                    .eq('user_id', userId)
-            }
-        }
-
-        // Delete all linked transactions
         await supabase
             .from('transactions')
             .delete()

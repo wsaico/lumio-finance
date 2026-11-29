@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 export async function loadAssistantContext(supabase: SupabaseClient, userId: string) {
     const [{ data: profile }, { data: expense }, { data: income }] = await Promise.all([
-        supabase.from("profiles").select("timezone").eq("id", userId).maybeSingle(),
+        supabase.from("profiles").select("timezone, base_currency").eq("id", userId).maybeSingle(),
         supabase.from("expense_categories").select("name").or(`user_id.is.null,user_id.eq.${userId}`),
         supabase.from("income_categories").select("name").or(`user_id.is.null,user_id.eq.${userId}`),
     ])
@@ -12,5 +12,5 @@ export async function loadAssistantContext(supabase: SupabaseClient, userId: str
     const categories = Array.from(
         new Set([...(expense || []), ...(income || [])].map((c) => String(c.name)))
     )
-    return { timezone, today, categories }
+    return { timezone, today, categories, currency: (profile?.base_currency as string) || "PEN" }
 }

@@ -48,7 +48,32 @@ export async function PATCH(
         const updateData: any = {}
         if (validData.name !== undefined) updateData.name = validData.name
         if (validData.type !== undefined) updateData.account_type = validData.type
-        if (validData.currency !== undefined) updateData.currency_code = validData.currency
+        if (validData.currency !== undefined) {
+            // Cambiar la moneda no convierte el saldo: S/ 1,000 pasarían a ser US$ 1,000
+            const { data: current } = await supabase
+                .from('accounts')
+                .select('currency_code')
+                .eq('id', id)
+                .eq('user_id', user.id)
+                .single()
+            if (current && current.currency_code !== validData.currency) {
+                const { count } = await supabase
+                    .from('transactions')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('user_id', user.id)
+                    .or(`account_id.eq.${id},transfer_to_account_id.eq.${id}`)
+                if ((count || 0) > 0) {
+                    return NextResponse.json(
+                        {
+                            error: 'No se puede cambiar la moneda',
+                            details: `Esta cuenta ya tiene movimientos en ${current.currency_code}. Crea otra cuenta para la nueva moneda.`,
+                        },
+                        { status: 400 }
+                    )
+                }
+            }
+            updateData.currency_code = validData.currency
+        }
         if (validData.color !== undefined) updateData.color = validData.color
         if (validData.icon !== undefined) updateData.icon = validData.icon
         if (validData.isActive !== undefined) updateData.is_active = validData.isActive

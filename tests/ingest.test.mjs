@@ -25,6 +25,10 @@ function fakeSupabase(seed = {}, options = {}) {
                 return builder
             },
             or: () => builder,
+            in(field, values) {
+                filters.push((row) => values.includes(row[field]))
+                return builder
+            },
             limit: () => builder,
             insert(row) {
                 if (table === "transactions" && options.uniqueViolation) {

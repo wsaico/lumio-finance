@@ -1284,7 +1284,7 @@ export async function GET(request: NextRequest) {
                 .from("income_categories")
                 .select("id, name, parent_category_id")
                 .or(`user_id.is.null,user_id.eq.${user.id}`),
-            getExchangeRatesMap(db),
+            getExchangeRatesMap(db, user.id),
         ])
 
         const toBase = (amt: number, cur?: string | null) =>

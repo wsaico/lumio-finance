@@ -1,6 +1,12 @@
 import { SupabaseClient } from '@supabase/supabase-js'
 import { TransactionService } from '@/lib/services/transaction-service'
 import { getCurrencySymbol } from '@/lib/currencies'
+import { calculateBudgetSpent, getMonthDateRangeUTC } from '@/lib/budgets'
+import { convertAmount } from '@/lib/currency'
+import { flowOf } from '@/lib/finance/overview'
+import { scopeOfBudget } from '@/lib/finance/scope'
+import { applyDynamicTotals } from '@/lib/server/budget-cycle'
+import { loadBudgetContext } from '@/lib/server/budget-context'
 
 function toDateOnly(d: Date): string {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -253,8 +259,6 @@ export async function syncSmartNotifications(
         })
     }
 
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
-    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString()
     const ninetyDaysAgo = new Date(now)
     ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
 
@@ -263,7 +267,6 @@ export async function syncSmartNotifications(
         rulesRes,
         upcomingTxRes,
         budgetsRes,
-        monthExpensesRes,
         receivablesRes,
         payablesRes,
         cardsRes,
@@ -283,16 +286,9 @@ export async function syncSmartNotifications(
             .or('metadata->>mode.eq.UPCOMING,metadata->>mode.eq.SCHEDULED'),
         supabase
             .from('budgets')
-            .select('id, name, amount, currency_code, include_categories, period, is_active, type, budget_year, budget_month')
+            .select('*')
             .eq('user_id', userId)
             .eq('is_active', true),
-        supabase
-            .from('transactions')
-            .select('amount, expense_category_id, subcategory_id, metadata')
-            .eq('user_id', userId)
-            .eq('transaction_type', 'EXPENSE')
-            .gte('transaction_date', monthStart)
-            .lte('transaction_date', monthEnd),
         supabase
             .from('accounts_receivable')
             .select('id, contact_name, outstanding_balance, currency_code, due_date, status')
@@ -322,7 +318,7 @@ export async function syncSmartNotifications(
             .neq('account_type', 'CREDIT_CARD'),
         supabase
             .from('transactions')
-            .select('id, amount, description, expense_category_id, currency_code, transaction_date, metadata')
+            .select('id, amount, description, expense_category_id, currency_code, transaction_date, metadata, loan_id, savings_goal_id')
             .eq('user_id', userId)
             .eq('transaction_type', 'EXPENSE')
             .gte('transaction_date', ninetyDaysAgo.toISOString())
@@ -403,12 +399,19 @@ export async function syncSmartNotifications(
         }
     }
 
+    // Mismo cálculo que la pantalla de Presupuestos y que Inicio: moneda, cuentas,
+    // empresa/personal y sin préstamos. Antes se sumaba todo junto y las alertas
+    // podían avisar con cifras que no coincidían con la app.
+    const { data: profileRow } = await supabase.from('profiles').select('timezone, base_currency').eq('id', userId).maybeSingle()
+    const timezone = profileRow?.timezone || 'America/Lima'
+    const baseCurrency = profileRow?.base_currency || 'PEN'
+    const monthRange = getMonthDateRangeUTC(now.getFullYear(), now.getMonth() + 1, timezone)
+    const context = await loadBudgetContext(supabase, userId, monthRange.startIso, monthRange.endIso)
+    const toBase = (amount: number, code?: string | null) => convertAmount(amount, code || baseCurrency, baseCurrency, context.rateMap)
+
     // C. Budgets (>= 80% warning, >= 100% exceeded)
-    if (budgetsRes.status === 'fulfilled' && budgetsRes.value.data && monthExpensesRes.status === 'fulfilled') {
-        const expenses = (monthExpensesRes.value.data || []).filter(
-            (tx: any) => tx.metadata?.mode !== 'UPCOMING' && tx.metadata?.mode !== 'SCHEDULED'
-        )
-        for (const b of budgetsRes.value.data) {
+    if (budgetsRes.status === 'fulfilled' && budgetsRes.value.data) {
+        for (const b of applyDynamicTotals(budgetsRes.value.data as any[], scopeOfBudget) as any[]) {
             if (b.type === 'SAVINGS' || b.type === 'INCOME') continue
             if (
                 b.budget_year &&
@@ -422,20 +425,7 @@ export async function syncSmartNotifications(
             const limit = Number(b.amount || 0)
             if (limit <= 0) continue
 
-            const catIds: string[] = Array.isArray(b.include_categories)
-                ? b.include_categories
-                : []
-
-            const spent = expenses.reduce((sum: number, tx: any) => {
-                if (
-                    catIds.length === 0 ||
-                    (tx.expense_category_id && catIds.includes(tx.expense_category_id)) ||
-                    (tx.subcategory_id && catIds.includes(tx.subcategory_id))
-                ) {
-                    return sum + Number(tx.amount || 0)
-                }
-                return sum
-            }, 0)
+            const spent = calculateBudgetSpent(b, context.transactionsOf(scopeOfBudget(b)), context.categoryIndex, context.rateMap, timezone)
 
             const pct = Math.round((spent / limit) * 100)
             if (pct >= 100) {
@@ -664,7 +654,7 @@ export async function syncSmartNotifications(
             (a: any) => !a.exclude_from_stats
         )
         const liquidTotal = liquidAccounts.reduce(
-            (sum: number, a: any) => sum + Number(a.current_balance || 0),
+            (sum: number, a: any) => sum + toBase(Number(a.current_balance || 0), a.currency_code),
             0
         )
 
@@ -673,16 +663,10 @@ export async function syncSmartNotifications(
         const remainingDays = Math.max(0, daysInMonth - currentDay)
         const monthEndStr = toDateOnly(new Date(now.getFullYear(), now.getMonth() + 1, 0))
 
-        const monthVarExpenses = (
-            monthExpensesRes.status === 'fulfilled' && monthExpensesRes.value.data
-                ? monthExpensesRes.value.data
-                : []
-        ).reduce((sum: number, tx: any) => {
+        const monthVarExpenses = [...context.transactionsOf('PERSONAL'), ...context.transactionsOf('BUSINESS')].reduce((sum: number, tx: any) => {
             const m = String(tx.metadata?.mode || '')
-            if (m === 'SUBSCRIPTION' || m === 'RECURRING' || m === 'UPCOMING' || m === 'SCHEDULED') {
-                return sum
-            }
-            return sum + Number(tx.amount || 0)
+            if (m === 'SUBSCRIPTION' || m === 'RECURRING') return sum
+            return flowOf(tx) === 'EXPENSE' ? sum + toBase(Number(tx.amount || 0), tx.currency_code) : sum
         }, 0)
 
         const projectedVarOutflow = (monthVarExpenses / currentDay) * remainingDays
@@ -692,21 +676,21 @@ export async function syncSmartNotifications(
                 if (r.transaction_type === 'INCOME') continue
                 const nextOcc = r.next_occurrence ? String(r.next_occurrence).slice(0, 10) : ''
                 if (nextOcc > todayStr && nextOcc <= monthEndStr) {
-                    upcomingBills += Number(r.amount || 0)
+                    upcomingBills += toBase(Number(r.amount || 0), r.currency_code)
                 }
             }
         }
         for (const p of activePayables) {
             if ((p.metadata as any)?.isCreditCardMirror || !p.due_date) continue
             if (String(p.due_date).slice(0, 10) <= monthEndStr) {
-                upcomingBills += Number(p.outstanding_balance || 0)
+                upcomingBills += toBase(Number(p.outstanding_balance || 0), p.currency_code)
             }
         }
         for (const card of activeCards) {
             const used = Math.max(0, Number(card.used_balance || 0))
             const dueDay = Number(card.payment_due_day || 0)
             if (used > 0 && dueDay >= currentDay && dueDay <= daysInMonth) {
-                upcomingBills += used
+                upcomingBills += toBase(used, card.currency_code)
             }
         }
 
@@ -717,7 +701,7 @@ export async function syncSmartNotifications(
                 `month_end_shortfall_${yearMonth}`,
                 'WARNING',
                 'Riesgo de quedar corto este mes',
-                `Al ritmo actual y con tus pagos próximos (${fmtMoney(upcomingBills, 'PEN')}) podrías cerrar el mes con un faltante estimado de ${fmtMoney(shortfall, 'PEN')}.`,
+                `Al ritmo actual y con tus pagos próximos (${fmtMoney(upcomingBills, baseCurrency)}) podrías cerrar el mes con un faltante estimado de ${fmtMoney(shortfall, baseCurrency)}.`,
                 'analysis',
                 '/dashboard/analysis',
                 { shortfall: Math.round(shortfall * 100) / 100 },
@@ -733,7 +717,8 @@ export async function syncSmartNotifications(
         historyExpensesRes.value.data
     ) {
         const histTxs = (historyExpensesRes.value.data || []).filter(
-            (tx: any) => tx.metadata?.mode !== 'UPCOMING' && tx.metadata?.mode !== 'SCHEDULED'
+            // Préstamos, metas y ajustes no son gasto: no deben disparar "gasto inusual"
+            (tx: any) => flowOf({ ...tx, transaction_type: 'EXPENSE' }) === 'EXPENSE'
         )
         const byCat: Record<string, any[]> = {}
         for (const tx of histTxs) {

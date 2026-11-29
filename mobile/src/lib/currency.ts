@@ -2,6 +2,36 @@ import { DEFAULT_CURRENCY, FALLBACK_USD_RATES } from './currencies';
 
 export type ExchangeRateMap = Record<string, number>;
 
+export interface RateRecord {
+  from_currency: string;
+  to_currency: string;
+  rate: number | string;
+  effective_date?: string;
+  user_id?: string | null;
+}
+
+/**
+ * Una tasa por par, la más reciente. Si existen A→B y B→A, gana la más nueva.
+ * Las tasas propias del usuario van antes que las comunes. Igual que en la web.
+ */
+export function buildRateMap(records: RateRecord[]): ExchangeRateMap {
+  const sorted = [...records].sort((a, b) => {
+    const own = Number(Boolean(b.user_id)) - Number(Boolean(a.user_id));
+    if (own !== 0) return own;
+    return Date.parse(b.effective_date || '') - Date.parse(a.effective_date || '') || 0;
+  });
+  const map: ExchangeRateMap = {};
+  for (const r of sorted) {
+    const rate = Number(r.rate);
+    if (!(rate > 0)) continue;
+    const key = `${r.from_currency}_${r.to_currency}`;
+    const inverse = `${r.to_currency}_${r.from_currency}`;
+    if (key in map || inverse in map) continue;
+    map[key] = rate;
+  }
+  return map;
+}
+
 export function getEffectiveRate(
   from: string | null | undefined,
   to: string | null | undefined,

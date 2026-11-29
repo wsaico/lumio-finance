@@ -70,7 +70,10 @@ export function useAccounts() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(newAccount),
             })
-            if (!res.ok) throw new Error('Error al crear cuenta')
+            if (!res.ok) {
+                const body = await res.json().catch(() => ({}))
+                throw new Error(body.details || body.error || 'Error al crear cuenta')
+            }
             return res.json()
         },
         onSuccess: () => {
@@ -78,8 +81,8 @@ export function useAccounts() {
             queryClient.invalidateQueries({ queryKey: ['dashboard-analytics'] })
             toast.success('Cuenta creada exitosamente')
         },
-        onError: () => {
-            toast.error('No se pudo crear la cuenta')
+        onError: (error: Error) => {
+            toast.error('No se pudo crear la cuenta', { description: error.message })
         },
     })
 
@@ -90,7 +93,10 @@ export function useAccounts() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data),
             })
-            if (!res.ok) throw new Error('Error al actualizar cuenta')
+            if (!res.ok) {
+                const body = await res.json().catch(() => ({}))
+                throw new Error(body.details || body.error || 'Error al actualizar cuenta')
+            }
             return res.json()
         },
         onSuccess: () => {
@@ -98,7 +104,7 @@ export function useAccounts() {
             queryClient.invalidateQueries({ queryKey: ['dashboard-analytics'] })
             toast.success('Cuenta actualizada')
         },
-        onError: () => toast.error('No se pudo actualizar la cuenta'),
+        onError: (error: Error) => toast.error('No se pudo actualizar la cuenta', { description: error.message }),
     })
 
     const deleteAccount = useMutation({

@@ -43,7 +43,7 @@ export async function getDashboardData(): Promise<DashboardData> {
         }));
 
         const targetCurrency = user.user_metadata?.currency || DEFAULT_CURRENCY;
-        const rateMap = await getExchangeRatesMap(supabase);
+        const rateMap = await getExchangeRatesMap(supabase, userId);
 
         const availableMoney = accounts.reduce((sum, acc) => {
             return sum + convertAmount(acc.balance, acc.currency, targetCurrency, rateMap);

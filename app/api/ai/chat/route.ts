@@ -142,7 +142,7 @@ async function answerQuery(supabase: Supabase, userId: string, query: SpendingQu
     const categoryTable = query.type === "INCOME" ? "income_categories" : "expense_categories"
     const { data, error } = await supabase
         .from("transactions")
-        .select(`amount, currency_code, description, metadata, category:${categoryTable}(name)`)
+        .select(`amount, currency_code, description, metadata, transaction_type, transaction_date, loan_id, savings_goal_id, category:${categoryTable}(name)`)
         .eq("user_id", userId)
         .eq("transaction_type", query.type)
         .gte("transaction_date", range(from).startIso)
@@ -218,6 +218,7 @@ export async function POST(req: Request) {
             audio: audio || undefined,
             today: context.today,
             categories: context.categories,
+            currency: context.currency,
             history: historySchema.parse(body?.history ?? []),
         })
         const said = result.transcript || text

@@ -1,5 +1,6 @@
 
 import { documentColumns } from '@/lib/receipt'
+import { convertAmount, getEffectiveRate, getExchangeRatesMap } from '@/lib/currency'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { mapTransaction } from '../mappers'
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from '../constants/default-categories'
@@ -28,6 +29,42 @@ export interface ProcessTransactionParams {
 }
 
 export class TransactionService {
+
+    /**
+     * El saldo de una cuenta se mueve en su propia moneda. Si el monto llega en
+     * otra, se convierte con tus tasas (y se guarda el original). En una
+     * transferencia entre monedas distintas, la cuenta destino recibe el monto
+     * convertido: exchange_rate es destino por cada unidad de origen.
+     */
+    static async alignMoney(
+        supabase: SupabaseClient,
+        userId: string,
+        input: { type: string; accountId: string; transferToAccountId?: string | null; amount: number; currency?: string | null; metadata?: any }
+    ) {
+        const ids = [input.accountId, input.transferToAccountId].filter(Boolean) as string[]
+        const { data: accounts } = await supabase.from('accounts').select('id, currency_code').in('id', ids).eq('user_id', userId)
+        const source = accounts?.find((a) => a.id === input.accountId)?.currency_code
+        const target = accounts?.find((a) => a.id === input.transferToAccountId)?.currency_code
+        const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d
+        const result = { amount: input.amount, currency: input.currency || source || 'PEN', exchangeRate: 1, metadata: { ...(input.metadata || {}) } }
+        const needsRates = (source && input.currency && input.currency !== source) || (input.type === 'TRANSFER' && source && target && source !== target)
+        if (!needsRates) return result
+        const rateMap = await getExchangeRatesMap(supabase, userId)
+
+        if (source && input.currency && input.currency !== source) {
+            result.metadata.originalAmount = input.amount
+            result.metadata.originalCurrency = input.currency
+            result.amount = round(convertAmount(input.amount, input.currency, source, rateMap))
+            result.currency = source
+        }
+        if (input.type === 'TRANSFER' && source && target && source !== target && result.amount > 0) {
+            const destination = Number(result.metadata.destinationAmount)
+            result.exchangeRate = round(destination > 0 ? destination / result.amount : getEffectiveRate(source, target, rateMap).rate, 6)
+            result.metadata.destinationAmount = round(result.amount * result.exchangeRate)
+            result.metadata.destinationCurrency = target
+        }
+        return result
+    }
 
     private static sanitizeUuid(id: any): string | null {
         if (!id || (typeof id === 'string' && id.trim() === "")) return null
@@ -69,7 +106,16 @@ export class TransactionService {
      * Processes a new transaction including balance updates.
      */
     static async processTransaction(supabase: SupabaseClient, params: ProcessTransactionParams) {
-        const { userId, type, accountId, amount, metadata = {} } = params
+        const { userId, type, accountId } = params
+        const money = await this.alignMoney(supabase, userId, {
+            type,
+            accountId,
+            transferToAccountId: params.transferToAccountId,
+            amount: params.amount,
+            currency: params.currency,
+            metadata: params.metadata,
+        })
+        const { amount, metadata } = money
 
         // 1. Resolve Category IDs - Simple pass-through as we now use DB IDs only
         let expenseCategoryId: string | null = null
@@ -93,7 +139,8 @@ export class TransactionService {
             transfer_to_account_id: this.sanitizeUuid(params.transferToAccountId),
             credit_card_id: this.sanitizeUuid(params.creditCardId),
             amount: amount,
-            currency_code: params.currency,
+            currency_code: money.currency,
+            exchange_rate: money.exchangeRate,
             expense_category_id: this.sanitizeUuid(expenseCategoryId),
             income_category_id: this.sanitizeUuid(incomeCategoryId),
             subcategory_id: this.sanitizeUuid(params.subcategoryId),
@@ -215,6 +262,20 @@ export class TransactionService {
             ? (updates.categoryId ?? oldTx.income_category_id)
             : oldTx.income_category_id
 
+        const money = await this.alignMoney(supabase, userId, {
+            type: effectiveType,
+            accountId: updates.accountId || oldTx.account_id,
+            transferToAccountId: updates.transferToAccountId !== undefined ? updates.transferToAccountId : oldTx.transfer_to_account_id,
+            amount: updates.amount !== undefined ? updates.amount : Number(oldTx.amount),
+            currency: updates.currency || oldTx.currency_code,
+            metadata: {
+                ...(oldTx.metadata || {}),
+                // Si cambia el monto, el destino de una transferencia se vuelve a calcular
+                ...(updates.amount !== undefined ? { destinationAmount: undefined } : {}),
+                ...(updates.metadata || {}),
+            },
+        })
+
         // 4. Update the transaction record
         const { data: updatedTx, error: updateError } = await supabase
             .from('transactions')
@@ -223,8 +284,9 @@ export class TransactionService {
                 account_id: updates.accountId || oldTx.account_id,
                 transfer_to_account_id: updates.transferToAccountId !== undefined ? this.sanitizeUuid(updates.transferToAccountId) : oldTx.transfer_to_account_id,
                 credit_card_id: updates.creditCardId !== undefined ? this.sanitizeUuid(updates.creditCardId) : oldTx.credit_card_id,
-                amount: updates.amount !== undefined ? updates.amount : oldTx.amount,
-                currency_code: updates.currency || oldTx.currency_code,
+                amount: money.amount,
+                currency_code: money.currency,
+                exchange_rate: money.exchangeRate,
                 expense_category_id: effectiveType === 'TRANSFER' ? null : this.sanitizeUuid(expenseCategoryId),
                 income_category_id: effectiveType === 'TRANSFER' ? null : this.sanitizeUuid(incomeCategoryId),
                 subcategory_id: effectiveType === 'TRANSFER' ? null : this.sanitizeUuid(updates.subcategoryId || oldTx.subcategory_id),
@@ -238,7 +300,7 @@ export class TransactionService {
                 tags: updates.tags !== undefined
                     ? Array.from(new Set(updates.tags.map((t) => String(t).trim()).filter(Boolean)))
                     : oldTx.tags,
-                metadata: { ...(oldTx.metadata || {}), ...(updates.metadata || {}) },
+                metadata: money.metadata,
                 savings_goal_id: updates.savingsGoalId !== undefined ? this.sanitizeUuid(updates.savingsGoalId) : oldTx.savings_goal_id,
                 loan_id: updates.loanId !== undefined ? this.sanitizeUuid(updates.loanId) : oldTx.loan_id,
                 recurring_rule_id: updates.recurringRuleId !== undefined ? this.sanitizeUuid(updates.recurringRuleId) : oldTx.recurring_rule_id,

@@ -1,11 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPatch } from '@/lib/api-client';
+import { useSettingsStore } from '@/stores/settings-store';
 
 /** Monedas que el usuario activó; la principal va primero. Mismo dato que en la web. */
 export function useEnabledCurrencies() {
   const queryClient = useQueryClient();
+  // Al cambiar la moneda principal se vuelve a leer la lista
+  const localBase = useSettingsStore((s) => s.currencyCode);
   const { data } = useQuery({
-    queryKey: ['enabled-currencies'],
+    queryKey: ['enabled-currencies', localBase],
     queryFn: async () => {
       const profile = await apiGet<any>('/api/user/preferences');
       const base: string = profile.base_currency || 'PEN';
