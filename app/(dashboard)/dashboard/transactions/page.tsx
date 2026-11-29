@@ -150,7 +150,7 @@ export default function CleverTransactionsPage() {
                                 <DropdownMenuTrigger asChild>
                                     <button
                                         type="button"
-                                        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white text-foreground font-bold text-xs shadow-xs cursor-pointer"
+                                        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white text-[#0B1B3F] font-bold text-xs shadow-xs cursor-pointer"
                                     >
                                         <Coins className="h-3.5 w-3.5 text-primary" />
                                         <span>
@@ -176,7 +176,7 @@ export default function CleverTransactionsPage() {
 
                             <Link
                                 href="/dashboard/reports"
-                                className="h-9 w-9 rounded-full bg-white text-foreground hover:bg-white/90 flex items-center justify-center shadow-xs"
+                                className="h-9 w-9 rounded-full bg-white text-[#0B1B3F] hover:bg-white/90 flex items-center justify-center shadow-xs"
                                 title="Exportar movimientos"
                             >
                                 <FileSpreadsheet className="h-4 w-4" />
@@ -218,7 +218,7 @@ export default function CleverTransactionsPage() {
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Buscar comercio, categoría, cuenta o monto"
-                                className="w-full h-11 pl-10 pr-4 rounded-full bg-white text-foreground placeholder:text-muted-foreground text-xs sm:text-sm font-medium focus:outline-none shadow-xs"
+                                className="w-full h-11 pl-10 pr-4 rounded-full bg-white text-[#0B1B3F] placeholder:text-muted-foreground text-xs sm:text-sm font-medium focus:outline-none shadow-xs"
                             />
                         </div>
                     </div>

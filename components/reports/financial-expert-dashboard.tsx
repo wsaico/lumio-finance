@@ -69,7 +69,7 @@ import {
 } from "@/components/ui/tooltip"
 
 const PIE_PALETTE = [
-    "#7C5CFC",
+    "#0032A8",
     "#F43F5E",
     "#10B981",
     "#F59E0B",
@@ -255,7 +255,7 @@ export function ExpertFinancialDashboard() {
                 percent: Math.round(budgetRule.needs?.percent || 0),
                 amount: budgetRule.needs?.amount || 0,
                 status: budgetRule.needs?.status,
-                color: "#7C5CFC",
+                color: "#0032A8",
                 description: "Vivienda, alimentación esencial, servicios básicos, salud y transporte.",
             },
             {
@@ -560,7 +560,7 @@ export function ExpertFinancialDashboard() {
                                         <span className="flex items-center gap-2 truncate">
                                             <span
                                                 className="h-2 w-2 rounded-full shrink-0"
-                                                style={{ backgroundColor: cat.color || "#7C5CFC" }}
+                                                style={{ backgroundColor: cat.color || "#0032A8" }}
                                             />
                                             <span className="truncate">{cat.name}</span>
                                         </span>

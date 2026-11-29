@@ -254,7 +254,7 @@ export function CleverBrandBanner({
                             <PopoverTrigger asChild>
                                 <button
                                     type="button"
-                                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white text-foreground font-bold text-xs shadow-xs hover:bg-white/90 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white text-[#0B1B3F] font-bold text-xs shadow-xs hover:bg-white/90 transition-colors cursor-pointer"
                                 >
                                     <CalendarIcon className="h-3.5 w-3.5 text-primary" />
                                     <span>Periodo</span>
@@ -385,7 +385,7 @@ export function CleverBrandBanner({
                             <DropdownMenuTrigger asChild>
                                 <button
                                     type="button"
-                                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white text-foreground font-bold text-xs shadow-xs hover:bg-white/90 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white text-[#0B1B3F] font-bold text-xs shadow-xs hover:bg-white/90 transition-colors cursor-pointer"
                                 >
                                     {flowMode === "EXPENSE" ? (
                                         <ArrowUpRight className="h-3.5 w-3.5 text-primary" />
@@ -421,7 +421,7 @@ export function CleverBrandBanner({
                     {!hideSearch && <CommandSearch>
                         <button
                             type="button"
-                            className="h-9 w-9 rounded-full bg-white text-foreground hover:bg-white/90 flex items-center justify-center shadow-xs transition-colors cursor-pointer"
+                            className="h-9 w-9 rounded-full bg-white text-[#0B1B3F] hover:bg-white/90 flex items-center justify-center shadow-xs transition-colors cursor-pointer"
                             title="Buscar (⌘K)"
                         >
                             <Search className="h-4 w-4" />
@@ -432,7 +432,7 @@ export function CleverBrandBanner({
                     <button
                         type="button"
                         onClick={() => setIsBalanceVisible(!isBalanceVisible)}
-                        className="h-9 w-9 rounded-full bg-white text-foreground hover:bg-white/90 flex items-center justify-center shadow-xs transition-colors cursor-pointer"
+                        className="h-9 w-9 rounded-full bg-white text-[#0B1B3F] hover:bg-white/90 flex items-center justify-center shadow-xs transition-colors cursor-pointer"
                         title={isBalanceVisible ? "Ocultar montos" : "Mostrar montos"}
                     >
                         {isBalanceVisible ? (
@@ -444,7 +444,7 @@ export function CleverBrandBanner({
 
 
                     <ModuleHelp hero />
-                    <div className="bg-white text-foreground rounded-full h-9 w-9 flex items-center justify-center shadow-xs">
+                    <div className="bg-white text-[#0B1B3F] rounded-full h-9 w-9 flex items-center justify-center shadow-xs">
                         <NotificationsPopover />
                     </div>
 
@@ -453,7 +453,7 @@ export function CleverBrandBanner({
                         <DropdownMenuTrigger asChild>
                             <button
                                 type="button"
-                                className="h-9 w-9 rounded-full bg-white text-foreground hover:bg-white/90 flex items-center justify-center shadow-xs transition-colors cursor-pointer"
+                                className="h-9 w-9 rounded-full bg-white text-[#0B1B3F] hover:bg-white/90 flex items-center justify-center shadow-xs transition-colors cursor-pointer"
                                 title="Cuenta, módulos y ajustes"
                             >
                                 <Settings className="h-4 w-4" />

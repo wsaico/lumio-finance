@@ -190,12 +190,12 @@ export default function CleverMemoryPage() {
                         <button
                             type="button"
                             onClick={() => setModalOpen(true)}
-                            className="h-9 w-9 rounded-full bg-white text-foreground hover:bg-white/90 flex items-center justify-center shadow-xs cursor-pointer"
+                            className="h-9 w-9 rounded-full bg-white text-[#0B1B3F] hover:bg-white/90 flex items-center justify-center shadow-xs cursor-pointer"
                             title="Crear regla"
                         >
                             <Plus className="h-4.5 w-4.5" />
                         </button>
-                        <div className="bg-white text-foreground rounded-full h-9 w-9 flex items-center justify-center shadow-xs">
+                        <div className="bg-white text-[#0B1B3F] rounded-full h-9 w-9 flex items-center justify-center shadow-xs">
                             <NotificationsPopover />
                         </div>
                     </div>

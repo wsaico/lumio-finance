@@ -17,7 +17,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <QueryClientProvider client={queryClient}>
             <NextThemesProvider
                 attribute="class"
-                defaultTheme="system"
+                // Claro por defecto: el oscuro queda como elección en Ajustes, no depende del sistema
+                defaultTheme="light"
                 enableSystem
                 disableTransitionOnChange
             >

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" role="img" aria-label="Kolqi, la mascota de Kolqi">
+  <title>Kolqi, la mascota de Kolqi</title>
+  <defs>
+    <linearGradient id="kq-head" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2447A6"/><stop offset="1" stop-color="#0B1F55"/>
+    </linearGradient>
+    <linearGradient id="kq-body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E3E8F2"/>
+    </linearGradient>
+    <clipPath id="kq-body-clip"><path d="M200 222 C268 222 292 270 290 318 C288 370 252 392 200 392 C148 392 112 370 110 318 C108 270 132 222 200 222 Z"/></clipPath>
+  </defs>
+  <ellipse cx="200" cy="424" rx="92" ry="10" fill="#0B1F55" opacity=".10"/>
+  
+  <rect x="166" y="380" width="68" height="22" rx="11" fill="#14327E"/>
+  <path d="M200 222 C268 222 292 270 290 318 C288 370 252 392 200 392 C148 392 112 370 110 318 C108 270 132 222 200 222 Z" fill="url(#kq-body)"/>
+  <g clip-path="url(#kq-body-clip)">
+    <ellipse cx="114" cy="352" rx="34" ry="58" fill="#14327E"/>
+    <ellipse cx="286" cy="352" rx="34" ry="58" fill="#14327E"/>
+    <path d="M110 330 Q200 356 290 330" fill="none" stroke="#EEF1F7" stroke-width="3"/>
+  </g>
+  <circle cx="200" cy="296" r="33" fill="#FF5A1F"/>
+  <path transform="translate(200 296) scale(1.12)" fill="#0B1F55" d="M-9 -20 h9 l-3.4 16 l14 -12 h12 l-16 14 l10 20 h-11 l-7 -14 l-4 3.4 l-2.2 10.6 h-9 z"/>
+  <rect x="178" y="206" width="44" height="22" rx="10" fill="#0B1F55"/>
+  
+    <path d="M100 64 L78 64 Q66 64 64 78 L48 176 Q46 190 60 190 L80 190 L83 176 L70 176 Q64 176 65 170 L79 84 Q80 78 86 78 L97 78 Z" fill="#FF5A1F"/>
+    <path d="M100 64 L78 64 Q66 64 64 78 L63 84 Q76 76 97 78 Z" fill="#0032A8"/>
+  
+    <path d="M300 64 L322 64 Q334 64 336 78 L352 176 Q354 190 340 190 L320 190 L317 176 L330 176 Q336 176 335 170 L321 84 Q320 78 314 78 L303 78 Z" fill="#FF5A1F"/>
+    <path d="M300 64 L322 64 Q334 64 336 78 L337 84 Q324 76 303 78 Z" fill="#0032A8"/>
+  <circle cx="98" cy="128" r="27" fill="#FF5A1F"/>
+  <circle cx="98" cy="128" r="13" fill="#0032A8"/>
+  <circle cx="302" cy="128" r="27" fill="#FF5A1F"/>
+  <circle cx="302" cy="128" r="13" fill="#0032A8"/>
+  <rect x="98" y="38" width="204" height="180" rx="78" fill="url(#kq-head)"/>
+  <rect x="120" y="62" width="160" height="132" rx="54" fill="#071334"/>
+  <path d="M236 70 Q268 74 272 104" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="10" stroke-linecap="round"/>
+  <g opacity=".35" filter="none">
+      <path d="M150 128 Q166 106 182 128" fill="none" stroke="#9BEFFF" stroke-width="17" stroke-linecap="round"/>
+      <path d="M218 128 Q234 106 250 128" fill="none" stroke="#9BEFFF" stroke-width="17" stroke-linecap="round"/>
+      <path d="M178 152 Q200 176 222 152" fill="none" stroke="#9BEFFF" stroke-width="16" stroke-linecap="round"/></g>
+  
+      <path d="M150 128 Q166 106 182 128" fill="none" stroke="#9BEFFF" stroke-width="9" stroke-linecap="round"/>
+      <path d="M218 128 Q234 106 250 128" fill="none" stroke="#9BEFFF" stroke-width="9" stroke-linecap="round"/>
+      <path d="M178 152 Q200 176 222 152" fill="none" stroke="#9BEFFF" stroke-width="8" stroke-linecap="round"/>
+  
+    <g transform="translate(130 268) rotate(28)">
+      <rect x="-13" y="-4" width="26" height="62" rx="13" fill="#FFFFFF" stroke="#D3DAE6" stroke-width="2.5"/>
+      <rect x="-14" y="44" width="28" height="12" rx="6" fill="#0032A8"/>
+      <circle cx="0" cy="68" r="17" fill="#14327E"/>
+    </g>
+    <g transform="translate(270 268) rotate(-120)">
+      <rect x="-13" y="-4" width="26" height="62" rx="13" fill="#FFFFFF" stroke="#D3DAE6" stroke-width="2.5"/>
+      <rect x="-14" y="44" width="28" height="12" rx="6" fill="#0032A8"/>
+      <circle cx="0" cy="68" r="17" fill="#14327E"/>
+    </g>
+  
+      <g transform="translate(338.88972745734185 242)">
+        <rect x="40" y="-38" width="12" height="46" rx="3" fill="#FF5A1F"/>
+        <rect x="24" y="-18" width="12" height="26" rx="3" fill="#0032A8"/>
+        <circle cx="0" cy="-6" r="36" fill="#E2400C"/>
+        <circle cx="-3" cy="-8" r="34" fill="#FF5A1F"/>
+        <circle cx="-3" cy="-8" r="25" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="3"/>
+        <path transform="translate(-3 -8) scale(1)" fill="#FFFFFF" d="M-9 -20 h9 l-3.4 16 l14 -12 h12 l-16 14 l10 20 h-11 l-7 -14 l-4 3.4 l-2.2 10.6 h-9 z"/>
+      </g>
+</svg>

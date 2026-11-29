@@ -213,7 +213,7 @@ export function TransactionDetail({
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 {locked && (
-                    <p className="rounded-2xl bg-tint-peach text-[#7A2E00] p-3 text-xs font-bold">
+                    <p className="rounded-2xl bg-tint-peach text-[#7A2E00] dark:text-[#FFB08A] p-3 text-xs font-bold">
                         Pertenece a un préstamo o meta: cámbialo desde su módulo para no descuadrar los saldos.
                     </p>
                 )}

@@ -6,9 +6,9 @@ import { LandingPage } from "@/components/landing/landing-page"
 export async function generateMetadata(): Promise<Metadata> {
     const { settings } = await getSystemBrandingAndPlans()
     const appName = settings.app_name || "Kolqi"
-    const title = `${appName} — Control de Finanzas Personales, Tarjetas, Presupuestos y Metas`
+    const title = `${appName} — Tus gastos se anotan solos`
     const description =
-        "Organiza cuentas, tarjetas de crédito, presupuestos, préstamos y metas de ahorro en un solo lugar. Empieza con 15 días Premium gratis y conserva el Plan Básico gratis de por vida."
+        "Kolqi lee los avisos de tu banco y registra cada gasto por ti. Tú solo confirmas. También por voz, foto del comprobante o chat. Presupuestos, metas, préstamos y tarjetas en un solo lugar."
 
     return {
         title,

@@ -104,7 +104,7 @@ export default function CleverBudgetsPage() {
                         <ScopeSwitch />
 
                         <ModuleHelp hero />
-                        <div className="bg-white text-foreground rounded-full h-9 w-9 flex items-center justify-center shadow-xs">
+                        <div className="bg-white text-[#0B1B3F] rounded-full h-9 w-9 flex items-center justify-center shadow-xs">
                             <NotificationsPopover />
                         </div>
                     </div>
@@ -196,7 +196,7 @@ export default function CleverBudgetsPage() {
             {exchangeWarning && (
                 <Link
                     href="/dashboard/settings/exchange-rates"
-                    className="block rounded-2xl bg-tint-peach text-[#7A2E00] px-4 py-3 text-sm font-bold"
+                    className="block rounded-2xl bg-tint-peach text-[#7A2E00] dark:text-[#FFB08A] px-4 py-3 text-sm font-bold"
                 >
                     {exchangeWarning}
                 </Link>

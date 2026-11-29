@@ -145,7 +145,8 @@ interface SettingsState {
 }
 
 const USER_DEFAULT_PREFS = {
-  themeMode: 'system' as ThemeMode,
+  // Claro por defecto, igual que la web; el oscuro se elige en Ajustes
+  themeMode: 'light' as ThemeMode,
   highContrast: false,
   startHiddenBalances: false,
   pinLockEnabled: false,

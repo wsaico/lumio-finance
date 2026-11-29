@@ -168,7 +168,7 @@ export default function AccountsScreen() {
               onPress={() => router.push('/exchange-rates' as any)}
               style={{ borderRadius: 18, padding: 12, backgroundColor: theme.tints.peach }}
             >
-              <Text style={{ color: '#7A2E00', fontFamily: theme.font('700'), fontSize: 12.5 }}>{exchangeWarning}</Text>
+              <Text style={{ color: theme.onTint, fontFamily: theme.font('700'), fontSize: 12.5 }}>{exchangeWarning}</Text>
             </Pressable>
           ) : null}
           {/* Search & Quick Add Bar when user has several accounts */}

@@ -3,6 +3,15 @@ import { useColorScheme } from 'react-native';
 import { useSettingsStore, type IconStyle, type MotionMode } from '@/stores/settings-store';
 import { CORAL_ACCENT, CORAL_ACCENT_END, resolveRNFontFamily } from '@/lib/appearance';
 import { BRAND_BLUE, BRAND_ORANGE, BRAND_TINTS } from '@/lib/brand';
+
+/** Los fondos suaves en versión oscura: los mismos tonos que la web en modo oscuro */
+const DARK_TINTS: Record<keyof typeof BRAND_TINTS, string> = {
+  blue: '#13254D',
+  peach: '#2B1A12',
+  aqua: '#0F2A2F',
+  sand: '#231F18',
+  cream: '#27230F',
+};
 import { alphaHex, darkenHex, lightenHex, mixHex } from '@/lib/color-math';
 
 export interface KolqiTheme {
@@ -19,7 +28,9 @@ export interface KolqiTheme {
   /** Pestañas activas: azul y naranja de marca */
   brandGradient: [string, string];
   /** Fondos suaves de secciones e insignias */
-  tints: typeof BRAND_TINTS;
+  tints: Record<keyof typeof BRAND_TINTS, string>;
+  /** Texto legible sobre los fondos suaves (durazno, crema…) en claro y en oscuro */
+  onTint: string;
   bg: string;
   card: string;
   elevated: string;
@@ -74,14 +85,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const brandDark = darkenHex(brand, 0.24);
     const brandSoft = alphaHex(brand, isDark ? 0.2 : 0.11);
 
+    // Oscuro: azul noche de la marca (igual que la web), no gris
     const heroGradient: [string, string, string] = isDark
-      ? [mixHex(brand, '#121320', 0.48), mixHex(brand, '#0F101B', 0.36), '#141624']
+      ? [mixHex(chosen, '#13254D', 0.55), mixHex(chosen, '#0F1C3D', 0.4), '#0D1830']
       : [lightenHex(brand, 0.1), brand, darkenHex(brand, 0.18)];
 
-    const baseBg = isDark ? '#0D0F17' : '#F5F6FB';
-    const baseCard = isDark ? '#161926' : '#FFFFFF';
-    const baseElevated = isDark ? '#1E2235' : '#FFFFFF';
-    const baseMuted = isDark ? '#202437' : '#ECEFF8';
+    const baseBg = isDark ? '#0A1020' : '#F5F6FB';
+    const baseCard = isDark ? '#111A2E' : '#FFFFFF';
+    const baseElevated = isDark ? '#141E34' : '#FFFFFF';
+    const baseMuted = isDark ? '#18223A' : '#ECEFF8';
 
     const bg = materialYou
       ? mixHex(brand, baseBg, isDark ? 0.11 : 0.055)
@@ -103,7 +115,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       : materialYou
         ? alphaHex(brand, isDark ? 0.28 : 0.18)
         : isDark
-          ? 'rgba(255,255,255,0.08)'
+          ? 'rgba(148,163,184,0.14)'
           : alphaHex(brand, 0.09);
 
     const text = highContrast
@@ -111,7 +123,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         ? '#FFFFFF'
         : '#09090B'
       : isDark
-        ? '#F8FAFC'
+        ? '#E8EDF7'
         : '#18192B';
 
     const textSecondary = highContrast
@@ -119,7 +131,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         ? '#E2E8F0'
         : '#1E293B'
       : isDark
-        ? '#CBD5E1'
+        ? '#C3CCDD'
         : '#475569';
 
     const textMuted = highContrast
@@ -127,7 +139,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         ? '#CBD5E1'
         : '#334155'
       : isDark
-        ? '#94A3B8'
+        ? '#93A0BA'
         : '#7C829B';
 
     const iconRadius =
@@ -147,7 +159,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       coralSoft: alphaHex(CORAL_ACCENT, isDark ? 0.2 : 0.12),
       coralGradient: [CORAL_ACCENT, CORAL_ACCENT_END],
       brandGradient: [brand, BRAND_ORANGE],
-      tints: BRAND_TINTS,
+      // En oscuro los fondos suaves pasan a su par oscuro (antes quedaban cajas claras)
+      tints: isDark ? DARK_TINTS : BRAND_TINTS,
+      onTint: isDark ? '#FFB08A' : '#7A2E00',
       bg,
       card,
       elevated,

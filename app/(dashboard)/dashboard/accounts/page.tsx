@@ -243,19 +243,19 @@ export default function CleverCardsAndAccountsPage() {
                         <button
                             type="button"
                             onClick={openCreateModal}
-                            className="h-9 px-3.5 rounded-full bg-white text-foreground hover:bg-white/90 font-extrabold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer"
+                            className="h-9 px-3.5 rounded-full bg-white text-[#0B1B3F] hover:bg-white/90 font-extrabold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer"
                         >
                             <Plus className="h-4 w-4 text-primary" />
                             <span className="hidden sm:inline">Añadir tarjeta</span>
                         </button>
                         <ScopeSwitch />
                         <ModuleHelp hero />
-                        <div className="bg-white text-foreground rounded-full h-9 w-9 flex items-center justify-center shadow-xs">
+                        <div className="bg-white text-[#0B1B3F] rounded-full h-9 w-9 flex items-center justify-center shadow-xs">
                             <NotificationsPopover />
                         </div>
                         <Link
                             href="/dashboard/settings"
-                            className="lg:hidden h-9 w-9 rounded-full bg-white text-foreground flex items-center justify-center shadow-xs"
+                            className="lg:hidden h-9 w-9 rounded-full bg-white text-[#0B1B3F] flex items-center justify-center shadow-xs"
                         >
                             <Settings className="h-4 w-4" />
                         </Link>

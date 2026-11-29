@@ -106,11 +106,11 @@ export default function CleverCategoriesPage() {
                 <div className="flex items-center gap-2 shrink-0">
                     <Link
                         href="/dashboard/kolqi-ai"
-                        className="h-9 w-9 rounded-full bg-white text-foreground flex items-center justify-center shadow-xs"
+                        className="h-9 w-9 rounded-full bg-white text-[#0B1B3F] flex items-center justify-center shadow-xs"
                     >
                         <HelpCircle className="h-4 w-4" />
                     </Link>
-                    <div className="bg-white text-foreground rounded-full h-9 w-9 flex items-center justify-center shadow-xs">
+                    <div className="bg-white text-[#0B1B3F] rounded-full h-9 w-9 flex items-center justify-center shadow-xs">
                         <NotificationsPopover />
                     </div>
                 </div>
