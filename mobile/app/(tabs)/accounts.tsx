@@ -54,7 +54,11 @@ export default function AccountsScreen() {
     totalCreditDebtConverted,
     netWorthConverted,
     refetch,
+    isLoading,
   } = useAccounts(scope);
+  // Mientras cargan no se muestra "S/ 0.00" ni "Aún no tienes cuentas" como si fuera cierto
+  const loading = isLoading && accounts.length === 0;
+  const money = (value: number) => (loading ? '…' : formatMaskedMoney(value));
 
   const { refreshing, onRefresh } = useManualRefresh(refetch);
 
@@ -127,12 +131,16 @@ export default function AccountsScreen() {
           />
 
           <View style={styles.heroCenter}>
-            <AnimatedNumber
-              value={netWorthConverted}
-              currencyCode={baseCurrency}
-              hidden={!isBalanceVisible}
-              style={{ color: '#FFFFFF', fontFamily: theme.font('800'), fontSize: theme.sp(32) }}
-            />
+            {loading ? (
+              <Text style={{ color: '#FFFFFF', fontFamily: theme.font('800'), fontSize: theme.sp(32) }}>…</Text>
+            ) : (
+              <AnimatedNumber
+                value={netWorthConverted}
+                currencyCode={baseCurrency}
+                hidden={!isBalanceVisible}
+                style={{ color: '#FFFFFF', fontFamily: theme.font('800'), fontSize: theme.sp(32) }}
+              />
+            )}
             <Text style={{ color: 'rgba(255,255,255,0.78)', fontFamily: theme.font('600'), fontSize: 12 }}>
               Patrimonio Neto Convertido
             </Text>
@@ -140,12 +148,12 @@ export default function AccountsScreen() {
             <View style={styles.metricsRow}>
               <View style={styles.metricPill}>
                 <Text style={styles.metricLabel}>Liquidez</Text>
-                <Text style={styles.metricVal}>{formatMaskedMoney(liquidBalanceConverted)}</Text>
+                <Text style={styles.metricVal}>{money(liquidBalanceConverted)}</Text>
               </View>
               <View style={styles.metricPill}>
                 <Text style={styles.metricLabel}>Deuda Tarjetas</Text>
                 <Text style={[styles.metricVal, { color: '#FFC2A8' }]}>
-                  {formatMaskedMoney(totalCreditDebtConverted)}
+                  {money(totalCreditDebtConverted)}
                 </Text>
               </View>
             </View>
@@ -228,7 +236,7 @@ export default function AccountsScreen() {
                 onOpen={(card) => router.push(`/accounts/${card.id}` as any)}
                 onPay={(card) => router.push(`/transactions/new?type=TRANSFER&toAccountId=${card.id}` as any)}
               />
-            ) : creditCards.length === 0 ? (
+            ) : creditCards.length === 0 && !loading ? (
               <Pressable
                 onPress={() => openCreateModal('CREDIT_CARD')}
                 style={[
@@ -261,7 +269,7 @@ export default function AccountsScreen() {
               </Pressable>
             </View>
 
-            {regularAccounts.length === 0 && creditCards.length === 0 ? (
+            {loading ? null : regularAccounts.length === 0 && creditCards.length === 0 ? (
               <EmptyStateCard
                 icon={<Wallet size={28} color={theme.brand} />}
                 title="Aún no tienes cuentas"

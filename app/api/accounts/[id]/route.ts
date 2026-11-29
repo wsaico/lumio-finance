@@ -86,7 +86,24 @@ export async function PATCH(
         // Credit Card fields mapping
         if (validData.lastFourDigits !== undefined) updateData.last_four_digits = validData.lastFourDigits
         if (validData.creditLimit !== undefined) updateData.credit_limit = validData.creditLimit
-        if (validData.usedBalance !== undefined) updateData.used_balance = validData.usedBalance
+        if (validData.usedBalance !== undefined) {
+            // Corregir la deuda mueve también el saldo, para que el patrimonio la reste igual
+            const { data: card } = await supabase
+                .from('accounts')
+                .select('account_type, used_balance, initial_balance, current_balance')
+                .eq('id', id)
+                .eq('user_id', user.id)
+                .single()
+            const nextDebt = Math.max(0, Number(validData.usedBalance) || 0)
+            if (card?.account_type === 'CREDIT_CARD') {
+                const delta = nextDebt - (Number(card.used_balance) || 0)
+                if (delta !== 0) {
+                    updateData.initial_balance = (Number(card.initial_balance) || 0) - delta
+                    updateData.current_balance = (Number(card.current_balance) || 0) - delta
+                }
+            }
+            updateData.used_balance = nextDebt
+        }
         if (validData.closingDay !== undefined) updateData.closing_day = validData.closingDay
         if (validData.paymentDueDay !== undefined) updateData.payment_due_day = validData.paymentDueDay
         if (validData.cardNetwork !== undefined) updateData.card_network = validData.cardNetwork

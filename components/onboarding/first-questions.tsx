@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch"
 import { useSettingsStore } from "@/hooks/useSettingsStore"
 import { useFormat } from "@/hooks/useFormat"
 import { REGIONS, getRegionByCountry } from "@/lib/regions"
-import { getCurrencySymbol } from "@/lib/currencies"
+import { getCurrencyName, getCurrencySymbol } from "@/lib/currencies"
 import {
     CAPTURE_WAYS,
     GOALS,
@@ -18,6 +18,7 @@ import {
     SAVE_SHARE,
     buildSetup,
     habitMessage,
+    matchCountries,
     monthlyFor,
     suggestBudget,
     type GoalKind,
@@ -34,7 +35,17 @@ export function FirstQuestions({ onDone }: { onDone: () => void }) {
     const { formatMoney } = useFormat()
     const [step, setStep] = useState(0)
     const [habit, setHabit] = useState<Habit | null>(null)
-    const [country, setCountry] = useState(store.countryCode || "PE")
+    // El país del navegador manda: un dato viejo del perfil no debe imponer otra moneda
+    const [country, setCountry] = useState(() => {
+        try {
+            const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+            const byTz = REGIONS.find((r) => r.timezone === tz)
+            if (byTz) return byTz.code
+        } catch {}
+        return store.countryCode || "PE"
+    })
+    const [picking, setPicking] = useState(false)
+    const [query, setQuery] = useState("")
     const [income, setIncome] = useState("")
     const [goal, setGoal] = useState<GoalKind>("EMERGENCY")
     const [goalAmount, setGoalAmount] = useState("")
@@ -45,6 +56,7 @@ export function FirstQuestions({ onDone }: { onDone: () => void }) {
 
     const region = getRegionByCountry(country)
     const currency = region.currencyCode
+    const countries = matchCountries(REGIONS, query)
     const incomeValue = Number(income) || 0
     const suggestion = suggestBudget(incomeValue)
     const budgetValue = budget !== null ? Number(budget) || 0 : suggestion?.amount || 0
@@ -158,22 +170,72 @@ export function FirstQuestions({ onDone }: { onDone: () => void }) {
                 <div className="space-y-4">
                     <div className="space-y-1.5">
                         <p className="text-xs font-bold text-muted-foreground">¿Dónde vives?</p>
-                        <div className="flex flex-wrap gap-2">
-                            {REGIONS.map((r) => (
-                                <button
-                                    key={r.code}
-                                    type="button"
-                                    onClick={() => setCountry(r.code)}
-                                    className={cn(
-                                        "rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer",
-                                        country === r.code ? "bg-primary bg-brand-gradient text-white" : "bg-muted text-muted-foreground"
-                                    )}
-                                >
-                                    {r.name}
-                                </button>
-                            ))}
-                        </div>
-                        <p className="text-[11px] text-muted-foreground">Tu moneda principal será {currency}. Puedes activar otras después.</p>
+                        {/* Un solo selector: el país define la moneda, no hay que elegirla aparte */}
+                        <button
+                            type="button"
+                            aria-expanded={picking}
+                            onClick={() => {
+                                setPicking(!picking)
+                                setQuery("")
+                            }}
+                            className={cn(
+                                "flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left cursor-pointer",
+                                picking ? "border-primary" : "border-border hover:border-primary/40"
+                            )}
+                        >
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary bg-brand-gradient text-xs font-black text-white">
+                                {region.code}
+                            </span>
+                            <span className="flex-1">
+                                <span className="block text-sm font-extrabold text-foreground">{region.name}</span>
+                                <span className="block text-xs text-muted-foreground">
+                                    {getCurrencyName(currency)} ({getCurrencySymbol(currency)})
+                                </span>
+                            </span>
+                            <span className="text-xs font-extrabold text-primary">{picking ? "Cerrar" : "Cambiar"}</span>
+                        </button>
+                        {picking && (
+                            <div className="space-y-1 rounded-2xl border border-border p-1.5">
+                                <Input
+                                    autoFocus
+                                    aria-label="Buscar país"
+                                    value={query}
+                                    onChange={(e) => setQuery(e.target.value)}
+                                    placeholder="Buscar país"
+                                    className="h-10 rounded-xl"
+                                />
+                                <div className="max-h-56 overflow-y-auto">
+                                    {countries.map((r) => (
+                                        <button
+                                            key={r.code}
+                                            type="button"
+                                            onClick={() => {
+                                                setCountry(r.code)
+                                                setPicking(false)
+                                            }}
+                                            className={cn(
+                                                "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left cursor-pointer hover:bg-muted",
+                                                r.code === country && "bg-primary/10"
+                                            )}
+                                        >
+                                            <span
+                                                className={cn(
+                                                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-black",
+                                                    r.code === country ? "bg-primary text-white" : "bg-muted text-muted-foreground"
+                                                )}
+                                            >
+                                                {r.code}
+                                            </span>
+                                            <span className="flex-1 text-sm font-bold text-foreground">{r.name}</span>
+                                            <span className="text-xs text-muted-foreground">
+                                                {getCurrencySymbol(r.currencyCode)} {r.currencyCode}
+                                            </span>
+                                        </button>
+                                    ))}
+                                    {countries.length === 0 && <p className="p-2 text-xs text-muted-foreground">No encontramos ese país.</p>}
+                                </div>
+                            </div>
+                        )}
                     </div>
                     <label className="block space-y-1.5">
                         <span className="text-xs font-bold text-muted-foreground">¿Cuánto ganas al mes? (opcional)</span>
@@ -215,15 +277,19 @@ export function FirstQuestions({ onDone }: { onDone: () => void }) {
                         <div className="space-y-3">
                             <label className="block space-y-1.5">
                                 <span className="text-xs font-bold text-muted-foreground">¿Cuánto necesitas?</span>
-                                <Input
-                                    inputMode="decimal"
-                                    type="number"
-                                    min="0"
-                                    value={goalAmount}
-                                    onChange={(e) => setGoalAmount(e.target.value)}
-                                    placeholder="0.00"
-                                    className="h-12 rounded-2xl text-lg font-black"
-                                />
+                                <div className="relative">
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-muted-foreground">{getCurrencySymbol(currency)}</span>
+                                    <Input
+                                        aria-label={`Monto de la meta en ${currency}`}
+                                        inputMode="decimal"
+                                        type="number"
+                                        min="0"
+                                        value={goalAmount}
+                                        onChange={(e) => setGoalAmount(e.target.value)}
+                                        placeholder="0.00"
+                                        className="h-12 rounded-2xl pl-12 text-lg font-black"
+                                    />
+                                </div>
                             </label>
                             <div className="flex gap-2">
                                 {[6, 12, 24].map((months) => (
@@ -261,16 +327,19 @@ export function FirstQuestions({ onDone }: { onDone: () => void }) {
                     </div>
                     {wantsBudget && (
                         <>
-                            <Input
-                                aria-label="Límite del mes"
-                                inputMode="decimal"
-                                type="number"
-                                min="0"
-                                value={budget ?? (suggestion ? String(suggestion.amount) : "")}
-                                onChange={(e) => setBudget(e.target.value)}
-                                placeholder="0.00"
-                                className="h-14 rounded-2xl text-xl font-black"
-                            />
+                            <div className="relative">
+                                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-muted-foreground">{getCurrencySymbol(currency)}</span>
+                                <Input
+                                    aria-label={`Límite del mes en ${currency}`}
+                                    inputMode="decimal"
+                                    type="number"
+                                    min="0"
+                                    value={budget ?? (suggestion ? String(suggestion.amount) : "")}
+                                    onChange={(e) => setBudget(e.target.value)}
+                                    placeholder="0.00"
+                                    className="h-14 rounded-2xl pl-12 text-xl font-black"
+                                />
+                            </div>
                             {suggestion && (
                                 <p className="text-xs text-muted-foreground">
                                     Sugerido: tu ingreso de {formatMoney(incomeValue, currency)} menos el {SAVE_SHARE * 100}% para

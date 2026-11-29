@@ -134,14 +134,16 @@ export async function POST(req: Request) {
         if (parsed.type === 'CREDIT_CARD') {
             insertData.last_four_digits = parsed.lastFourDigits
             insertData.credit_limit = parsed.creditLimit || 0
-            insertData.used_balance = parsed.usedBalance || 0
+            const debt = Math.max(0, Number(parsed.usedBalance) || 0)
+            insertData.used_balance = debt
             insertData.closing_day = parsed.closingDay
             insertData.payment_due_day = parsed.paymentDueDay
             insertData.card_network = parsed.cardNetwork
             insertData.interest_rate_annual = parsed.interestRateAnnual
             insertData.min_payment_percent = parsed.minPaymentPercent || 5
-            insertData.current_balance = 0 // Credit cards don't have initial balance
-            insertData.initial_balance = 0
+            // La línea de crédito no es saldo: la tarjeta arranca con lo que ya se debe, en negativo
+            insertData.current_balance = -debt
+            insertData.initial_balance = -debt
         }
 
         const { data: account, error } = await supabase

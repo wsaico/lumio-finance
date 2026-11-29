@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Camera, Check, Mail, MessageCircle, Mic } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
-import { REGIONS, getRegionByCountry } from '@/lib/regions';
+import { REGIONS, detectDeviceRegion, getRegionByCountry } from '@/lib/regions';
+import { getCurrencyName, getCurrencySymbol } from '@/lib/currencies';
 import { apiPatch, apiPost } from '@/lib/api-client';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useUser } from '@/hooks/useUser';
@@ -19,6 +20,7 @@ import {
   SAVE_SHARE,
   buildSetup,
   habitMessage,
+  matchCountries,
   monthlyFor,
   suggestBudget,
   type GoalKind,
@@ -36,7 +38,10 @@ export function OnboardingWizardModal({ visible }: { visible: boolean }) {
   const store = useSettingsStore();
   const [step, setStep] = useState(0);
   const [habit, setHabit] = useState<Habit | null>(null);
-  const [country, setCountry] = useState(store.countryCode || 'PE');
+  // El país del teléfono manda: un dato viejo del perfil no debe imponer otra moneda
+  const [country, setCountry] = useState(() => detectDeviceRegion().code || store.countryCode || 'PE');
+  const [picking, setPicking] = useState(false);
+  const [query, setQuery] = useState('');
   const [income, setIncome] = useState('');
   const [goal, setGoal] = useState<GoalKind>('EMERGENCY');
   const [goalAmount, setGoalAmount] = useState('');
@@ -47,6 +52,7 @@ export function OnboardingWizardModal({ visible }: { visible: boolean }) {
 
   const region = getRegionByCountry(country);
   const currency = region.currencyCode;
+  const countries = matchCountries(REGIONS, query);
   const num = (v: string) => Number(v.replace(/,/g, '.')) || 0;
   const incomeValue = num(income);
   const suggestion = suggestBudget(incomeValue);
@@ -115,7 +121,8 @@ export function OnboardingWizardModal({ visible }: { visible: boolean }) {
           </View>
           <Text style={{ color: theme.text, fontFamily: theme.font('800'), fontSize: theme.sp(21) }}>{TITLES[step]}</Text>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 4 }}>
+          {/* key: cada paso empieza arriba, no donde quedó el anterior */}
+          <ScrollView key={step} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 4 }}>
             {step === 0 ? (
               <>
                 {HABITS.map((option) => {
@@ -169,24 +176,77 @@ export function OnboardingWizardModal({ visible }: { visible: boolean }) {
             {step === 1 ? (
               <>
                 <Text style={label}>¿Dónde vives?</Text>
-                <View style={styles.wrap}>
-                  {REGIONS.map((r) => (
-                    <Pressable key={r.code} onPress={() => setCountry(r.code)} style={pill(country === r.code)}>
-                      <Text style={pillText(country === r.code)}>{r.name}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-                <Text style={muted}>Tu moneda principal será {currency}. Puedes activar otras después.</Text>
+                {/* Un solo selector: el país define la moneda, no hay que elegirla aparte */}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`País: ${region.name}. Cambiar`}
+                  onPress={() => {
+                    setPicking(!picking);
+                    setQuery('');
+                  }}
+                  style={[styles.option, { borderColor: picking ? theme.brand : theme.border, backgroundColor: theme.card }]}
+                >
+                  <View style={[styles.codeBadge, { backgroundColor: theme.brand }]}>
+                    <Text style={{ color: '#FFFFFF', fontFamily: theme.font('800'), fontSize: 13 }}>{region.code}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={strong}>{region.name}</Text>
+                    <Text style={muted}>
+                      {getCurrencyName(currency)} ({getCurrencySymbol(currency)})
+                    </Text>
+                  </View>
+                  <Text style={{ color: theme.brand, fontFamily: theme.font('800'), fontSize: theme.sp(12.5) }}>
+                    {picking ? 'Cerrar' : 'Cambiar'}
+                  </Text>
+                </Pressable>
+                {picking ? (
+                  <View style={[styles.picker, { borderColor: theme.border }]}>
+                    <TextInput
+                      accessibilityLabel="Buscar país"
+                      value={query}
+                      onChangeText={setQuery}
+                      placeholder="Buscar país"
+                      placeholderTextColor={theme.textMuted}
+                      style={[styles.search, { backgroundColor: theme.muted, color: theme.text, fontFamily: theme.font('600') }]}
+                    />
+                    {countries.map((r) => (
+                      <Pressable
+                        key={r.code}
+                        accessibilityRole="button"
+                        onPress={() => {
+                          triggerHaptic('selection');
+                          setCountry(r.code);
+                          setPicking(false);
+                        }}
+                        style={[styles.countryRow, { backgroundColor: r.code === country ? theme.brandSoft : 'transparent' }]}
+                      >
+                        <View style={[styles.codeBadge, styles.codeBadgeSmall, { backgroundColor: r.code === country ? theme.brand : theme.muted }]}>
+                          <Text style={{ color: r.code === country ? '#FFFFFF' : theme.textSecondary, fontFamily: theme.font('800'), fontSize: 11 }}>
+                            {r.code}
+                          </Text>
+                        </View>
+                        <Text style={[strong, { flex: 1, fontSize: theme.sp(13) }]}>{r.name}</Text>
+                        <Text style={muted}>{getCurrencySymbol(r.currencyCode)} {r.currencyCode}</Text>
+                      </Pressable>
+                    ))}
+                    {countries.length === 0 ? <Text style={[muted, { padding: 8 }]}>No encontramos ese país.</Text> : null}
+                  </View>
+                ) : null}
                 <Text style={[label, { marginTop: 4 }]}>¿Cuánto ganas al mes? (opcional)</Text>
-                <TextInput
-                  accessibilityLabel="Ingreso mensual"
-                  value={income}
-                  onChangeText={setIncome}
-                  keyboardType="decimal-pad"
-                  placeholder="0.00"
-                  placeholderTextColor={theme.textMuted}
-                  style={[input, { fontSize: 22 }]}
-                />
+                <View style={styles.moneyRow}>
+                  <Text style={[styles.moneySymbol, { color: theme.textMuted, fontFamily: theme.font('800') }]}>
+                    {getCurrencySymbol(currency)}
+                  </Text>
+                  <TextInput
+                    accessibilityLabel={`Ingreso mensual en ${currency}`}
+                    value={income}
+                    onChangeText={setIncome}
+                    keyboardType="decimal-pad"
+                    placeholder="0.00"
+                    placeholderTextColor={theme.textMuted}
+                    style={[input, { fontSize: 22, flex: 1 }]}
+                  />
+                </View>
                 <Text style={muted}>Solo sirve para sugerirte un presupuesto. No se comparte.</Text>
               </>
             ) : null}
@@ -202,16 +262,21 @@ export function OnboardingWizardModal({ visible }: { visible: boolean }) {
                 </View>
                 {goal !== 'NONE' ? (
                   <>
-                    <Text style={label}>¿Cuánto necesitas? ({currency})</Text>
-                    <TextInput
-                      accessibilityLabel="Monto de la meta"
-                      value={goalAmount}
-                      onChangeText={setGoalAmount}
-                      keyboardType="decimal-pad"
-                      placeholder="0.00"
-                      placeholderTextColor={theme.textMuted}
-                      style={[input, { fontSize: 20 }]}
-                    />
+                    <Text style={label}>¿Cuánto necesitas?</Text>
+                    <View style={styles.moneyRow}>
+                      <Text style={[styles.moneySymbol, { color: theme.textMuted, fontFamily: theme.font('800') }]}>
+                        {getCurrencySymbol(currency)}
+                      </Text>
+                      <TextInput
+                        accessibilityLabel={`Monto de la meta en ${currency}`}
+                        value={goalAmount}
+                        onChangeText={setGoalAmount}
+                        keyboardType="decimal-pad"
+                        placeholder="0.00"
+                        placeholderTextColor={theme.textMuted}
+                        style={[input, { fontSize: 20, flex: 1 }]}
+                      />
+                    </View>
                     <View style={styles.row}>
                       {[6, 12, 24].map((months) => (
                         <Pressable
@@ -254,15 +319,20 @@ export function OnboardingWizardModal({ visible }: { visible: boolean }) {
                 </View>
                 {wantsBudget ? (
                   <>
-                    <TextInput
-                      accessibilityLabel="Límite del mes"
-                      value={budget ?? (suggestion ? String(suggestion.amount) : '')}
-                      onChangeText={setBudget}
-                      keyboardType="decimal-pad"
-                      placeholder="0.00"
-                      placeholderTextColor={theme.textMuted}
-                      style={[input, { fontSize: 22 }]}
-                    />
+                    <View style={styles.moneyRow}>
+                      <Text style={[styles.moneySymbol, { color: theme.textMuted, fontFamily: theme.font('800') }]}>
+                        {getCurrencySymbol(currency)}
+                      </Text>
+                      <TextInput
+                        accessibilityLabel={`Límite del mes en ${currency}`}
+                        value={budget ?? (suggestion ? String(suggestion.amount) : '')}
+                        onChangeText={setBudget}
+                        keyboardType="decimal-pad"
+                        placeholder="0.00"
+                        placeholderTextColor={theme.textMuted}
+                        style={[input, { fontSize: 22, flex: 1 }]}
+                      />
+                    </View>
                     {suggestion ? (
                       <Text style={muted}>
                         Sugerido: tu ingreso de {formatMaskedMoney(incomeValue, currency)} menos el {SAVE_SHARE * 100}% para ahorrar (
@@ -309,8 +379,15 @@ const styles = StyleSheet.create({
   way: { width: '48%', backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 14, padding: 10, gap: 2 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999 },
-  input: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, textAlign: 'center' },
+  input: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, textAlign: 'center', minWidth: 0 },
   row: { flexDirection: 'row', gap: 10 },
   monthBtn: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 16, borderWidth: 2 },
   note: { borderRadius: 16, padding: 12 },
+  picker: { borderWidth: 1, borderRadius: 18, padding: 6, gap: 2 },
+  search: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 4 },
+  countryRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 9, borderRadius: 12 },
+  moneyRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  moneySymbol: { fontSize: 20, minWidth: 28, textAlign: 'center' },
+  codeBadge: { width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  codeBadgeSmall: { width: 30, height: 30 },
 });

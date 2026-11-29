@@ -1,7 +1,19 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
-import { buildSetup, monthlyFor, suggestBudget } from "../lib/onboarding.ts"
+import { buildSetup, matchCountries, monthlyFor, suggestBudget } from "../lib/onboarding.ts"
+import { REGIONS } from "../lib/regions.ts"
+
+test("el buscador de países ignora tildes y encuentra por moneda", () => {
+    assert.deepEqual(matchCountries(REGIONS, "peru").map((r) => r.code), ["PE"])
+    assert.deepEqual(matchCountries(REGIONS, "VES").map((r) => r.code), ["VE"])
+    assert.equal(matchCountries(REGIONS, "").length, REGIONS.length)
+    assert.equal(matchCountries(REGIONS, "zzz").length, 0)
+})
+
+test("cada país tiene su propia moneda (Venezuela no queda en soles)", () => {
+    assert.equal(REGIONS.find((r) => r.code === "VE").currencyCode, "VES")
+})
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
 const answers = {

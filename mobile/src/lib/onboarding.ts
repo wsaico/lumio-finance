@@ -65,6 +65,15 @@ const addMonths = (day: string, months: number) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+const plain = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+
+/** Países que coinciden con lo escrito, sin importar tildes ni mayúsculas ("peru" encuentra Perú) */
+export function matchCountries<T extends { name: string; code: string; currencyCode: string }>(regions: T[], query: string): T[] {
+  const q = plain(query.trim())
+  if (!q) return regions
+  return regions.filter((r) => plain(r.name).includes(q) || r.code.toLowerCase() === q || r.currencyCode.toLowerCase() === q)
+}
+
 /** Cuánto hay que apartar al mes para llegar a la meta a tiempo */
 export const monthlyFor = (amount: number, months: number) =>
   months > 0 ? Math.ceil((amount / months) * 100) / 100 : amount

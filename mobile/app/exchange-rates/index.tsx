@@ -39,6 +39,9 @@ export default function ExchangeRatesScreen() {
   const inputAmount = Number(amountStr.replace(/,/g, '.')) || 0;
   const converted = convert(inputAmount, fromCurrency, toCurrency);
   const effectiveRate = getRate(fromCurrency, toCurrency).rate;
+  // Mientras llegan tus tasas no se muestra la cifra de respaldo como si fuera real
+  const ready = !isLoading || rates.length > 0;
+  const show = (value: number, digits: number) => (ready ? value.toFixed(digits) : '…');
 
   const { enabled } = useEnabledCurrencies();
   // Tus monedas primero; luego las más usadas. Sin cifras inventadas: si no hay
@@ -149,7 +152,7 @@ export default function ExchangeRatesScreen() {
             <View style={[styles.hairline, { backgroundColor: theme.border }]} />
             <View style={[styles.ratePill, { backgroundColor: theme.muted, borderColor: theme.border }]}>
               <Text style={{ color: theme.textSecondary, fontFamily: theme.font('700'), fontSize: 11.5, fontVariant: ['tabular-nums'] }}>
-                1 {fromCurrency} = {effectiveRate.toFixed(4)} {toCurrency}
+                1 {fromCurrency} = {show(effectiveRate, 4)} {toCurrency}
               </Text>
             </View>
             <Pressable
@@ -186,7 +189,7 @@ export default function ExchangeRatesScreen() {
                 fontVariant: ['tabular-nums'],
               }}
             >
-              {converted.toFixed(2)}
+              {show(converted, 2)}
             </Text>
           </View>
 
@@ -240,13 +243,13 @@ export default function ExchangeRatesScreen() {
                 <View style={{ alignItems: 'flex-end', minWidth: 92 }}>
                   <View style={styles.rateEditRow}>
                     <Text style={{ color: theme.text, fontFamily: theme.font('800'), fontSize: theme.sp(15), fontVariant: ['tabular-nums'] }}>
-                      {pair.inverseRate.toFixed(4)}
+                      {show(pair.inverseRate, 4)}
                     </Text>
                     <Edit3 size={12} color={theme.textMuted} />
                   </View>
                   <View style={[styles.srcBadge, { backgroundColor: pair.source === 'MANUAL' ? alphaHex(theme.coral, 0.14) : theme.brandSoft }]}>
                     <Text style={{ color: pair.source === 'MANUAL' ? theme.coral : theme.brand, fontFamily: theme.font('800'), fontSize: 9.5 }}>
-                      {pair.source === 'MANUAL' ? 'Manual' : pair.source === 'REF' ? 'Referencial' : 'Oficial'}{pair.updated ? ` · ${pair.updated}` : ''}
+                      {!ready ? 'Cargando' : pair.source === 'MANUAL' ? 'Manual' : pair.source === 'REF' ? 'Referencial' : 'Oficial'}{ready && pair.updated ? ` · ${pair.updated}` : ''}
                     </Text>
                   </View>
                 </View>
