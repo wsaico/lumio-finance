@@ -44,6 +44,16 @@ test("préstamos, transferencias, metas, ajustes y programados no son gasto ni i
     }
 })
 
+test("avisa si la moneda principal no tiene cuentas, aunque haya un préstamo en esa moneda", () => {
+    const result = build({
+        currency: "USD",
+        accounts: [account("BCP", 6421)],
+        transactions: [tx("2026-11-10", "INCOME", 45, { currency_code: "USD", metadata: { isLoanMovement: true } })],
+    })
+    assert.equal(result.currencyHint, "PEN")
+    assert.equal(build({ accounts: [account("BCP", 100)] }).currencyHint, null)
+})
+
 test("suma todo el mes, no una muestra, y calcula lo que queda", () => {
     const many = Array.from({ length: 50 }, () => tx("2026-11-05", "EXPENSE", 10, { expense_category_id: "food" }))
     const result = build({

@@ -247,12 +247,15 @@ export function buildOverview(input: {
     }).sort((a, b) => b.spent - a.spent)
 
     // Moneda principal sin nada y otra con datos: las cifras saldrían en cero sin explicación
-    const hasBaseData =
-        input.transactions.some((t) => inCurrency(t.currency_code)) || input.accounts.some((a) => a.currency_code === currency)
+    // Mandan las cuentas: un movimiento suelto en la moneda principal (p. ej. un préstamo)
+    // no debe ocultar el aviso cuando todo tu dinero está en otra moneda
+    const hasBaseData = input.accounts.length > 0
+        ? input.accounts.some((a) => a.currency_code === currency)
+        : input.transactions.some((t) => inCurrency(t.currency_code))
     const currencyHint = hasBaseData
         ? null
-        : input.transactions.find((t) => t.currency_code)?.currency_code ||
-          input.accounts.find((a) => a.currency_code)?.currency_code ||
+        : input.accounts.find((a) => a.currency_code && a.currency_code !== currency)?.currency_code ||
+          input.transactions.find((t) => t.currency_code && t.currency_code !== currency)?.currency_code ||
           null
 
     return {
