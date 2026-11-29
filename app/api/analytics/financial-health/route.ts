@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic"
 
+import { neutralizeNonFlows } from "@/lib/finance/overview"
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import {
@@ -193,7 +194,7 @@ export async function GET(request: Request) {
             console.error("[FinancialHealth] Batch Tx Query Error:", txError)
         }
 
-        const windowTxs = allWindowTxs || []
+        const windowTxs = neutralizeNonFlows((allWindowTxs || []) as any[])
 
         // 2. Build Multi-Month Trend in memory (Spanish labels, zero sequential round-trips)
         const trendBuckets: Record<
@@ -286,28 +287,8 @@ export async function GET(request: Request) {
                 continue
             }
 
-            if (type === "TRANSFER") continue
-
-            // Debt / Loan payments count toward 20% Financial Freedom
-            if (tx.loan_id || tx.metadata?.isLoanMovement) {
-                savingsVal += amt
-                const debtKey = "debt-repayment"
-                if (!categorySpending[debtKey]) {
-                    categorySpending[debtKey] = {
-                        id: debtKey,
-                        name: "Pago de Deuda",
-                        amount: 0,
-                        color: "#10B981",
-                        icon: "hand-coins",
-                        count: 0,
-                        percent: 0,
-                        rule: "SAVINGS",
-                    }
-                }
-                categorySpending[debtKey].amount += amt
-                categorySpending[debtKey].count += 1
-                continue
-            }
+            // "OTHER": préstamos, ajustes y programados quedan fuera
+            if (type === "TRANSFER" || type === "OTHER") continue
 
             const catId = tx.expense_category_id || "uncategorized"
             const cat = tx.expense_category_id ? idToCategory[tx.expense_category_id] : null
@@ -331,12 +312,6 @@ export async function GET(request: Request) {
             }
             categorySpending[catId].amount += amt
             categorySpending[catId].count += 1
-        }
-
-        // Include positive net retained savings in the 20% bucket when income exceeds expenses
-        const netRetained = Math.max(0, periodIncome - periodExpense)
-        if (netRetained > savingsVal) {
-            savingsVal = netRetained
         }
 
         const totalCategorizedExpense = Object.values(categorySpending).reduce(
@@ -422,7 +397,8 @@ export async function GET(request: Request) {
             accounts.length > 0 || periodIncome > 0 || periodExpense > 0 || totalLiquidity > 0
 
         let healthScore = 0
-        if (hasAnyFinancialData) {
+        // Sin ingresos y gastos no hay nota: evita puntajes inventados
+        if (periodIncome > 0 && periodExpense > 0) {
             const savingsScore =
                 periodIncome > 0
                     ? Math.max(0, Math.min(40, (savingsRate / 20) * 40))

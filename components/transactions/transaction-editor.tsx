@@ -50,6 +50,8 @@ export interface TransactionEditorProps {
     onSuccess?: () => void
     /** Empieza a grabar al abrir */
     autoStartVoice?: boolean
+    /** Abre ya como programado, suscripción o repetitivo */
+    initialMode?: string
 }
 
 const TRANSACTION_MODES = [
@@ -66,6 +68,7 @@ export function TransactionEditor({
     initialToAccountId,
     onSuccess,
     autoStartVoice,
+    initialMode,
 }: TransactionEditorProps) {
     const router = useRouter()
     const { showAttachmentsButton, autoSuggestTitles } = useSettingsStore()
@@ -154,6 +157,13 @@ export function TransactionEditor({
     }, [autoSuggestTitles, topSmartCategory, hasManualCategory, currentDescription, activeTab, form])
 
     // Dictado o foto: rellena el formulario; el usuario revisa y guarda
+    React.useEffect(() => {
+        if (!initialMode) return
+        form.setValue("mode", initialMode)
+        if (initialMode !== "UPCOMING") form.setValue("recurrence", "MONTHLY")
+        form.setValue("initialPaymentState", "PENDING")
+    }, [initialMode, form])
+
     const applyCapture = (draft: CaptureDraft, source: string) => {
         handleTabChange(draft.type)
         form.setValue("amount", String(draft.amount))

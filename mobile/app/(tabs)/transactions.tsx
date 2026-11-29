@@ -386,7 +386,7 @@ export default function TransactionsScreen() {
         data={filteredTx}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={headerComponent}
-        contentContainerStyle={{ paddingBottom: 118, gap: 10 }}
+        contentContainerStyle={{ paddingBottom: 16, gap: 10 }}
         refreshControl={
           <RefreshControl
             refreshing={manualRefreshing}

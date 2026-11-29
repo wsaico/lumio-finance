@@ -226,6 +226,7 @@ export default function CleverTransactionsPage() {
             <div className="flex-1 min-w-0 space-y-4">
                 {/* CLEVER HERO BANNER FOR MOVIMIENTOS (Clever Screenshots 19, 20 & Mobile 7) */}
                 <CleverBrandBanner
+                    hideSearch
                     title="Movimientos"
                     backHref="/dashboard"
                     profileScope={profileScope}

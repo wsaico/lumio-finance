@@ -1,5 +1,8 @@
 /** Utilidades de navegador para dictado y fotos. */
 
+/** Foto elegida en la barra de captura, a la espera de la pantalla de registro. */
+export const PENDING_SCAN_KEY = "lumio:pending-scan"
+
 export function blobToBase64(blob: Blob): Promise<string> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader()

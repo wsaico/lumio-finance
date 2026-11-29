@@ -184,7 +184,7 @@ export default function ExploreScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scroll: { paddingBottom: 118 },
+  scroll: { paddingBottom: 16 },
   profileRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: { width: 50, height: 50, borderRadius: 25, borderWidth: 2, borderColor: 'rgba(255,255,255,0.4)' },
   avatarFallback: {

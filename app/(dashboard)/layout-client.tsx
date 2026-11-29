@@ -8,6 +8,7 @@ import { DemoModeBanner } from "@/components/layout/demo-mode-banner"
 import { PinLockOverlay } from "@/components/security/pin-lock-overlay"
 import { KeyboardShortcutsProvider } from "@/components/providers/keyboard-shortcuts-provider"
 import { PWAInstallBanner } from "@/components/pwa/pwa-provider"
+import { CaptureBar } from "@/components/capture/capture-bar"
 import { cn } from "@/lib/utils"
 
 export default function DashboardLayoutClient({
@@ -32,7 +33,7 @@ export default function DashboardLayoutClient({
                 <div className="flex flex-col min-h-screen relative w-full lg:pl-[108px]">
                     <main
                         className={cn(
-                            "flex-1 px-3 sm:px-5 pt-3 sm:pt-5 pb-28 lg:px-7 lg:pb-10 max-w-[1360px] w-full mx-auto space-y-4 overflow-x-clip"
+                            "flex-1 px-3 sm:px-5 pt-3 sm:pt-5 pb-44 lg:px-7 lg:pb-28 max-w-[1360px] w-full mx-auto space-y-4 overflow-x-clip"
                         )}
                     >
                         <DemoModeBanner />
@@ -41,7 +42,9 @@ export default function DashboardLayoutClient({
                     </main>
                 </div>
 
-                {/* Clever-Style 4-Tab Floating Pill + Detached Circular AI Button (Mobile) */}
+                <CaptureBar />
+
+                {/* Pestañas (móvil) */}
                 <div className="lg:hidden">
                     <MobileNav />
                 </div>

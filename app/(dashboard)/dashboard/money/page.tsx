@@ -31,7 +31,16 @@ import { cn } from "@/lib/utils"
 
 export default function CleverMoneyPage() {
     const { formatMoney } = useFormat()
-    const { transactions, isLoading } = useTransactions({})
+    const { transactions: allTransactions, isLoading } = useTransactions({ limit: 1000 })
+    // Solo ingresos y gastos reales
+    const transactions = useMemo(
+        () =>
+            allTransactions.filter(
+                (t: any) =>
+                    !t.loanId && !String(t.metadata?.mode || "").startsWith("LOAN_") && !t.metadata?.isBalanceAdjustment
+            ),
+        [allTransactions]
+    )
     const { accounts } = useAccounts()
 
     const [profileScope, setProfileScope] = useState<ProfileScopeFilter>("ALL")
@@ -109,9 +118,9 @@ export default function CleverMoneyPage() {
             }
 
             const cat = t.category || {}
-            const catName = cat.name || "Apoyo a terceros"
-            const catColor = cat.color || "#F43F5E"
-            const catIcon = cat.icon || "heart-handshake"
+            const catName = cat.name || "Sin categoría"
+            const catColor = cat.color || "#94A3B8"
+            const catIcon = cat.icon || "tag"
 
             const prevCat = catMap.get(catName) || {
                 name: catName,
@@ -374,22 +383,11 @@ export default function CleverMoneyPage() {
                             </p>
                         </div>
 
-                        <div className="rounded-2xl bg-muted/40 p-3 space-y-2">
-                            <div className="flex items-center justify-between text-xs">
-                                <span className="text-muted-foreground">
-                                    Pagado <strong className="text-foreground">S/ 0.00</strong> de S/{" "}
-                                    {scheduledItems
-                                        .reduce((s, i) => s + Number(i.amount || 0), 0)
-                                        .toFixed(2)}
-                                </span>
-                                <span className="text-rose-600 font-bold">
-                                    Queda S/{" "}
-                                    {scheduledItems
-                                        .reduce((s, i) => s + Number(i.amount || 0), 0)
-                                        .toFixed(2)}
-                                </span>
-                            </div>
-                            <div className="h-1.5 w-full rounded-full bg-muted" />
+                        <div className="rounded-2xl bg-muted/40 p-3 flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">Programado</span>
+                            <span className="font-bold text-foreground">
+                                S/ {scheduledItems.reduce((s, i) => s + Number(i.amount || 0), 0).toFixed(2)}
+                            </span>
                         </div>
 
                         <div className="space-y-2">

@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Camera, Loader2, MessageCircle, Mic, Square } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
-import { imageToDataUrl } from "@/lib/capture/media"
+import { imageToDataUrl, PENDING_SCAN_KEY } from "@/lib/capture/media"
 import { useVoiceRecorder, type RecordedAudio } from "@/hooks/useVoiceRecorder"
 
 export interface CaptureDraft {
@@ -68,9 +68,9 @@ export function SmartCapture({
             onDraft(data.draft, data.transcript ? `Escuché: “${data.transcript}”` : "Dictado")
         })
 
-    const handleFile = (file: File) =>
+    const handleImage = (image: () => Promise<string>) =>
         run("scan", async () => {
-            const scanned = await send("/api/ai/scan-receipt", { image: await imageToDataUrl(file) })
+            const scanned = await send("/api/ai/scan-receipt", { image: await image() })
             if (!scanned.amount) throw new Error("No encontré el monto en la imagen")
             if (scanned.possibleDuplicate) {
                 toast.warning("Posible duplicado", { description: scanned.possibleDuplicate.reason })
@@ -98,6 +98,15 @@ export function SmartCapture({
             toggle()
         }
     }, [autoStartVoice, toggle])
+
+    useEffect(() => {
+        const stored = sessionStorage.getItem(PENDING_SCAN_KEY)
+        if (!stored) return
+        sessionStorage.removeItem(PENDING_SCAN_KEY)
+        handleImage(async () => stored)
+        // Solo al abrir la pantalla
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
 
     const secondary =
         "flex items-center justify-center gap-2 h-12 rounded-full border border-border/70 bg-card hover:border-primary/40 hover:bg-primary/5 text-sm font-extrabold text-foreground transition-colors cursor-pointer disabled:opacity-50"
@@ -158,7 +167,7 @@ export function SmartCapture({
                 onChange={(event) => {
                     const file = event.target.files?.[0]
                     event.target.value = ""
-                    if (file) handleFile(file)
+                    if (file) handleImage(() => imageToDataUrl(file))
                 }}
             />
         </section>

@@ -5,6 +5,7 @@ import { DEFAULT_CURRENCY } from '@/lib/currencies'
 import { createClient } from '@/lib/supabase/server';
 import { DashboardData, MonthlyMetric, BudgetAlert } from '@/types/analytics';
 import { getExchangeRatesMap, convertAmount } from '@/lib/currency';
+import { neutralizeNonFlows } from '@/lib/finance/overview';
 
 export async function getDashboardData(): Promise<DashboardData> {
     try {
@@ -52,7 +53,7 @@ export async function getDashboardData(): Promise<DashboardData> {
         const now = new Date();
         const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1).toISOString();
 
-        const { data: transactions } = await supabase
+        const { data: rawTransactions } = await supabase
             .from('transactions')
             .select(`
                 amount, 
@@ -63,12 +64,17 @@ export async function getDashboardData(): Promise<DashboardData> {
                 expense_category_id, 
                 income_category_id,
                 subcategory_id,
+                loan_id,
+                savings_goal_id,
+                metadata,
                 expense_category:expense_categories(name, color),
                 subcategory:subcategories(name, expense_category:expense_categories(name, color))
             `)
             .eq('user_id', userId)
             .gte('transaction_date', sixMonthsAgo)
             .order('transaction_date', { ascending: true });
+        // Préstamos, ajustes y programados no son ingreso ni gasto
+        const transactions = neutralizeNonFlows((rawTransactions || []) as any[]);
 
         // 3. Process Metrics (Current Month)
         const currentMonthIdx = now.getMonth();

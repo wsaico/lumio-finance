@@ -1,242 +1,84 @@
 import React from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useRouter, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
-import {
-  ArrowRightLeft,
-  Compass,
-  Home,
-  Plus,
-  Wallet,
-} from 'lucide-react-native';
-import { useAppTheme } from '@/theme/ThemeProvider';
-import { useSettingsStore } from '@/stores/settings-store';
+import { ArrowRightLeft, Home, Target, Wallet } from 'lucide-react-native';
+import { CaptureBar } from '@/components/capture/CaptureBar';
 import { triggerHaptic } from '@/lib/haptics';
+import { useSettingsStore } from '@/stores/settings-store';
+import { useAppTheme } from '@/theme/ThemeProvider';
 
-const LEFT_TABS = [
-  { key: 'index', label: 'Inicio', href: '/(tabs)', match: '/', Icon: Home },
-  { key: 'explore', label: 'Dinero', href: '/(tabs)/explore', match: '/explore', Icon: Compass },
+const TABS = [
+  { label: 'Inicio', href: '/(tabs)', match: '/', Icon: Home },
+  { label: 'Movimientos', href: '/(tabs)/transactions', match: '/transactions', Icon: ArrowRightLeft },
+  { label: 'Cuentas', href: '/(tabs)/accounts', match: '/accounts', Icon: Wallet },
+  { label: 'Plan', href: '/(tabs)/explore', match: '/explore', Icon: Target },
 ] as const;
 
-const RIGHT_TABS = [
-  { key: 'accounts', label: 'Tarjetas', href: '/(tabs)/accounts', match: '/accounts', Icon: Wallet },
-  { key: 'transactions', label: 'Movimientos', href: '/(tabs)/transactions', match: '/transactions', Icon: ArrowRightLeft },
-] as const;
-
+/**
+ * Barra de captura y pestañas. Ocupan su propio espacio (no flotan sobre el
+ * contenido), así ninguna pantalla queda tapada.
+ */
 export function FloatingTabBar() {
   const theme = useAppTheme();
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const leftHandedMode = useSettingsStore((s) => s.leftHandedMode);
-
-  const isRouteActive = (match: string) => {
-    if (match === '/') {
-      return pathname === '/' || pathname === '/(tabs)' || pathname === '/index';
-    }
-    return pathname?.startsWith(match);
-  };
-
-  const orderedLeft = leftHandedMode ? [...RIGHT_TABS].reverse() : LEFT_TABS;
-  const orderedRight = leftHandedMode ? [...LEFT_TABS].reverse() : RIGHT_TABS;
-
-  const renderTab = (tab: (typeof LEFT_TABS)[number] | (typeof RIGHT_TABS)[number]) => {
-    const active = isRouteActive(tab.match);
-    const Icon = tab.Icon;
-    return (
-      <Pressable
-        key={tab.key}
-        onPress={() => {
-          triggerHaptic('selection');
-          router.push(tab.href as any);
-        }}
-        style={styles.tabBtn}
-      >
-        <View
-          style={[
-            styles.iconPill,
-            active && { backgroundColor: theme.brandSoft },
-          ]}
-        >
-          <Icon
-            size={20}
-            color={active ? theme.brand : theme.textMuted}
-            strokeWidth={active ? 2.5 : 1.9}
-          />
-        </View>
-        <Text
-          numberOfLines={1}
-          style={{
-            color: active ? theme.brand : theme.textMuted,
-            fontFamily: theme.font(active ? '800' : '600'),
-            fontSize: 10.5,
-          }}
-        >
-          {tab.label}
-        </Text>
-      </Pressable>
-    );
-  };
+  const leftHanded = useSettingsStore((s) => s.leftHandedMode);
+  const tabs = leftHanded ? [...TABS].reverse() : TABS;
 
   return (
-    <>
+    <View style={{ backgroundColor: theme.bg, gap: 8, paddingTop: 6 }}>
+      <CaptureBar />
       <View
-        pointerEvents="box-none"
-        style={[
-          styles.wrapper,
-          { paddingBottom: Math.max(insets.bottom, 10) },
-        ]}
+        style={{
+          flexDirection: 'row',
+          backgroundColor: theme.card,
+          borderTopWidth: 1,
+          borderTopColor: theme.border,
+          paddingTop: 8,
+          paddingBottom: Math.max(insets.bottom, 10),
+        }}
       >
-        <View
-          style={[
-            styles.bar,
-            {
-              borderColor: theme.border,
-              backgroundColor:
-                Platform.OS === 'web'
-                  ? theme.isDark
-                    ? 'rgba(22, 25, 38, 0.94)'
-                    : 'rgba(255, 255, 255, 0.94)'
-                  : 'transparent',
-            },
-          ]}
-        >
-          {Platform.OS !== 'web' && (
-            <BlurView
-              intensity={90}
-              tint={theme.isDark ? 'dark' : 'light'}
-              style={StyleSheet.absoluteFill}
-            />
-          )}
-          <View
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                backgroundColor: theme.isDark
-                  ? 'rgba(20, 23, 36, 0.78)'
-                  : 'rgba(255, 255, 255, 0.85)',
-              },
-            ]}
-          />
-
-          <View style={styles.tabsRow}>
-            {orderedLeft.map(renderTab)}
-            <View style={styles.fabSpacer} />
-            {orderedRight.map(renderTab)}
-          </View>
-        </View>
-
-        {/* Central Elevated Quick-Add FAB */}
-        <View
-          pointerEvents="box-none"
-          style={[
-            styles.fabAnchor,
-            { bottom: Math.max(insets.bottom, 10) + 18 },
-          ]}
-        >
-          <Pressable
-            onPress={() => {
-              triggerHaptic('medium');
-              router.push('/transactions/new' as any);
-            }}
-            onLongPress={() => {
-              triggerHaptic('heavy');
-              router.push('/transactions/new?capture=voice' as any);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Registrar movimiento. Mantén pulsado para dictar"
-            style={({ pressed }) => [
-              styles.fabOuter,
-              {
-                borderColor: theme.bg,
-                transform: [{ scale: pressed ? 0.93 : 1 }],
-              },
-            ]}
-          >
-            <LinearGradient
-              colors={[theme.brandLight, theme.brandDark]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.fabGradient}
+        {tabs.map(({ label, href, match, Icon }) => {
+          const active = match === '/' ? pathname === '/' : Boolean(pathname?.startsWith(match));
+          return (
+            <Pressable
+              key={label}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              onPress={() => {
+                triggerHaptic('selection');
+                router.push(href as any);
+              }}
+              style={{ flex: 1, alignItems: 'center', gap: 2 }}
             >
-              <Plus size={28} color="#FFFFFF" strokeWidth={2.8} />
-            </LinearGradient>
-          </Pressable>
-        </View>
+              <View
+                style={{
+                  width: 56,
+                  height: 30,
+                  borderRadius: 999,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: active ? theme.brandSoft : 'transparent',
+                }}
+              >
+                <Icon size={21} color={active ? theme.brand : theme.textMuted} strokeWidth={active ? 2.5 : 1.9} />
+              </View>
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: active ? theme.text : theme.textMuted,
+                  fontFamily: theme.font(active ? '800' : '600'),
+                  fontSize: 11,
+                }}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
-
-    </>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrapper: {
-    position: 'absolute',
-    left: 14,
-    right: 14,
-    bottom: 0,
-    zIndex: 50,
-    alignItems: 'center',
-  },
-  bar: {
-    width: '100%',
-    maxWidth: 460,
-    height: 66,
-    borderRadius: 28,
-    borderWidth: 1,
-    overflow: 'hidden',
-    shadowColor: '#1E1B4B',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.14,
-    shadowRadius: 22,
-    elevation: 14,
-  },
-  tabsRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 6,
-  },
-  tabBtn: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-    paddingVertical: 4,
-  },
-  iconPill: {
-    width: 44,
-    height: 30,
-    borderRadius: 99,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fabSpacer: {
-    width: 70,
-  },
-  fabAnchor: {
-    position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 60,
-  },
-  fabOuter: {
-    width: 62,
-    height: 62,
-    borderRadius: 99,
-    borderWidth: 4,
-    overflow: 'hidden',
-    shadowColor: '#5B35D5',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
-    shadowRadius: 16,
-    elevation: 16,
-  },
-  fabGradient: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

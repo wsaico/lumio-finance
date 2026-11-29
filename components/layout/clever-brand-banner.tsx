@@ -88,6 +88,8 @@ export function getDefaultPeriodRange(): PeriodRangeState {
 }
 
 interface CleverBrandBannerProps {
+    /** La pantalla ya tiene su propio buscador */
+    hideSearch?: boolean
     title: string
     subtitle?: string
     backHref?: string
@@ -119,6 +121,7 @@ function splitDecimals(amount: number) {
 }
 
 export function CleverBrandBanner({
+    hideSearch,
     title,
     subtitle,
     backHref,
@@ -483,7 +486,7 @@ export function CleverBrandBanner({
                     {rightExtra}
 
                     {/* Global Quick Search (⌘K) */}
-                    <CommandSearch>
+                    {!hideSearch && <CommandSearch>
                         <button
                             type="button"
                             className="h-9 w-9 rounded-full bg-white text-foreground hover:bg-white/90 flex items-center justify-center shadow-xs transition-colors cursor-pointer"
@@ -491,7 +494,7 @@ export function CleverBrandBanner({
                         >
                             <Search className="h-4 w-4" />
                         </button>
-                    </CommandSearch>
+                    </CommandSearch>}
 
                     {/* Hide / Show Balances Toggle */}
                     <button

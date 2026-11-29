@@ -86,7 +86,7 @@ export default function CleverRemindersPage() {
                             <HelpCircle className="h-4 w-4" />
                         </Link>
                         <Link
-                            href="/dashboard/transactions/new"
+                            href="/dashboard/transactions/new?mode=UPCOMING"
                             className="h-9 w-9 rounded-full bg-white text-foreground hover:bg-white/90 flex items-center justify-center shadow-xs"
                             title="Crear recordatorio"
                         >

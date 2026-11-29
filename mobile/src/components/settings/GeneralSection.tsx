@@ -488,13 +488,13 @@ export function GeneralSection() {
       <PremiumBottomSheet
         open={homeModalOpen}
         onClose={() => setHomeModalOpen(false)}
-        title="Widgets del Dashboard"
-        subtitle="Personaliza qué módulos ves primero al iniciar"
+        title="Bloques de Inicio"
+        subtitle="Elige qué bloques ves en Inicio"
       >
         <View style={{ gap: 4, paddingBottom: 12 }}>
           <SettingsRow
             Icon={Sparkles}
-            title="Indicadores clave (KPIs)"
+            title="Colchón financiero"
             right={
               <SettingsSwitch
                 value={store.homeWidgets.kpis}
@@ -504,7 +504,7 @@ export function GeneralSection() {
           />
           <SettingsRow
             Icon={Home}
-            title="Gráficos y tendencia"
+            title="Ingresos vs gastos"
             right={
               <SettingsSwitch
                 value={store.homeWidgets.charts}
@@ -514,7 +514,7 @@ export function GeneralSection() {
           />
           <SettingsRow
             Icon={PiggyBank}
-            title="Presupuestos destacados"
+            title="En qué se fue"
             right={
               <SettingsSwitch
                 value={store.homeWidgets.budgets}
@@ -524,7 +524,7 @@ export function GeneralSection() {
           />
           <SettingsRow
             Icon={Wallet}
-            title="Movimientos recientes"
+            title="Necesita tu atención"
             right={
               <SettingsSwitch
                 value={store.homeWidgets.recentTx}

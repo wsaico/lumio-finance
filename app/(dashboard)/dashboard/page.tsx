@@ -1,7 +1,7 @@
 "use client"
 
-import { ExecutiveDashboard } from "@/components/dashboard/executive-dashboard"
+import { HomeView } from "@/components/home/home-view"
 
 export default function DashboardPage() {
-    return <ExecutiveDashboard />
+    return <HomeView />
 }

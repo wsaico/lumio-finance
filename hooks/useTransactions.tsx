@@ -7,6 +7,8 @@ type Filters = {
     year?: number
     accountId?: string
     search?: string
+    /** Tamaño de página; por defecto 20 */
+    limit?: number
 }
 
 async function fetchTransactions(filters: Filters, pageParam = 1) {
@@ -17,7 +19,7 @@ async function fetchTransactions(filters: Filters, pageParam = 1) {
 
     // Pagination params
     params.append("page", pageParam.toString())
-    params.append("limit", "20")
+    params.append("limit", String(filters.limit || 20))
 
     const res = await fetch(`/api/transactions?${params.toString()}`)
     if (!res.ok) throw new Error("Failed to fetch transactions")

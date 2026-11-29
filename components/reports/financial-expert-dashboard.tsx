@@ -239,7 +239,8 @@ export function ExpertFinancialDashboard() {
                 "Riesgo de déficit o liquidez ajustada. Prioriza frenar fugas y proteger tu efectivo disponible.",
         }
     }
-    const healthMeta = getHealthMeta(healthScore, hasActivity)
+    // Una nota 0 significa que faltan datos, no que vas mal
+    const healthMeta = getHealthMeta(healthScore, hasActivity && healthScore > 0)
     const HealthIcon = healthMeta.icon
 
     // 50/30/20 Rules
