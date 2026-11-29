@@ -104,7 +104,6 @@ export function LandingPage({ settings, plans, isAuthenticated }: LandingPagePro
 
     const brandColor = resolveBrand(settings.primary_color)
     const appName = settings.app_name || "Kolqi"
-    const shortName = appName.split(" ")[0] || "Kolqi"
 
     const activePreview = PREVIEW_TABS.find((t) => t.id === activeTabId) || PREVIEW_TABS[0]
     const appHostUrl = process.env.NEXT_PUBLIC_APP_URL || ""
@@ -124,18 +123,10 @@ export function LandingPage({ settings, plans, isAuthenticated }: LandingPagePro
             {/* NAVBAR */}
             <header className="sticky top-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-xl">
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-                    <Link href="/" className="flex items-center gap-2.5 shrink-0">
-                        <img
-                            src={settings.logo_light_url || "/icons/icon-light.png"}
-                            alt={appName}
-                            className="h-9 w-9 rounded-xl object-cover shadow-sm dark:hidden"
-                        />
-                        <img
-                            src={settings.logo_dark_url || "/icons/icon-dark.png"}
-                            alt={appName}
-                            className="h-9 w-9 rounded-xl object-cover shadow-sm hidden dark:block"
-                        />
-                        <span className="font-black text-lg tracking-tight">{shortName}</span>
+                    {/* Logotipo completo: en modo oscuro, letras y tapas blancas */}
+                    <Link href="/" aria-label={appName} className="flex items-center shrink-0">
+                        <img src="/brand/kolqi-logo.svg" alt={appName} className="h-9 w-auto dark:hidden" />
+                        <img src="/brand/kolqi-logo-white.svg" alt={appName} className="h-9 w-auto hidden dark:block" />
                     </Link>
 
                     <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-muted-foreground">

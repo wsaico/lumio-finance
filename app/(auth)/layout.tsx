@@ -14,7 +14,6 @@ export default async function AuthLayout({
 
     const brandColor = resolveBrand(settings.primary_color)
     const appName = settings.app_name || "Kolqi"
-    const shortBrand = appName.split(" ")[0] || "Kolqi"
 
     return (
         <div
@@ -25,20 +24,10 @@ export default async function AuthLayout({
             <div className="fixed -bottom-48 -right-48 w-[420px] h-[420px] rounded-full bg-primary/10 blur-[140px] pointer-events-none" />
 
             <header className="w-full max-w-5xl mx-auto flex items-center justify-between py-2 z-10">
-                <Link href="/" className="flex items-center gap-2.5 group">
-                    <img
-                        src={settings.logo_light_url || "/icons/icon-light.png"}
-                        alt={appName}
-                        className="h-9 w-9 rounded-2xl object-cover shadow-sm ring-1 ring-border/60 dark:hidden group-hover:scale-105 transition-transform"
-                    />
-                    <img
-                        src={settings.logo_dark_url || "/icons/icon-dark.png"}
-                        alt={appName}
-                        className="h-9 w-9 rounded-2xl object-cover shadow-sm ring-1 ring-white/15 hidden dark:block group-hover:scale-105 transition-transform"
-                    />
-                    <span className="font-black text-lg tracking-tight text-foreground">
-                        {shortBrand}
-                    </span>
+                {/* Logotipo completo: en modo oscuro, letras y tapas blancas */}
+                <Link href="/" aria-label={appName} className="flex items-center group">
+                    <img src="/brand/kolqi-logo.svg" alt={appName} className="h-9 w-auto dark:hidden group-hover:scale-105 transition-transform" />
+                    <img src="/brand/kolqi-logo-white.svg" alt={appName} className="h-9 w-auto hidden dark:block group-hover:scale-105 transition-transform" />
                 </Link>
 
                 <Link

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, LinearGradient as SvgGrad, Path, Rect, Stop } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowRight, Sparkles } from 'lucide-react-native';
+import { ArrowRight } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import { PremiumButton } from '@/components/ui/PremiumButton';
 import { triggerHaptic } from '@/lib/haptics';
@@ -142,12 +142,13 @@ export default function WelcomeScreen() {
         >
           {/* Top Bar: Brand + Skip */}
           <View style={styles.topRow}>
-            <View style={styles.brandBadge}>
-              <Sparkles size={14} color="#FF5000" />
-              <Text style={[styles.brandText, { fontFamily: theme.font('800') }]}>
-                KOLQI
-              </Text>
-            </View>
+            {/* Logotipo con letras blancas sobre el degradado de marca */}
+            <Image
+              source={require('../../assets/brand/kolqi-logo-white.png')}
+              accessibilityLabel="Kolqi"
+              style={styles.brandLogo}
+              resizeMode="contain"
+            />
 
             {!isLast && (
               <Pressable
@@ -261,18 +262,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  brandBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 99,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-  },
-  brandText: { color: '#FFFFFF', fontSize: 12, letterSpacing: 1.2 },
+  // Misma proporción que el logotipo (2800 × 1309)
+  brandLogo: { width: 96, height: 45 },
   skipBtn: {
     paddingHorizontal: 14,
     paddingVertical: 8,
