@@ -309,6 +309,9 @@ export function EmailImportReviewModal({
                                 </Button>
                             )}
                         </div>
+                        <a href="/dashboard/pending#reenvio" className="inline-block text-xs font-bold text-primary hover:underline">
+                            ¿Prefieres no dar permisos? Reenvía tus avisos a Kolqi
+                        </a>
                     </div>
                 ) : (
                     <>

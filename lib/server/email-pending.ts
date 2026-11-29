@@ -84,7 +84,7 @@ export async function setPendingStatus(
 export function emailIngestInput(
     userId: string,
     tx: ExtractedBankEmailTx,
-    mode: "EMAIL_AUTO" | "HANDS_FREE_CRON"
+    mode: "EMAIL_AUTO" | "HANDS_FREE_CRON" | "EMAIL_FORWARD"
 ): IngestInput {
     return {
         userId,

@@ -3,6 +3,7 @@ import { Check, Mail, X } from 'lucide-react-native';
 import { Card, PillButton, ScreenHeader } from '@/components/ui/kit';
 import { useEmailPending, type PendingEmail } from '@/hooks/useEmailPending';
 import { useAppTheme } from '@/theme/ThemeProvider';
+import { ForwardingCard } from '@/components/email/ForwardingCard';
 
 const KIND = { EXPENSE: 'Gasto', INCOME: 'Ingreso', CARD_PAYMENT: 'Pago de tarjeta' };
 
@@ -54,6 +55,8 @@ export default function PendingScreen() {
             ) : null}
           </Card>
         ) : null}
+
+        <ForwardingCard />
 
         {isLoading ? <ActivityIndicator color={theme.brand} /> : null}
         {isError ? <Text style={muted}>No se pudieron cargar los pendientes. Desliza para reintentar.</Text> : null}

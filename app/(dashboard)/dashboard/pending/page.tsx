@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import type { ExtractedBankEmailTx } from "@/lib/server/bank-email-parser"
+import { ForwardingSetup } from "@/components/email/forwarding-setup"
 
 export default function PendingTransactionsPage() {
     const queryClient = useQueryClient()
@@ -421,6 +422,9 @@ export default function PendingTransactionsPage() {
                     </div>
                 </div>
             </div>
+
+            {/* Reenvío automático: la forma sin permisos de lectura de llevar los avisos a Kolqi */}
+            <ForwardingSetup className="scroll-mt-24" id="reenvio" />
         </div>
     )
 }
