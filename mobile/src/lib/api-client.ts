@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { supabase } from './supabase';
+import { showAppToast } from '@/stores/toast-store';
 
 function resolveApiBaseUrl(): string {
   if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.hostname) {
@@ -74,10 +75,13 @@ export async function apiFetchRaw(
     : await buildHeaders(customHeaders as Record<string, string>, isMultipart);
 
   let response = await fetch(url, { ...rest, headers });
+  const sentToken = Boolean(headers.Authorization);
+  let retried = false;
 
   if (response.status === 401 && !skipAuth) {
     const newToken = await refreshAccessToken();
     if (newToken && newToken !== headers.Authorization?.slice(7)) {
+      retried = true;
       response = await fetch(url, {
         ...rest,
         headers: {
@@ -86,6 +90,15 @@ export async function apiFetchRaw(
         },
       });
     }
+  }
+
+  // Diagnóstico temporal: muestra quién responde "no autorizado" y si la app mandó el token
+  if (response.status === 401 && !skipAuth) {
+    const body = await response.clone().text().catch(() => '');
+    showAppToast.error({
+      title: `401 en ${path.split('?')[0]}`,
+      description: `${API_BASE_URL} · token: ${sentToken ? 'sí' : 'NO'} · reintento: ${retried ? 'sí' : 'no'} · ${body.slice(0, 120)}`,
+    });
   }
 
   return response;
