@@ -260,9 +260,14 @@ export function TransactionComposer({
     setManualCategory(false);
     setCategoryId('');
     setSubcategoryId('');
-    if (draft.date) {
-      const next = new Date(`${draft.date}T${time ? `${time}:00` : '12:00:00'}`);
-      if (!Number.isNaN(next.getTime()) && next.toDateString() !== new Date().toDateString()) setDate(next);
+    if (draft.date || time) {
+      const now = new Date();
+      const day =
+        draft.date ||
+        `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const next = new Date(`${day}T${time ? `${time}:00` : '12:00:00'}`);
+      // Hoy sin hora se queda en "ahora"
+      if (!Number.isNaN(next.getTime()) && (time || next.toDateString() !== new Date().toDateString())) setDate(next);
     }
     if (account && account.currencyCode !== draft.currency) {
       const match = accounts.find((a) => a.currencyCode === draft.currency);
@@ -274,7 +279,8 @@ export function TransactionComposer({
   };
 
   const handleDictated = (draft: DictatedDraft, transcript: string) => {
-    applyDraft(draft, transcript ? `Escuché: “${transcript}”` : 'Dictado');
+    applyDraft(draft, transcript ? `Escuché: “${transcript}”` : 'Dictado', draft.time);
+    if (draft.accountId && accounts.some((a) => a.id === draft.accountId)) setAccountId(draft.accountId);
     const found = categories.find(
       (c: any) => c.name?.toLowerCase() === draft.categoryName?.toLowerCase() && (!c.type || c.type === draft.type)
     );

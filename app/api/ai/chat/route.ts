@@ -18,7 +18,7 @@ import {
 } from "@/lib/server/bank-email-parser"
 import { executeAction, findPaymentAccount } from "@/lib/server/chat-actions"
 import { loadActiveRules } from "@/lib/server/memory-rules"
-import { loadAssistantContext } from "@/lib/server/assistant-context"
+import { dictatedInstant, loadAssistantContext, resolveDictatedAccount } from "@/lib/server/assistant-context"
 import { isRateLimited, parseAudio } from "@/lib/server/ai-guard"
 import { ingestTransaction } from "@/lib/services/ingest-service"
 import { getDayDateRangeInTimezone } from "@/lib/timezone"
@@ -34,6 +34,7 @@ const confirmSchema = z.discriminatedUnion("kind", [
         kind: z.literal("transaction"),
         draft: expenseSchema.extend({
             id: z.string().uuid(),
+            accountId: z.string().uuid().nullable().optional(),
             profileScope: z.enum(["PERSONAL", "BUSINESS"]).default("PERSONAL"),
             documentKind: z.string().max(20).optional(),
             documentNumber: z.string().max(80).optional(),
@@ -58,16 +59,12 @@ const confirmSchema = z.discriminatedUnion("kind", [
 
 type Supabase = Awaited<ReturnType<typeof createClient>>
 
-function transactionDate(day: string | null, today: string) {
-    // Mediodía en América: el día no cambia al convertir de zona
-    return !day || day === today ? new Date().toISOString() : `${day}T17:00:00.000Z`
-}
-
 async function confirmTransaction(
     supabase: Supabase,
     userId: string,
     draft: ExpenseDraftData & {
         id: string
+        accountId?: string | null
         profileScope: "PERSONAL" | "BUSINESS"
         documentKind?: string
         documentNumber?: string
@@ -88,7 +85,8 @@ async function confirmTransaction(
         type: draft.type,
         amount: draft.amount,
         currency: draft.currency,
-        date: transactionDate(draft.date, context.today),
+        date: dictatedInstant(draft.date, draft.time, context.today, context.timezone),
+        accountId: draft.accountId,
         description: draft.description,
         notes: "Registrado con Kolqi AI",
         category: { name: draft.categoryName },
@@ -218,6 +216,7 @@ export async function POST(req: Request) {
             audio: audio || undefined,
             today: context.today,
             categories: context.categories,
+            accounts: context.accounts.map((a) => a.name),
             currency: context.currency,
             history: historySchema.parse(body?.history ?? []),
         })
@@ -226,6 +225,7 @@ export async function POST(req: Request) {
 
         if (result.intent === "register" && result.expense) {
             const expense = result.expense
+            const account = resolveDictatedAccount(context.accounts, expense.accountName)
             const preset = inferCategoryFromText(expense.description, said)
             const withRules = applyMemoryRulesToExtractedTx(
                 {
@@ -257,6 +257,10 @@ export async function POST(req: Request) {
                     ...expense,
                     id: crypto.randomUUID(),
                     date: expense.date || context.today,
+                    time: expense.time || null,
+                    // Lo que dijo y la cuenta suya que le corresponde (si se reconoce)
+                    accountName: account?.accountName || expense.accountName || null,
+                    accountId: account?.accountId || null,
                     categoryName: withRules.suggestedCategoryName,
                     profileScope: withRules.profileScope,
                 },

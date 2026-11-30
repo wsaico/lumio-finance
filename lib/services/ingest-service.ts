@@ -18,6 +18,8 @@ export interface IngestInput {
     metadata?: Record<string, unknown>
     profileScope?: "PERSONAL" | "BUSINESS"
     accountHint?: { cardLastFour?: string | null; bankId?: string | null }
+    /** Cuenta elegida por el usuario (dictado o chat). Manda sobre la deducción. */
+    accountId?: string | null
     /** Usar cualquier cuenta (no tarjeta) de la misma moneda si no hay coincidencia. */
     allowAccountFallback?: boolean
     /** Si no hay cuenta, crear esta. */
@@ -109,7 +111,9 @@ export async function ingestTransaction(
         account = pair.source
         transferToAccountId = pair.card.id
     } else {
-        account = pickAccount(accounts || [], hint, { allowFallback: input.allowAccountFallback })
+        account =
+            (input.accountId ? (accounts || []).find((a) => a.id === input.accountId) : null) ||
+            pickAccount(accounts || [], hint, { allowFallback: input.allowAccountFallback })
         if (!account && input.createAccount) {
             const { data: created, error } = await supabase
                 .from("accounts")

@@ -17,6 +17,8 @@ export interface DictatedDraft {
   description: string;
   categoryName: string;
   date: string | null;
+  time?: string | null;
+  accountId?: string | null;
 }
 
 /** Formas de registrar en orden de prioridad: dictar, chat y escanear. */

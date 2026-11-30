@@ -67,6 +67,32 @@ export function findByName<T extends { name?: string | null }>(items: T[], name:
     )
 }
 
+const plain = (v: unknown) =>
+    lower(v)
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .replace(/[^a-z0-9 ]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+
+/**
+ * La cuenta que el usuario nombró al dictar ("desde Yape", "con mi BCP", "en efectivo").
+ * Primero el nombre exacto, luego el que lo contiene, luego el banco. Si hay dudas, null.
+ */
+export function matchAccountByName<T extends AccountLike>(accounts: T[], said?: string | null): T | null {
+    const target = plain(said)
+    if (target.length < 2) return null
+    const byName = (fn: (name: string) => boolean) => accounts.filter((a) => fn(plain(a.name)))
+    const single = (list: T[]) => (list.length === 1 ? list[0] : null)
+    const cash = /^(efectivo|cash|billetera)$/.test(target)
+    return (
+        single(byName((n) => n === target)) ||
+        single(byName((n) => n.includes(target) || (n.length >= 3 && target.includes(n)))) ||
+        single(accounts.filter((a) => plain(a.bank_name).includes(target))) ||
+        (cash ? single(accounts.filter((a) => a.account_type === "CASH")) : null)
+    )
+}
+
 export function buildSourceKey(source: string, externalId?: string | null): string | null {
     const id = String(externalId ?? "").trim()
     return id ? `${source.toLowerCase()}:${id}` : null

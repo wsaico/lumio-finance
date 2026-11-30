@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic"
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { interpret } from "@/lib/ai/assistant"
-import { loadAssistantContext } from "@/lib/server/assistant-context"
+import { loadAssistantContext, resolveDictatedAccount } from "@/lib/server/assistant-context"
 import { isRateLimited, parseAudio } from "@/lib/server/ai-guard"
 
 /** Dictado o texto -> borrador de movimiento. No guarda nada. */
@@ -34,11 +34,15 @@ export async function POST(req: Request) {
             audio: audio || undefined,
             today: context.today,
             categories: context.categories,
+            accounts: context.accounts.map((a) => a.name),
+            currency: context.currency,
         })
+        const expense = result.intent === "register" ? result.expense : null
+        const account = expense ? resolveDictatedAccount(context.accounts, expense.accountName) : null
 
         return NextResponse.json({
             transcript: result.transcript,
-            draft: result.intent === "register" ? result.expense : null,
+            draft: expense ? { ...expense, accountId: account?.accountId || null } : null,
             message: result.intent === "register" ? null : result.reply,
         })
     } catch (error: any) {

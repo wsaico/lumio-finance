@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Keyboard, MessageCircle, Mic, ScanLine } from 'lucide-react-native';
@@ -5,12 +6,14 @@ import { alphaHex } from '@/lib/color-math';
 import { triggerHaptic } from '@/lib/haptics';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useAppTheme } from '@/theme/ThemeProvider';
+import { VoiceQuickSheet } from './VoiceQuickSheet';
 
 /** Barra de captura: dictar, escribir, escanear y chat. Siempre en el mismo sitio. */
 export function CaptureBar() {
   const theme = useAppTheme();
   const router = useRouter();
   const scanEnabled = useSettingsStore((s) => s.enableAIReceiptScanning);
+  const [dictating, setDictating] = useState(false);
 
   const go = (href: string) => {
     triggerHaptic('medium');
@@ -46,7 +49,10 @@ export function CaptureBar() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Dictar un gasto"
-        onPress={() => go('/transactions/new?capture=voice')}
+        onPress={() => {
+          triggerHaptic('medium');
+          setDictating(true);
+        }}
         style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.7 : 1 })}
       >
         <View
@@ -80,6 +86,7 @@ export function CaptureBar() {
           </Text>
         </Pressable>
       ))}
+      <VoiceQuickSheet open={dictating} onClose={() => setDictating(false)} />
     </View>
   );
 }
