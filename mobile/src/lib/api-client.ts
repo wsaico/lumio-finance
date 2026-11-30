@@ -1,6 +1,5 @@
 import { Platform } from 'react-native';
 import { supabase } from './supabase';
-import { showAppToast } from '@/stores/toast-store';
 
 function resolveApiBaseUrl(): string {
   if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.hostname) {
@@ -75,13 +74,10 @@ export async function apiFetchRaw(
     : await buildHeaders(customHeaders as Record<string, string>, isMultipart);
 
   let response = await fetch(url, { ...rest, headers });
-  const sentToken = Boolean(headers.Authorization);
-  let retried = false;
 
   if (response.status === 401 && !skipAuth) {
     const newToken = await refreshAccessToken();
     if (newToken && newToken !== headers.Authorization?.slice(7)) {
-      retried = true;
       response = await fetch(url, {
         ...rest,
         headers: {
@@ -90,19 +86,6 @@ export async function apiFetchRaw(
         },
       });
     }
-  }
-
-  // Diagnóstico temporal: muestra quién responde "no autorizado" y si la app mandó el token
-  if (response.status === 401 && !skipAuth) {
-    const body = await response.clone().text().catch(() => '');
-    const echo = await fetch(`${API_BASE_URL}/api/debug/auth-echo`, { headers })
-      .then((r) => r.json())
-      .then((j) => `llega auth: ${j.hasAuthorization ? 'sí' : 'NO'} (${j.authLength}) · commit ${j.commit}`)
-      .catch((e) => `eco falló: ${String(e).slice(0, 40)}`);
-    showAppToast.error({
-      title: `401 en ${path.split('?')[0]}`,
-      description: `token: ${sentToken ? 'sí' : 'NO'} · ${echo} · ${body.slice(0, 60)}`,
-    });
   }
 
   return response;
