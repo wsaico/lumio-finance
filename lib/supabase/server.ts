@@ -31,7 +31,11 @@ export async function createClient(): Promise<SupabaseClient<any, "public", any>
 
     // Dual-auth bridge: support Bearer JWT from mobile app alongside SSR cookies
     const headerStore = await headers();
-    const authHeader = headerStore.get('authorization') || headerStore.get('Authorization');
+    // Algunos teléfonos llegan sin "Authorization" (se pierde en el camino); la app lo manda también
+    // en x-kolqi-authorization, que nadie toca.
+    const authHeader =
+        headerStore.get('authorization') ||
+        headerStore.get('x-kolqi-authorization');
     if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
         const token = authHeader.slice(7).trim();
         if (token) {

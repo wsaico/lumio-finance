@@ -44,7 +44,7 @@ export async function downloadAuthenticatedFile(
     const token = data.session?.access_token;
     const dest = `${FileSystem.cacheDirectory || FileSystem.documentDirectory || ''}${filename}`;
     const res = await FileSystem.downloadAsync(fullUrl, dest, {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      headers: token ? { Authorization: `Bearer ${token}`, 'X-Kolqi-Authorization': `Bearer ${token}` } : undefined,
     });
 
     if (res.status >= 400) {

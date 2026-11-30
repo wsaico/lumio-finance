@@ -12,6 +12,7 @@ export async function GET() {
             hasAuthorization: Boolean(auth),
             authScheme: auth ? auth.split(" ")[0] : null,
             authLength: auth ? auth.length : 0,
+            kolqiAuthLength: h.get("x-kolqi-authorization")?.length ?? 0,
             headerNames: [...h.keys()].sort(),
             host: h.get("host"),
             userAgent: h.get("user-agent"),
