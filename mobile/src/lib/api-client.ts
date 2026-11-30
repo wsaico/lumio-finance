@@ -95,9 +95,13 @@ export async function apiFetchRaw(
   // Diagnóstico temporal: muestra quién responde "no autorizado" y si la app mandó el token
   if (response.status === 401 && !skipAuth) {
     const body = await response.clone().text().catch(() => '');
+    const echo = await fetch(`${API_BASE_URL}/api/debug/auth-echo`, { headers })
+      .then((r) => r.json())
+      .then((j) => `llega auth: ${j.hasAuthorization ? 'sí' : 'NO'} (${j.authLength}) · commit ${j.commit}`)
+      .catch((e) => `eco falló: ${String(e).slice(0, 40)}`);
     showAppToast.error({
       title: `401 en ${path.split('?')[0]}`,
-      description: `${API_BASE_URL} · token: ${sentToken ? 'sí' : 'NO'} · reintento: ${retried ? 'sí' : 'no'} · ${body.slice(0, 120)}`,
+      description: `token: ${sentToken ? 'sí' : 'NO'} · ${echo} · ${body.slice(0, 60)}`,
     });
   }
 
