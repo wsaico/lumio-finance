@@ -59,8 +59,6 @@ async function buildHeaders(extra?: Record<string, string>, isMultipart = false)
   };
   if (token) {
     headers.Authorization = `Bearer ${token}`;
-    // Copia en un encabezado propio: en algunos casos "Authorization" no llega al servidor
-    headers['X-Kolqi-Authorization'] = `Bearer ${token}`;
   }
   return headers;
 }
@@ -89,7 +87,6 @@ export async function apiFetchRaw(
         headers: {
           ...headers,
           Authorization: `Bearer ${newToken}`,
-          'X-Kolqi-Authorization': `Bearer ${newToken}`,
         },
       });
     }
@@ -100,7 +97,7 @@ export async function apiFetchRaw(
     const body = await response.clone().text().catch(() => '');
     const echo = await fetch(`${API_BASE_URL}/api/debug/auth-echo`, { headers })
       .then((r) => r.json())
-      .then((j) => `llega auth: ${j.authLength} · propio: ${j.kolqiAuthLength} · commit ${j.commit}`)
+      .then((j) => `llega auth: ${j.hasAuthorization ? 'sí' : 'NO'} (${j.authLength}) · commit ${j.commit}`)
       .catch((e) => `eco falló: ${String(e).slice(0, 40)}`);
     showAppToast.error({
       title: `401 en ${path.split('?')[0]}`,

@@ -34,7 +34,7 @@ export async function updateSession(request: NextRequest) {
         const origin = request.headers.get('origin')
         const corsHeaders: Record<string, string> = {
             'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-            'Access-Control-Allow-Headers': 'Authorization, X-Kolqi-Authorization, Content-Type, X-Client-Info, apikey',
+            'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Client-Info, apikey',
             'Vary': 'Origin',
         }
         if (origin) {
